@@ -3,7 +3,7 @@
   "id": "ballisticops",
   "version": "${version}",
   "name": "Ballistic Ops",
-  "description": "Assemble and fuel missiles, launch from pads or silos, program routes and salvos on a laptop, defend with radars, jammers, interceptors and bunkers, and watch realistic craters form. Beta 0.4.",
+  "description": "Assemble and fuel missiles, launch from pads, silos or trucks, fly WWII bombers and drop bombs, program routes and salvos on a laptop, defend with radars, jammers, interceptors, flak and bunkers, and watch realistic craters form. Beta 0.5.",
   "authors": [
     "Ballistic Ops Team"
   ],
@@ -22,7 +22,8 @@
     "fabricloader": ">=0.18.0",
     "minecraft": "~1.21.11",
     "java": ">=21",
-    "fabric-api": "*"
+    "fabric-api": "*",
+    "geckolib": ">=5.4"
   },
   "mixins": [
     "ballisticops.mixins.json"

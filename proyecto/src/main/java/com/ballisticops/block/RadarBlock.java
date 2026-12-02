@@ -52,7 +52,8 @@ public class RadarBlock extends BlockWithEntity {
 
     @Override
     protected BlockRenderType getRenderType(BlockState state) {
-        return BlockRenderType.MODEL;
+        // 0.5: drawn by GeckoLib (3D dish that turns)
+        return BlockRenderType.INVISIBLE;
     }
 
     @Override

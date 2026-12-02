@@ -33,7 +33,7 @@ public final class ClientMissileFx {
     /** Speed (blocks/tick) at which a missile counts as Mach 1 in game scale. */
     public static final double MACH1 = 2.4;
     /** Doppler is exaggerated a little (game missiles are slower than real ones) so a pass sounds like the real thing. */
-    private static final double DOPPLER_C = 9.0;
+    private static final double DOPPLER_C = 14.0;
     private static final int HISTORY = 96;
 
     private static final IntOpenHashSet INCOMING_PLAYED = new IntOpenHashSet();
@@ -46,6 +46,7 @@ public final class ClientMissileFx {
 
     /** Client-side state of one missile, shared with its looping sounds. */
     public static final class Track {
+        float volScale = 1.0f;
         final int id;
         final MissileTier tier;
         private final Vec3d[] hist = new Vec3d[HISTORY];
@@ -167,12 +168,11 @@ public final class ClientMissileFx {
         if (t == null) {
             t = new Track(id, tier, pos);
             TRACKS.put(id, t);
-            float base = tier.huge() ? 0.78f : tier.big() ? 0.9f : 1.0f;
-            if (tier.profile == MissileTier.Profile.CRUISE && tier.maxSpeed < MACH1) {
-                c.getSoundManager().play(new MissileFlightSound(ModSounds.JET_LOOP.value(), t, false, 1.0f));
-            } else {
-                c.getSoundManager().play(new MissileFlightSound(ModSounds.ROCKET_LOOP.value(), t, false, base));
-            }
+            // 0.5: every missile uses the deep MK3 roar (only a touch higher for the small ones).
+            // Higher pitches plus Doppler turned into a whistle, and the short jet loop was audibly repeating.
+            float base = tier.huge() ? 0.76f : tier.big() ? 0.79f : 0.82f;
+            if (tier.profile == MissileTier.Profile.CRUISE && tier.maxSpeed < MACH1) t.volScale = 0.65f;
+            c.getSoundManager().play(new MissileFlightSound(ModSounds.ROCKET_LOOP.value(), t, false, base));
             c.getSoundManager().play(new MissileFlightSound(ModSounds.ROCKET_FAR.value(), t, true, base));
             return t;
         }
@@ -227,7 +227,7 @@ public final class ClientMissileFx {
         double d = heard.distanceTo(ear);
         if (t.lastHeardDist >= 0) {
             double vr = d - t.lastHeardDist;
-            float target = (float) MathHelper.clamp(DOPPLER_C / (DOPPLER_C + vr), 0.55, 1.8);
+            float target = (float) MathHelper.clamp(DOPPLER_C / (DOPPLER_C + vr), 0.72, 1.32);
             t.doppler += (target - t.doppler) * 0.3f;
         }
         t.lastHeardDist = d;
@@ -274,7 +274,7 @@ public final class ClientMissileFx {
         double near = Math.pow(MathHelper.clamp(1.0 - d / (300.0 * reach), 0.0, 1.0), 1.5);
         double farBody = 0.35 + 0.65 * smooth(30.0, 160.0, d);
         double far = farBody * Math.pow(MathHelper.clamp(1.0 - d / (1100.0 * reach), 0.0, 1.0), 1.3) * 0.9;
-        float common = t.engine * t.silence * directivity;
+        float common = t.engine * t.silence * directivity * t.volScale;
         t.volNear = (float) (near * common);
         t.volFar = (float) (far * common);
 

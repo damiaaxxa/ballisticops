@@ -25,7 +25,30 @@ import java.util.List;
 import java.util.UUID;
 
 /** Scans for missiles; triggers linked sirens, feeds linked interceptor launchers and speaks a warning. */
-public class RadarBlockEntity extends BlockEntity {
+public class RadarBlockEntity extends BlockEntity implements software.bernie.geckolib.animatable.GeoBlockEntity {
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
+            software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animatable.manager.AnimatableManager.ControllerRegistrar controllers) {
+        // the dish is turned in code by the renderer
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    @Override
+    public net.minecraft.network.packet.Packet<net.minecraft.network.listener.ClientPlayPacketListener> toUpdatePacket() {
+        return net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket.create(this);
+    }
+
+    @Override
+    public net.minecraft.nbt.NbtCompound toInitialChunkDataNbt(net.minecraft.registry.RegistryWrapper.WrapperLookup registries) {
+        return createNbt(registries);
+    }
+
     public static final int MAX_DEVICES = 8;
     private boolean enabled = true;
     private boolean voiceOn = true;
@@ -62,6 +85,7 @@ public class RadarBlockEntity extends BlockEntity {
             seen.clear();
         }
         markDirty();
+        if (world != null) world.updateListeners(pos, getCachedState(), getCachedState(), 3);
     }
 
     public boolean isVoiceOn() {

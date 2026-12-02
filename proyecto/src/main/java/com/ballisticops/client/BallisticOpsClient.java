@@ -52,6 +52,7 @@ public class BallisticOpsClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.LAUNCHER_TRUCK, TruckRenderer::new);
         net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(
                 com.ballisticops.registry.ModBlockEntities.LAUNCH_PAD, LaunchPadRenderer::new);
+        registerGeoBlock(com.ballisticops.registry.ModBlockEntities.RADAR, ctx -> new RadarRenderer<>());
 
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.SMOKE_DARK, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.SMOKE_DARK));
@@ -149,5 +150,12 @@ public class BallisticOpsClient implements ClientModInitializer {
                 ClientPlayNetworking.send(new ClientInfoPayload(FabricLoader.getInstance().isModLoaded("sound_physics_remastered")));
             }
         });
+    }
+
+    /** GeckoLib renderers are generic over their render state, so register them the raw way (as GeckoLib's examples do). */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void registerGeoBlock(net.minecraft.block.entity.BlockEntityType type,
+                                         net.minecraft.client.render.block.entity.BlockEntityRendererFactory factory) {
+        net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(type, factory);
     }
 }
