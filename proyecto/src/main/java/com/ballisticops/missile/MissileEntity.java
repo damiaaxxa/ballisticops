@@ -92,6 +92,10 @@ public class MissileEntity extends Entity implements RenderedProjectile {
     private double apexY = 200;
     private int flightTicks;
     private boolean terminal;
+    /** Supersonic terrain avoidance: heading offset it is flying around an obstacle with. */
+    private double avoidOff;
+    /** World time of the last server tick (see {@link MissileKeeper}). */
+    private long lastServerTick = -1;
     private boolean locked;
     private boolean inWater;
     private double waterTravel;
@@ -450,6 +454,8 @@ public class MissileEntity extends Entity implements RenderedProjectile {
             clientPlume();
             return;
         }
+        if (lastServerTick < 0) MissileKeeper.track(world, this);
+        lastServerTick = world.getTime();
         if (target == null) {
             this.discard();
             return;
@@ -502,6 +508,7 @@ public class MissileEntity extends Entity implements RenderedProjectile {
             double turn = terminal ? (tier.profile == MissileTier.Profile.CRUISE ? 0.2 : 0.14) : tier.turnRate;
             if (booster) turn = pitching ? 0.075 : 0.3;
             if (homing != null && terminal) turn = 0.24;
+            if (tier == MissileTier.SUPERSONIC && !terminal && !booster) turn = Math.max(turn, 0.22); // agile: pulls up hard
             if (locked) turn = 0.0;
             Vec3d nd = dir.add(desired.subtract(dir).multiply(turn));
             newDir = nd.lengthSquared() < 1.0E-6 ? desired : nd.normalize();
@@ -786,6 +793,7 @@ public class MissileEntity extends Entity implements RenderedProjectile {
             double dy = MathHelper.clamp(Math.max(ground, aim.y) + 24.0 - pos.y, -4.0, 6.0);
             return new Vec3d(ox / hl * 16.0, dy, oz / hl * 16.0).normalize();
         }
+        if (tier == MissileTier.SUPERSONIC) return smartCruise(world, pos, nx, nz, speed, lastLeg, horiz);
         if (tier.profile == MissileTier.Profile.CRUISE) {
             int terrain = Integer.MIN_VALUE;
             double reachK = Math.max(1.0, speed / 2.2); // faster missiles look further ahead
@@ -806,6 +814,74 @@ public class MissileEntity extends Entity implements RenderedProjectile {
         double sAhead = MathHelper.clamp(s + look / totalDist, 0.0, 1.0);
         double desiredY = Math.min(profileY(sAhead), world.getTopYInclusive() + 380.0);
         return new Vec3d(nx * look, desiredY - pos.y, nz * look).normalize();
+    }
+
+    /** Height the supersonic missile keeps over the ground, hills, trees and buildings. */
+    private static final double SMART_CLEARANCE = 8.0;
+    /** Headings it may take to fly around an obstacle instead of over it (radians off the target bearing). */
+    private static final double[] SMART_HEADINGS = {0.0, -0.3, 0.3, -0.6, 0.6};
+
+    /**
+     * 0.5 patch: terrain-following radar for the supersonic cruise missile. Every tick it scans the next ~3 s of
+     * ground (every 4 blocks, a 5-block-wide corridor) along five headings, works out how steeply it would have to
+     * climb to clear everything with {@link #SMART_CLEARANCE} blocks to spare, and picks the cheapest way: straight
+     * over a low hill, or around a mountain or a tall building. Between obstacles it drops back down to skim the
+     * ground. It only stops avoiding things in the terminal dive, where it goes through walls into the target.
+     */
+    private Vec3d smartCruise(ServerWorld world, Vec3d pos, double nx, double nz, double speed, boolean lastLeg, double horiz) {
+        double bearing = Math.atan2(nz, nx);
+        double look = MathHelper.clamp(speed * 32.0, 64.0, 200.0);
+        double near = Math.max(28.0, speed * 7.0);
+        int bottom = world.getBottomY();
+        double bestCost = Double.MAX_VALUE;
+        double bestOff = 0.0;
+        double bestClimb = 0.0;
+        double bestNear = pos.y - SMART_CLEARANCE;
+        for (double off : SMART_HEADINGS) {
+            double a = bearing + off;
+            double cx = Math.cos(a);
+            double cz = Math.sin(a);
+            double climb = -1.0;          // steepest climb needed (radians), -1 = nothing above us
+            double nearTop = bottom;      // highest ground within the next few ticks
+            int unknown = 0;
+            int samples = 0;
+            for (double d = 4.0; d <= look; d += 4.0) {
+                samples++;
+                int top = bottom;
+                for (double lat = -2.5; lat <= 2.5; lat += 2.5) {
+                    int x = MathHelper.floor(pos.x + cx * d - cz * lat);
+                    int z = MathHelper.floor(pos.z + cz * d + cx * lat);
+                    top = Math.max(top, world.getTopY(Heightmap.Type.MOTION_BLOCKING, x, z));
+                }
+                if (top <= bottom) { // not loaded: unknown ground
+                    unknown++;
+                    continue;
+                }
+                double need = top + SMART_CLEARANCE;
+                if (d <= near * 1.5) nearTop = Math.max(nearTop, top);
+                if (need > pos.y) climb = Math.max(climb, Math.atan2(need - pos.y, Math.max(d, near * 0.6)));
+            }
+            double climbDeg = climb < 0.0 ? 0.0 : Math.toDegrees(climb);
+            double cost = Math.max(0.0, climbDeg - 6.0) + Math.abs(Math.toDegrees(off)) * 0.35;
+            if (off != 0.0 && unknown * 4 > samples) cost += 25.0; // never dodge into terrain we can't see
+            // don't flip from one side to the other every tick
+            if (Math.signum(off) != 0.0 && Math.signum(off) != Math.signum(avoidOff) && avoidOff != 0.0) cost += 6.0;
+            if (cost < bestCost) {
+                bestCost = cost;
+                bestOff = off;
+                bestClimb = climb;
+                bestNear = nearTop;
+            }
+        }
+        avoidOff = bestOff;
+        // height to come back down to between obstacles; pop up before the final dive onto the target
+        double floor = bestNear > bottom ? bestNear + SMART_CLEARANCE : pos.y;
+        if (lastLeg && horiz < Math.max(70.0, speed * 16.0)) floor = Math.max(floor, bestNear + 18.0);
+        double descend = Math.atan2(floor - pos.y, near);
+        double angle = bestClimb >= 0.0 ? Math.max(bestClimb + Math.toRadians(3.0), descend) : descend;
+        angle = MathHelper.clamp(angle, Math.toRadians(-28.0), Math.toRadians(65.0));
+        double a = bearing + bestOff;
+        return new Vec3d(Math.cos(a) * Math.cos(angle), Math.sin(angle), Math.sin(a) * Math.cos(angle)).normalize();
     }
 
     /** Planned height of the arc at fraction s (0 = launch, 1 = impact). */
@@ -1059,13 +1135,36 @@ public class MissileEntity extends Entity implements RenderedProjectile {
 
     // ------------------------------------------------------------------ chunk loading
 
-    /** Force-loads the chunks the missile is in and is about to enter, so it keeps flying far from players. */
+    public long lastServerTick() {
+        return lastServerTick;
+    }
+
+    /**
+     * Force-loads the chunks the missile is in and the next ~3 seconds of its path (plus the target area), so the
+     * terrain is ready long before it gets there and it keeps flying at full speed far from players.
+     * Low cruise missiles also get the chunks beside their path, which their terrain-avoidance looks at.
+     */
     private void keepChunksLoaded(ServerWorld world, Vec3d pos, Vec3d dir) {
         LongOpenHashSet want = new LongOpenHashSet();
-        int reach = (int) Math.max(72.0, getVelocity().length() * 16.0);
-        for (int s = 0; s <= reach; s += 8) {
+        double sp = getVelocity().length();
+        int reach = (int) MathHelper.clamp(sp * 60.0, 96.0, 480.0);
+        Vec3d flat = new Vec3d(dir.x, 0.0, dir.z);
+        Vec3d side = flat.lengthSquared() > 1.0E-4 ? new Vec3d(-flat.z, 0.0, flat.x).normalize() : Vec3d.ZERO;
+        boolean wide = getTier().profile == MissileTier.Profile.CRUISE;
+        for (int s = 0; s <= reach; s += 12) {
             Vec3d q = pos.add(dir.multiply(s));
             want.add(pack(MathHelper.floor(q.x) >> 4, MathHelper.floor(q.z) >> 4));
+            if (wide && s <= 200) {
+                for (int o : new int[]{-28, 28}) {
+                    Vec3d w = q.add(side.multiply(o));
+                    want.add(pack(MathHelper.floor(w.x) >> 4, MathHelper.floor(w.z) >> 4));
+                }
+            }
+        }
+        if (aim != null) {
+            int ax = MathHelper.floor(aim.x) >> 4;
+            int az = MathHelper.floor(aim.z) >> 4;
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) want.add(pack(ax + dx, az + dz));
         }
         LongIterator add = want.iterator();
         // re-assert now and then: another missile (MIRV warheads, decoys) may have released a shared chunk

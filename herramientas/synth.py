@@ -303,37 +303,70 @@ def emp_burst():
 
 # ====================================================================== 0.5 air war
 
-def prop_engine():
-    """Radial piston engine with a three-blade propeller: lumpy exhaust pulses (9 cylinders), the blade 'whump'
-    and a low rumble. Seamless loop; the game slides its pitch with the throttle."""
-    n = int(6.5 * SR)
+def _radial_engine(n, seed, f0=110.0):
+    """Physically-flavoured radial piston engine + 3-blade propeller (0.5 patch, replaces the buzzy pulse train).
+    Exhaust pops of 9 cylinders (each with its own strength, timing jitter, the odd weak firing) ring through the
+    resonances of the exhaust stacks; the propeller adds its blade-passing thrum and a chopped air noise; the engine
+    speed wanders a little all the time. Returns the dry mix."""
+    r = np.random.default_rng(seed)
     t = np.arange(n) / SR
-    r = np.random.default_rng(1400)
-    f0 = 105.0
-    x = np.zeros(n)
-    tk = 0.0
+    # engine speed never sits still: slow drift + small hunting
+    speed = 1.0 + lowmod(n, 0.05, 0.6, 0.012, seed + 1) + lowmod(n, 1.5, 6, 0.004, seed + 2)
+    phase = np.cumsum(f0 * speed) / SR          # firing events at integer phase
+    exc = np.zeros(n)
+    cyl = r.uniform(0.75, 1.2, 9)                # every cylinder is a bit different, the same every turn
     k = 0
-    pulse_len = int(0.009 * SR)
-    kk = np.arange(pulse_len)
-    while True:
-        tk += (1.0 / f0) * (1.0 + 0.025 * r.standard_normal())
-        i = int(tk * SR)
-        if i >= n - pulse_len:
-            break
-        amp = r.lognormal(0.0, 0.22) * (1.0 + 0.28 * np.sin(2 * np.pi * k / 9.0 + 0.6))
-        burst = r.standard_normal(pulse_len) * np.exp(-kk / (pulse_len * 0.22))
-        thump = np.sin(2 * np.pi * 160 * kk / SR) * np.exp(-kk / (pulse_len * 0.35)) * 1.6
-        x[i:i + pulse_len] += amp * (burst * 0.7 + thump)
-        k += 1
-    x = lp(x, 1700, 2)
-    f_blade = 2 * f0 / 9 * 3
-    am = 1.0 + 0.22 * np.sin(2 * np.pi * f_blade * t) + 0.08 * np.sin(2 * np.pi * f_blade * 2 * t + 0.4)
-    x *= am
-    rumble = shaped_noise(n, [(25, -6), (60, 0), (120, -2), (300, -10), (800, -22), (3000, -40)], 1401)
-    rumble *= np.clip(1.0 + lowmod(n, 0.3, 3, 0.15, 1402), 0.5, 1.6)
-    clatter = bp(shaped_noise(n, [(500, -10), (2000, 0), (6000, -10)], 1403), 1200, 5000) * 0.035
-    x = x / (np.std(x) + 1e-12) + rumble * 0.55 + clatter
-    write('prop_engine', make_loop(hp(softclip(x / 3.2, 1.3), 25), 0.8))
+    last = 0
+    for i in range(1, n):
+        if int(phase[i]) != last:
+            last = int(phase[i])
+            j = i + int(r.normal(0, 0.0007) * SR)
+            if 0 < j < n - 200:
+                a = cyl[k % 9] * r.lognormal(0, 0.18)
+                if r.random() < 0.025:
+                    a *= 0.35                    # weak firing: the radial's lope
+                m = int(r.uniform(0.0012, 0.0028) * SR)
+                exc[j:j + m] += a * r.standard_normal(m) * np.exp(-np.arange(m) / (m * 0.3))
+                exc[j] += a * 3.0                # sharp pressure step
+            k += 1
+    # exhaust stacks and cowling: a few resonances
+    body = np.zeros(n)
+    for fc, q, g in [(95, 4, 1.0), (190, 5, 0.8), (410, 6, 0.55), (780, 5, 0.3), (1500, 4, 0.12)]:
+        b, a_ = signal.iirpeak(fc, q, fs=SR)
+        body += g * signal.lfilter(b, a_, exc)
+    body = lp(body, 2600, 2)
+    # propeller: blade-passing thrum (3 blades, 2 turns per 9 firings) and chopped air
+    fb = f0 * speed * 2.0 / 9.0 * 3.0
+    pb = 2 * np.pi * np.cumsum(fb) / SR
+    thrum = sum(np.sin(h * pb + r.uniform(0, 6)) / h ** 1.3 for h in range(1, 7))
+    thrum *= np.clip(1.0 + lowmod(n, 0.5, 4, 0.15, seed + 3), 0.4, 1.6)
+    chop = bp(shaped_noise(n, [(150, -8), (500, 0), (1500, -6), (5000, -20)], seed + 4), 120, 3500)
+    chop *= 0.55 + 0.45 * np.sin(pb) ** 2
+    rumble = lp(shaped_noise(n, [(20, -4), (45, 0), (90, -3), (200, -14)], seed + 5), 160)
+    whine = np.sin(2 * np.pi * np.cumsum(f0 * speed * 7.4) / SR) * 0.03
+    x = body / (np.std(body) + 1e-9) * 1.0 + thrum / (np.std(thrum) + 1e-9) * 0.42 + chop * 0.28 + rumble * 0.4 + whine
+    # a little space: early reflections off the airframe
+    y = x.copy()
+    for dly, g in [(0.017, 0.35), (0.031, 0.25), (0.052, 0.18), (0.083, 0.12)]:
+        d = int(dly * SR)
+        y[d:] += g * lp(x[:-d], 1800, 1)
+    return y
+
+def prop_engine():
+    """Close-up layer of the bomber engine (heard from the cockpit and when it flies by)."""
+    n = int(7.0 * SR)
+    x = _radial_engine(n, 1400)
+    x = hp(x, 28)
+    write('prop_engine', make_loop(softclip(x / (3.0 * np.std(x)), 1.4), 0.9))
+
+def prop_engine_far():
+    """Far-away layer: what's left of a bomber stream a few hundred blocks off — a deep, beating drone."""
+    n = int(8.0 * SR)
+    x = _radial_engine(n, 1410, f0=104.0) + 0.8 * _radial_engine(n, 1420, f0=106.5)
+    x = lp(x, 520, 3)
+    x *= np.clip(1.0 + lowmod(n, 0.1, 0.8, 0.2, 1430), 0.4, 1.7)
+    x = hp(x, 25)
+    write('prop_engine_far', make_loop(softclip(x / (3.0 * np.std(x)), 1.1), 1.2))
 
 def cockpit_wind():
     """Wind rushing past the canopy, with buffeting."""
@@ -397,6 +430,59 @@ def flak_burst():
     roll = lp(shaped_noise(n, [(25, 0), (90, 0), (400, -12), (2000, -30)], 2003), 700) * \
         np.exp(-np.maximum(t - 0.15, 0) / 0.9) * 0.45 * np.clip(1.0 + lowmod(n, 0.8, 6, 0.3, 2004), 0.3, 2)
     write('flak_burst', softclip(snap + crump + roll, 1.4))
+
+
+# ====================================================================== 0.5 patch: explosions heard from very far
+
+def _rolls(n, r, t0, t1, count, width=(0.15, 0.6)):
+    """Envelope of the irregular rolls of thunder-like rumble: gaussian bumps at random times."""
+    t = np.arange(n) / SR
+    e = np.zeros(n)
+    for i in range(count):
+        c = r.uniform(t0, t1)
+        w = r.uniform(*width)
+        e += r.uniform(0.4, 1.0) * np.exp(-((t - c) / w) ** 2)
+    return e
+
+def explosion_distant(seed=2100, name='explosion_distant'):
+    """A big blast 600-1500 blocks away: the air has eaten the crack, what arrives is a heavy 'whump' and the
+    boom rolling back from the land for several seconds, with a couple of echoes."""
+    n = int(7.0 * SR)
+    t = np.arange(n) / SR
+    r = np.random.default_rng(seed)
+    onset = 0.03
+    att = np.clip((t - onset) / 0.025, 0, 1) ** 0.7 * np.exp(-np.maximum(t - onset, 0) / 0.22)
+    whump = lp(shaped_noise(n, [(20, -2), (45, 0), (90, -1), (200, -7), (450, -16), (900, -30)], seed), 700) * att * 1.6
+    thump = np.sin(2 * np.pi * 38 * t + 0.3) * np.exp(-np.maximum(t - onset, 0) / 0.35) * (t > onset) * 0.9
+    roll_env = (_rolls(n, r, 0.35, 4.5, 7) * np.exp(-t / 2.2) + 0.25 * np.exp(-t / 1.6)) * (t > 0.2)
+    rumble = lp(shaped_noise(n, [(18, -3), (40, 0), (90, -2), (220, -10), (500, -22)], seed + 1), 420) * roll_env * 0.75
+    x = whump + thump + rumble
+    for k in range(2):
+        dly = r.uniform(0.7, 2.4)
+        d = int(dly * SR)
+        x[d:] += lp(whump[:-d], 300, 2) * r.uniform(0.25, 0.4)
+    x = hp(x, 18)
+    write(name, softclip(x / (np.max(np.abs(x)) + 1e-9) * 1.4, 1.3))
+
+def explosion_very_far(seed=2200, name='explosion_very_far'):
+    """A blast 1500-3000 blocks away: a soft, deep thud you feel more than hear, then a long low rumble."""
+    n = int(8.0 * SR)
+    t = np.arange(n) / SR
+    r = np.random.default_rng(seed)
+    onset = 0.05
+    att = np.clip((t - onset) / 0.07, 0, 1) * np.exp(-np.maximum(t - onset, 0) / 0.4)
+    thud = lp(shaped_noise(n, [(18, 0), (40, 2), (80, 0), (160, -8), (320, -22)], seed), 220, 3) * att * 1.4
+    sub = np.sin(2 * np.pi * 31 * t) * att * 0.8
+    roll_env = (_rolls(n, r, 0.5, 6.0, 6, (0.3, 0.9)) * np.exp(-t / 3.0) + 0.3 * np.exp(-t / 2.0)) * (t > 0.3)
+    rumble = lp(shaped_noise(n, [(16, -2), (35, 0), (70, -2), (140, -10), (300, -26)], seed + 1), 180, 3) * roll_env * 0.8
+    x = hp(thud + sub + rumble, 16)
+    write(name, softclip(x / (np.max(np.abs(x)) + 1e-9) * 1.2, 1.1))
+
+def far_explosions():
+    explosion_distant(2100, 'explosion_distant')
+    explosion_distant(2150, 'explosion_distant2')
+    explosion_very_far(2200, 'explosion_very_far')
+    explosion_very_far(2250, 'explosion_very_far2')
 
 if __name__ == '__main__':
     which = sys.argv[1:] or ['rocket_loop', 'rocket_far', 'liftoff_roar', 'launch_ignition', 'sonic_boom', 'flyby_whoosh',

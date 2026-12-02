@@ -499,5 +499,35 @@
         "name": "ballisticops:flak_burst"
       }
     ]
+  },
+  "prop_engine_far": {
+    "subtitle": "subtitles.ballisticops.prop_engine",
+    "sounds": [
+      {
+        "name": "ballisticops:prop_engine_far"
+      }
+    ]
+  },
+  "explosion_distant": {
+    "subtitle": "subtitles.ballisticops.explosion_distant",
+    "sounds": [
+      {
+        "name": "ballisticops:explosion_distant"
+      },
+      {
+        "name": "ballisticops:explosion_distant2"
+      }
+    ]
+  },
+  "explosion_very_far": {
+    "subtitle": "subtitles.ballisticops.explosion_distant",
+    "sounds": [
+      {
+        "name": "ballisticops:explosion_very_far"
+      },
+      {
+        "name": "ballisticops:explosion_very_far2"
+      }
+    ]
   }
 }

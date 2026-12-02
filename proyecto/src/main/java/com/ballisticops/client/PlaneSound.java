@@ -16,24 +16,32 @@ import net.minecraft.util.math.Vec3d;
  * and the wind in the cockpit for whoever is on board.
  */
 public class PlaneSound extends MovingSoundInstance {
-    public enum Kind { ENGINE, SIREN, WIND }
+    public enum Kind { ENGINE, ENGINE_FAR, SIREN, WIND }
 
     /** Speed of sound in blocks per tick. */
     private static final double SOUND_SPEED = 17.0;
 
     private final PlaneEntity plane;
     private final Kind kind;
+    /** Engines of multi-engine bombers are never perfectly in step: the slight detune makes the typical beating drone. */
+    private final float detune;
     private float level;
     private int fade;
 
     public PlaneSound(PlaneEntity plane, Kind kind) {
+        this(plane, kind, 1.0f);
+    }
+
+    public PlaneSound(PlaneEntity plane, Kind kind, float detune) {
         super(switch (kind) {
             case ENGINE -> ModSounds.PROP_ENGINE.value();
+            case ENGINE_FAR -> ModSounds.PROP_ENGINE_FAR.value();
             case SIREN -> ModSounds.DIVE_SIREN.value();
             case WIND -> ModSounds.COCKPIT_WIND.value();
         }, SoundCategory.NEUTRAL, SoundInstance.createRandom());
         this.plane = plane;
         this.kind = kind;
+        this.detune = detune;
         this.repeat = true;
         this.repeatDelay = 0;
         this.attenuationType = SoundInstance.AttenuationType.NONE;
@@ -59,10 +67,15 @@ public class PlaneSound extends MovingSoundInstance {
 
     private static float range(PlaneType t) {
         return switch (t) {
-            case DIVE -> 240.0f;
-            case MEDIUM -> 300.0f;
-            case HEAVY -> 380.0f;
+            case DIVE -> 320.0f;
+            case MEDIUM -> 420.0f;
+            case HEAVY -> 520.0f;
         };
+    }
+
+    private static double smooth(double a, double b, double x) {
+        double t = MathHelper.clamp((x - a) / (b - a), 0.0, 1.0);
+        return t * t * (3.0 - 2.0 * t);
     }
 
     @Override
@@ -87,15 +100,20 @@ public class PlaneSound extends MovingSoundInstance {
         float target;
         float basePitch;
         switch (kind) {
-            case ENGINE -> {
+            case ENGINE, ENGINE_FAR -> {
                 float base = switch (plane.type) {
                     case DIVE -> 1.0f;
-                    case MEDIUM -> 0.88f;
-                    case HEAVY -> 0.78f;
+                    case MEDIUM -> 0.9f;
+                    case HEAVY -> 0.82f;
                 };
                 float rpm = plane.rpm;
-                target = rpm < 0.02f ? 0.0f : (0.35f + 0.65f * rpm) * (aboard ? 0.6f : far * 1.0f);
-                basePitch = base * (0.55f + 0.55f * rpm + (float) plane.speed() * 0.06f);
+                // close: the full rough engine; a few hundred blocks off: only the deep drone is left
+                float nearMix = (float) (1.0 - smooth(50.0, 220.0, d));
+                float farMix = (float) smooth(15.0, 110.0, d);
+                float mix = kind == Kind.ENGINE ? (aboard ? 1.0f : nearMix) : (aboard ? 0.0f : farMix);
+                float loud = kind == Kind.ENGINE ? (aboard ? 0.6f : far) : far * 0.95f;
+                target = rpm < 0.02f ? 0.0f : (0.35f + 0.65f * rpm) * loud * mix * (detune != 1.0f ? 0.8f : 1.0f);
+                basePitch = base * detune * (0.6f + 0.5f * rpm + (float) plane.speed() * 0.05f);
             }
             case SIREN -> {
                 boolean diving = plane.getPitch() > 35.0f && plane.speed() > 1.2 && plane.airborne();

@@ -478,7 +478,11 @@ public final class ImpactManager {
     private static void playerEffects(ServerWorld world, Vec3d c, MissileTier tier, Mode mode, double impactSpeed) {
         // 0 at ~1.5 b/t, 1 at 6 b/t and above (the supersonic missile)
         float slam = (float) MathHelper.clamp((impactSpeed - 1.5) / 4.5, 0.0, 1.0);
-        double hearing = Math.max(600.0, tier.r3 * 12.0);
+        // 0.5 patch (in the spirit of Explosion Overhaul): full loudness out to ~500 blocks, then it fades slowly and a
+        // big blast can still be heard 2500-3000 blocks away. The farther you are, the more the air eats the crack:
+        // near -> sharp blast, a few hundred blocks -> boom, ~1000 -> heavy rolling whump, ~2000 -> deep thud.
+        double hearing = tier.huge() ? 3200.0 : tier.big() ? 2700.0 : 2200.0;
+        double full = tier.huge() ? 700.0 : tier.big() ? 550.0 : 450.0;
         float flashBase = tier.flash * (mode == Mode.AIR ? 1.0f : mode == Mode.UNDERWATER ? 0.25f : 0.1f);
         double shakeMul = mode == Mode.UNDERGROUND ? 1.3 : mode == Mode.UNDERWATER ? 0.7 : 1.0;
         Vec3d fireball = c.add(0, 2.5, 0);
@@ -497,8 +501,12 @@ public final class ImpactManager {
             fi *= (float) (shelter < 0.5 ? shelter * 0.6 : shelter);
             if (fi > 0.03f) Fx.flash(player, fi, (int) (6 + 40 * fi * fi), (int) (30 + 230 * Math.pow(fi, 1.5)));
 
-            int delay = (int) Math.min(160, d / 17.0);
-            float loud = (float) MathHelper.clamp(1.15 - d / hearing, 0.12, 1.0);
+            int delay = (int) Math.min(200, d / 17.15); // speed of sound: 343 m/s
+            float loud = d <= full ? 1.0f : (float) Math.max(0.07, Math.pow(1.0 - (d - full) / (hearing - full), 1.35));
+            float wNear = (float) (1.0 - smoothstep(80.0, 140.0, d));
+            float wMid = (float) (smoothstep(60.0, 120.0, d) * (1.0 - smoothstep(520.0, 950.0, d)));
+            float wDist = (float) (smoothstep(420.0, 750.0, d) * (1.0 - smoothstep(1400.0, 1950.0, d)));
+            float wVeryFar = (float) smoothstep(1300.0, 1850.0, d);
             float shakeRaw = (float) (tier.shake * shakeMul * Math.pow(MathHelper.clamp(1.0 - d / (tier.r3 * 7.0), 0.0, 1.0), 1.3));
             shakeRaw *= 1.0f + 0.35f * slam;
             final float shake = bunker ? shakeRaw * 0.5f : shakeRaw;
@@ -509,7 +517,7 @@ public final class ImpactManager {
                 if (player.isRemoved()) return;
                 boolean submerged = player.isSubmergedInWater();
                 boolean inside = !submerged && (bunker || enclosed(world, player));
-                boolean echo = !submerged && !inside && mountainsAround(world, player);
+                boolean echo = !submerged && !inside && d < 1200.0 && mountainsAround(world, player);
                 if (mode == Mode.UNDERWATER) {
                     Fx.soundFrom(player, ModSounds.UNDERWATER_BOOM, c, loud, 1.0f);
                     if (near && !submerged) Fx.soundFrom(player, ModSounds.EXPLOSION_MUFFLED, c, loud * 0.7f, 0.9f);
@@ -517,15 +525,28 @@ public final class ImpactManager {
                     Fx.soundFrom(player, ModSounds.UNDERWATER_BOOM, c, loud * 0.9f, 0.8f);
                     Fx.soundFrom(player, ModSounds.EXPLOSION_MUFFLED, c, loud * 0.6f, 0.7f);
                 } else if (mode == Mode.UNDERGROUND || inside) {
-                    Fx.soundFrom(player, ModSounds.EXPLOSION_MUFFLED, c, loud, mode == Mode.UNDERGROUND ? 0.75f : 0.9f);
+                    if (d > 900.0) Fx.soundFrom(player, ModSounds.EXPLOSION_VERY_FAR, c, Math.min(1.0f, loud * 1.1f), 0.9f);
+                    else Fx.soundFrom(player, ModSounds.EXPLOSION_MUFFLED, c, loud, mode == Mode.UNDERGROUND ? 0.75f : 0.9f);
                     if (mode == Mode.UNDERGROUND) Fx.soundFrom(player, ModSounds.UNDERWATER_BOOM, c, loud * 0.7f, 0.7f);
-                } else if (near) {
-                    Fx.soundFrom(player, tier.huge() ? ModSounds.EXPLOSION_HUGE : ModSounds.EXPLOSION_NEAR, c, loud,
-                            0.95f + player.getRandom().nextFloat() * 0.1f);
-                    Fx.soundFrom(player, SoundEvents.ENTITY_GENERIC_EXPLODE, c, loud * 0.7f, 0.55f);
                 } else {
-                    Fx.soundFrom(player, ModSounds.EXPLOSION_FAR, c, loud, tier.huge() ? 0.8f : 1.0f);
-                    Fx.soundFrom(player, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, c, loud * 0.5f, 0.5f);
+                    // open air: layers cross-fade with distance
+                    if (wNear > 0.02f) {
+                        Fx.soundFrom(player, tier.huge() ? ModSounds.EXPLOSION_HUGE : ModSounds.EXPLOSION_NEAR, c, loud * wNear,
+                                0.95f + player.getRandom().nextFloat() * 0.1f);
+                        Fx.soundFrom(player, SoundEvents.ENTITY_GENERIC_EXPLODE, c, loud * 0.7f * wNear, 0.55f);
+                    }
+                    if (wMid > 0.02f) {
+                        Fx.soundFrom(player, ModSounds.EXPLOSION_FAR, c, loud * wMid, tier.huge() ? 0.8f : 1.0f);
+                        Fx.soundFrom(player, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, c, loud * 0.5f * wMid, 0.5f);
+                    }
+                    if (wDist > 0.02f) {
+                        Fx.soundFrom(player, ModSounds.EXPLOSION_DISTANT, c, Math.min(1.0f, loud * 1.1f * wDist),
+                                (tier.huge() ? 0.85f : tier.big() ? 0.93f : 1.0f) * (0.96f + player.getRandom().nextFloat() * 0.08f));
+                    }
+                    if (wVeryFar > 0.02f) {
+                        Fx.soundFrom(player, ModSounds.EXPLOSION_VERY_FAR, c, Math.min(1.0f, loud * 1.25f * wVeryFar),
+                                (tier.huge() ? 0.85f : 1.0f) * (0.95f + player.getRandom().nextFloat() * 0.1f));
+                    }
                 }
                 if (impactSpeed > 1.5 && mode != Mode.UNDERWATER && !submerged) {
                     // Very loud crash of a missile hitting faster than sound, louder the faster it was going.
@@ -577,6 +598,11 @@ public final class ImpactManager {
             }
             if (d < tier.r2 * 1.2 && !bunker) player.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 100, 1));
         }
+    }
+
+    private static double smoothstep(double a, double b, double x) {
+        double t = MathHelper.clamp((x - a) / (b - a), 0.0, 1.0);
+        return t * t * (3.0 - 2.0 * t);
     }
 
     private static void echoTap(ServerPlayerEntity player, Vec3d c, float volume, float pitch) {

@@ -15,6 +15,8 @@ public final class FarMissiles {
         public int segStart;
         public int age;
         public Vec3d lastDrawn;
+        /** Smoothed position shown on screen: flies on at the last known speed between updates. */
+        public Vec3d shown;
     }
 
     private static final Int2ObjectOpenHashMap<Entry> MAP = new Int2ObjectOpenHashMap<>();
@@ -45,11 +47,14 @@ public final class FarMissiles {
         return MAP.get(id);
     }
 
-    /** Best guess of where the missile is now (extrapolated a few ticks). */
+    /**
+     * Where the missile is drawn now: dead reckoning at its last known speed, gently pulled toward each new report,
+     * so it never seems to slow down or stutter when updates come late.
+     */
     public static Vec3d position(int id) {
         Entry e = MAP.get(id);
         if (e == null) return null;
-        return e.pos.add(e.vel.multiply(Math.min(4, e.age)));
+        return e.shown != null ? e.shown : e.pos;
     }
 
     public static Int2ObjectOpenHashMap<Entry> all() {
@@ -57,7 +62,16 @@ public final class FarMissiles {
     }
 
     public static void tick() {
-        MAP.int2ObjectEntrySet().removeIf(en -> ++en.getValue().age > 30);
+        MAP.int2ObjectEntrySet().removeIf(en -> ++en.getValue().age > 60);
+        for (Entry e : MAP.values()) {
+            Vec3d target = e.pos.add(e.vel.multiply(Math.min(40, e.age)));
+            if (e.shown == null || e.shown.squaredDistanceTo(target) > 64.0 * 64.0) {
+                e.shown = target;
+            } else {
+                Vec3d next = e.shown.add(e.vel);
+                e.shown = next.add(target.subtract(next).multiply(0.25));
+            }
+        }
     }
 
     public static void clear() {

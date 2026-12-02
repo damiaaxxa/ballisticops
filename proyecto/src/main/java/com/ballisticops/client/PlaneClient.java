@@ -28,6 +28,8 @@ public final class PlaneClient implements PlaneEntity.ClientHook {
 
     private static final class State {
         PlaneSound engine;
+        PlaneSound engine2;
+        PlaneSound engineFar;
         PlaneSound siren;
         PlaneSound wind;
         boolean wasAirborne;
@@ -106,9 +108,19 @@ public final class PlaneClient implements PlaneEntity.ClientHook {
         plane.brakeAnim = approach(plane.brakeAnim, plane.brakes() && plane.airborne() ? 1.0f : 0.0f, 0.1f);
         // sounds
         var sm = mc.getSoundManager();
-        if ((st.engine == null || st.engine.isDone()) && plane.rpm > 0.02f) {
-            st.engine = new PlaneSound(plane, PlaneSound.Kind.ENGINE);
-            sm.play(st.engine);
+        if (plane.rpm > 0.02f) {
+            if (st.engine == null || st.engine.isDone()) {
+                st.engine = new PlaneSound(plane, PlaneSound.Kind.ENGINE);
+                sm.play(st.engine);
+            }
+            if (st.engineFar == null || st.engineFar.isDone()) {
+                st.engineFar = new PlaneSound(plane, PlaneSound.Kind.ENGINE_FAR);
+                sm.play(st.engineFar);
+            }
+            if (plane.type != PlaneType.DIVE && (st.engine2 == null || st.engine2.isDone())) {
+                st.engine2 = new PlaneSound(plane, PlaneSound.Kind.ENGINE, 1.023f);
+                sm.play(st.engine2);
+            }
         }
         if (plane.type == PlaneType.DIVE && (st.siren == null || st.siren.isDone()) && plane.getPitch() > 30.0f && plane.airborne()) {
             st.siren = new PlaneSound(plane, PlaneSound.Kind.SIREN);

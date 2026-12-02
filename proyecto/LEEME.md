@@ -18,6 +18,12 @@ compilación "Build mod". El .jar sale en Actions -> (la compilación) -> Artifa
 - **Radar en 3D** (GeckoLib): plato parabólico que gira, con luces según el nivel. **Requiere GeckoLib 5.4+**.
 - **Sonido de vuelo igual para todos los misiles** (el del MK3), sin pitidos ni bucles feos.
 
+### Parche 0.5 (1)
+- **Misiles lejanos a velocidad constante**: antes, si el misil iba a una zona sin jugadores, se "congelaba" mientras cargaba el terreno y parecía frenar. Ahora carga ~3 s de ruta por delante (y la zona del objetivo desde el lanzamiento) y, si aun así el terreno no está listo, el misil sigue volando igual. De lejos se dibuja con su velocidad real, sin tirones.
+- **Supersónico inteligente**: radar de seguimiento del terreno. Mira ~3 s adelante en 5 direcciones, sube sobre colinas, árboles y edificios con 8 bloques de margen, o los rodea si es más fácil (montañas, torres), y vuelve a bajar a ras de suelo. Solo atraviesa paredes en el picado final sobre el objetivo.
+- **Motor de los aviones más real**: motor radial de 9 cilindros con sus explosiones irregulares, resonancia de los escapes y el zumbido de la hélice. De lejos se oye un retumbe grave, y los bombarderos de varios motores tienen el "uaa-uaa" típico de motores desincronizados.
+- **Explosiones que se oyen de muy lejos** (estilo Explosion Overhaul): volumen completo hasta ~500 bloques y luego se desvanece poco a poco; una grande se sigue oyendo a 2500–3000 bloques. El sonido cambia con la distancia (estallido seco → bum → retumbe pesado → golpe grave) y llega con el retraso real del sonido (~7 s a 2500 bloques).
+
 ### Guerra aérea: bombarderos de la Segunda Guerra Mundial
 - **3 aviones pilotables** (modelos 3D GeckoLib, con hélices, tren de aterrizaje, compuertas, alerones y torretas que se mueven):
   - **Bombardero en picado** (tipo SBD Dauntless): rápido y ágil, 2 asientos, 1000 kg de bombas, frenos de picado y sirena al picar.
