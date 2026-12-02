@@ -20,6 +20,7 @@ import com.ballisticops.registry.ModParticles;
 import com.ballisticops.registry.ModScreenHandlers;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
@@ -124,6 +125,10 @@ public class BallisticOpsClient implements ClientModInitializer {
             FlashOverlay.render(context);
         });
 
+        // Missile data in the item tooltip.
+        ItemTooltipCallback.EVENT.register((stack, tooltipContext, tooltipType, lines) -> {
+            if (stack.getItem() instanceof com.ballisticops.item.MissileItem mi) MissileInfo.append(mi.tier, lines);
+        });
         // Flight sounds are started by ClientMissileFx (they follow the missile even beyond render distance).
         // Tell the server whether Sound Physics Remastered is installed, so it can place long-range sounds for it.
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {

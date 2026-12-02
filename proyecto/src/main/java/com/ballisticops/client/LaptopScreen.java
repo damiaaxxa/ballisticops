@@ -108,6 +108,8 @@ public class LaptopScreen extends Screen {
     private int app = APP_DESKTOP;
     private int selected = 0;
     private int boot = BOOT_TICKS;
+    private final java.util.Map<BlockPos, Integer> lastEta = new java.util.HashMap<>();
+    private final java.util.Map<BlockPos, Integer> impactShown = new java.util.HashMap<>();
     private int ticks = 0;
     private int confirm = 0;
     private int manualPage = 0;
@@ -1038,7 +1040,18 @@ public class LaptopScreen extends Screen {
         if (pad.eta() >= 0) {
             boolean failed = (pad.flight() & MissileEntity.FLAG_FAILED) != 0;
             String s = failed ? "MALFUNCTION!  T-" + (pad.eta() + 19) / 20 + " s" : "IN FLIGHT - IMPACT IN " + (pad.eta() + 19) / 20 + " s";
+            double[] tel = failed ? null : ClientMissileFx.telemetry(pad.missileId());
+            if (tel != null) s += String.format("  ALT %d m  M%.1f", (int) tel[0], tel[1]);
             text(c, trim(s, w - 30), x, y, failed ? ((ticks / 5) % 2 == 0 ? 0xFFFF4040 : 0xFFB02020) : 0xFF39C0FF);
+            lastEta.put(pad.pos(), pad.eta());
+            return;
+        }
+        Integer was = lastEta.remove(pad.pos());
+        if (was != null) impactShown.put(pad.pos(), (ticks + 120) * (was < 60 ? 1 : -1));
+        Integer until = impactShown.get(pad.pos());
+        if (until != null && Math.abs(until) > ticks && t == null) {
+            boolean hit = until > 0;
+            text(c, hit ? "IMPACT CONFIRMED" : "SIGNAL LOST", x, y, hit ? 0xFF4CD97B : 0xFFF2C14E);
             return;
         }
         if (t == null) {

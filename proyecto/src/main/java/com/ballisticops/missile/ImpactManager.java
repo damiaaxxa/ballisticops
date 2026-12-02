@@ -225,6 +225,7 @@ public final class ImpactManager {
 
         damageEntities(world, c, tier, mode);
         playerEffects(world, c, tier, mode);
+        scatterMobs(world, c, Math.max(32.0, tier.r3 * 1.6));
         boolean blocks = com.ballisticops.ServerConfig.blockDamage();
         if (blocks) add(world, new CraterJob(world, center, tier, waterLevel, underground, pad));
         Vec3d smokeOrigin = mode == Mode.UNDERGROUND ? (vent != null ? vent : new Vec3d(c.x, surfaceY + 1.0, c.z)) : c;
@@ -241,6 +242,18 @@ public final class ImpactManager {
         double y = minUp + r.nextDouble() * (1.0 - minUp);
         double h = Math.sqrt(Math.max(0.0, 1 - y * y));
         return new Vec3d(Math.cos(a) * h, y, Math.sin(a) * h);
+    }
+
+    /** Animals and villagers near a blast run away from it. */
+    static void scatterMobs(ServerWorld world, Vec3d c, double radius) {
+        Box box = new Box(c.x - radius, c.y - 24, c.z - radius, c.x + radius, c.y + 24, c.z + radius);
+        for (net.minecraft.entity.mob.MobEntity mob : world.getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, box,
+                m -> m.isAlive() && !(m instanceof net.minecraft.entity.mob.HostileEntity))) {
+            Vec3d away = new Vec3d(mob.getX() - c.x, 0, mob.getZ() - c.z);
+            if (away.lengthSquared() < 1.0E-3) away = new Vec3d(1, 0, 0);
+            Vec3d to = new Vec3d(mob.getX(), mob.getY(), mob.getZ()).add(away.normalize().multiply(20.0));
+            mob.getNavigation().startMovingTo(to.x, to.y, to.z, 1.6);
+        }
     }
 
     /** Real chunks of ground flung out of the crater. */

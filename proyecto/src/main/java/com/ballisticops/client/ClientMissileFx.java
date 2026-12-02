@@ -179,6 +179,13 @@ public final class ClientMissileFx {
         return t;
     }
 
+    /** Live telemetry for the laptop: {altitude (Y), Mach number}, or null if the missile isn't tracked. */
+    public static double[] telemetry(int id) {
+        Track t = TRACKS.get(id);
+        if (t == null) return null;
+        return new double[]{t.now().y, t.mach};
+    }
+
     /** Where the missile is right now on this client (entity, or far-tracking), or null. */
     public static Vec3d position(int id) {
         MinecraftClient c = MinecraftClient.getInstance();
