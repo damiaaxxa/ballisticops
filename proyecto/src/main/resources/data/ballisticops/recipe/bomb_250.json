@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " I ",
+    "IEI",
+    " F "
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "E": "ballisticops:explosive_compound",
+    "F": "minecraft:iron_bars"
+  },
+  "result": {
+    "id": "ballisticops:bomb_250",
+    "count": 2
+  }
+}

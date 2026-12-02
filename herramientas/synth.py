@@ -300,6 +300,104 @@ def emp_burst():
         lp(np.sign(np.sin(2 * np.pi * 100 * t)), 3000) * np.exp(-t / 0.5) * 0.25
     write('emp_burst', softclip(snap + crack + whine + buzz, 1.1))
 
+
+# ====================================================================== 0.5 air war
+
+def prop_engine():
+    """Radial piston engine with a three-blade propeller: lumpy exhaust pulses (9 cylinders), the blade 'whump'
+    and a low rumble. Seamless loop; the game slides its pitch with the throttle."""
+    n = int(6.5 * SR)
+    t = np.arange(n) / SR
+    r = np.random.default_rng(1400)
+    f0 = 105.0
+    x = np.zeros(n)
+    tk = 0.0
+    k = 0
+    pulse_len = int(0.009 * SR)
+    kk = np.arange(pulse_len)
+    while True:
+        tk += (1.0 / f0) * (1.0 + 0.025 * r.standard_normal())
+        i = int(tk * SR)
+        if i >= n - pulse_len:
+            break
+        amp = r.lognormal(0.0, 0.22) * (1.0 + 0.28 * np.sin(2 * np.pi * k / 9.0 + 0.6))
+        burst = r.standard_normal(pulse_len) * np.exp(-kk / (pulse_len * 0.22))
+        thump = np.sin(2 * np.pi * 160 * kk / SR) * np.exp(-kk / (pulse_len * 0.35)) * 1.6
+        x[i:i + pulse_len] += amp * (burst * 0.7 + thump)
+        k += 1
+    x = lp(x, 1700, 2)
+    f_blade = 2 * f0 / 9 * 3
+    am = 1.0 + 0.22 * np.sin(2 * np.pi * f_blade * t) + 0.08 * np.sin(2 * np.pi * f_blade * 2 * t + 0.4)
+    x *= am
+    rumble = shaped_noise(n, [(25, -6), (60, 0), (120, -2), (300, -10), (800, -22), (3000, -40)], 1401)
+    rumble *= np.clip(1.0 + lowmod(n, 0.3, 3, 0.15, 1402), 0.5, 1.6)
+    clatter = bp(shaped_noise(n, [(500, -10), (2000, 0), (6000, -10)], 1403), 1200, 5000) * 0.035
+    x = x / (np.std(x) + 1e-12) + rumble * 0.55 + clatter
+    write('prop_engine', make_loop(hp(softclip(x / 3.2, 1.3), 25), 0.8))
+
+def cockpit_wind():
+    """Wind rushing past the canopy, with buffeting."""
+    n = int(7.0 * SR)
+    x = shaped_noise(n, [(30, -4), (90, 0), (300, -4), (900, -9), (3000, -15), (9000, -28)], 1500)
+    x *= np.clip(1.0 + lowmod(n, 0.2, 2.0, 0.25, 1501) + lowmod(n, 5, 18, 0.06, 1502), 0.3, 1.8)
+    write('cockpit_wind', make_loop(softclip(x / 4.0, 0.8), 1.0))
+
+def bomb_whistle():
+    """The falling-bomb whistle: an airy tone (the game slides it down) with vibrato and rushing air."""
+    n = int(3.6 * SR)
+    t = np.arange(n) / SR
+    f = 1050.0 * (1.0 + 0.012 * np.sin(2 * np.pi * 5.5 * t) + lowmod(n, 0.5, 4, 0.004, 1601))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    tone = np.sin(ph) + 0.18 * np.sin(2 * ph + 0.3) + 0.06 * np.sin(3 * ph)
+    tone *= np.clip(1.0 + lowmod(n, 2, 12, 0.12, 1602), 0.5, 1.5)
+    air = bp(shaped_noise(n, [(300, -12), (1000, 0), (2500, -6), (8000, -20)], 1603), 700, 1600) * 0.35
+    rush = shaped_noise(n, [(100, -10), (600, -4), (3000, -10), (10000, -24)], 1604) * 0.12
+    write('bomb_whistle', make_loop(softclip(tone * 0.7 + air + rush, 1.0), 0.6))
+
+def dive_siren():
+    """Wind-driven dive siren (the 'Jericho trumpet'): a harsh rising wail."""
+    n = int(4.0 * SR)
+    t = np.arange(n) / SR
+    f = 380.0 * (1.0 + 0.01 * np.sin(2 * np.pi * 3.1 * t) + lowmod(n, 0.3, 3, 0.006, 1701))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    saw = sum(np.sin(h * ph) / h ** 1.1 for h in range(1, 14))
+    saw = bp(saw, 250, 4500)
+    air = bp(shaped_noise(n, [(200, -10), (800, 0), (3000, -8)], 1702), 300, 2500) * 0.25
+    write('dive_siren', make_loop(hp(softclip(saw * 0.9 + air, 1.6), 60), 0.6))
+
+def bomb_release():
+    """Shackles letting go: a metallic clunk, a latch click and the bomb sliding out."""
+    n = int(1.3 * SR)
+    t = np.arange(n) / SR
+    clunk = bp(shaped_noise(n, [(80, 0), (400, -2), (2000, -14)], 1801), 60, 1800) * np.exp(-t / 0.08)
+    ring = (np.sin(2 * np.pi * 620 * t) + 0.6 * np.sin(2 * np.pi * 1490 * t)) * np.exp(-t / 0.12) * 0.25
+    click = np.zeros(n)
+    i = int(0.11 * SR)
+    m = int(0.01 * SR)
+    click[i:i + m] = hp(np.random.default_rng(1802).standard_normal(m), 2000) * np.exp(-np.arange(m) / (m * 0.2))
+    whoosh = bp(shaped_noise(n, [(200, -8), (900, 0), (4000, -12)], 1803), 200, 3000) * np.exp(-((t - 0.45) / 0.22) ** 2) * 0.5
+    write('bomb_release', softclip(clunk + ring + click * 0.8 + whoosh, 1.2))
+
+def flak_fire():
+    """88 mm flak gun firing: a hard crack, the boom and a short echo."""
+    n = int(2.4 * SR)
+    t = np.arange(n) / SR
+    crack = hp(shaped_noise(n, [(300, -12), (2000, 0), (9000, -6)], 1901), 400) * np.exp(-t / 0.012) * 1.6
+    boom = lp(shaped_noise(n, [(25, 0), (80, 2), (250, -6), (1200, -20)], 1902), 900) * np.exp(-t / 0.22) * 1.4
+    echo = lp(shaped_noise(n, [(40, -2), (200, 0), (800, -10), (3000, -24)], 1903), 1500) * \
+        np.exp(-np.maximum(t - 0.25, 0) / 0.5) * (t > 0.2) * 0.35
+    write('flak_fire', softclip(crack + boom + echo, 1.5))
+
+def flak_burst():
+    """A flak shell bursting high up: a sharp 'crump' and a long rolling tail."""
+    n = int(3.2 * SR)
+    t = np.arange(n) / SR
+    snap = bp(shaped_noise(n, [(200, -6), (1500, 0), (6000, -10)], 2001), 150, 6000) * np.exp(-t / 0.02) * 1.3
+    crump = lp(shaped_noise(n, [(30, 0), (100, 2), (400, -8), (1500, -24)], 2002), 1100) * np.exp(-t / 0.18) * 1.3
+    roll = lp(shaped_noise(n, [(25, 0), (90, 0), (400, -12), (2000, -30)], 2003), 700) * \
+        np.exp(-np.maximum(t - 0.15, 0) / 0.9) * 0.45 * np.clip(1.0 + lowmod(n, 0.8, 6, 0.3, 2004), 0.3, 2)
+    write('flak_burst', softclip(snap + crump + roll, 1.4))
+
 if __name__ == '__main__':
     which = sys.argv[1:] or ['rocket_loop', 'rocket_far', 'liftoff_roar', 'launch_ignition', 'sonic_boom', 'flyby_whoosh',
                              'relay_sequence', 'hydraulics', 'vapor_vent']

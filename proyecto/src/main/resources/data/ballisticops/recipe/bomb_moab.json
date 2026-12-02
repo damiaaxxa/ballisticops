@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WGW",
+    "FAF",
+    "IHI"
+  ],
+  "key": {
+    "W": "minecraft:white_wool",
+    "G": "ballisticops:guidance_chip",
+    "F": "ballisticops:fuel_canister",
+    "A": "ballisticops:fuel_air_warhead",
+    "I": "minecraft:iron_block",
+    "H": "ballisticops:he_charge"
+  },
+  "result": {
+    "id": "ballisticops:bomb_moab",
+    "count": 1
+  }
+}

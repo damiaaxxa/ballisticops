@@ -1,0 +1,153 @@
+package com.ballisticops.client;
+
+import com.ballisticops.BallisticOps;
+import com.ballisticops.vehicle.PlaneEntity;
+import com.ballisticops.vehicle.PlaneType;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderLayers;
+import net.minecraft.client.render.entity.EntityRendererFactory;
+import net.minecraft.client.render.entity.state.EntityRenderState;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RotationAxis;
+import software.bernie.geckolib.constant.dataticket.DataTicket;
+import software.bernie.geckolib.model.DefaultedEntityGeoModel;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.renderer.base.BoneSnapshots;
+import software.bernie.geckolib.renderer.base.GeoRenderState;
+import software.bernie.geckolib.renderer.base.RenderPassInfo;
+
+/**
+ * GeckoLib renderer of the bombers (0.5). The plane is turned in full 3D (yaw, pitch and roll around the
+ * fuselage axis), and every moving part is driven from the flight state: propellers, landing gear, bomb bay
+ * doors, dive brakes, the bomb yoke, ailerons, elevators, rudders and the gun turrets.
+ */
+public class PlaneRenderer<R extends EntityRenderState & GeoRenderState> extends GeoEntityRenderer<PlaneEntity, R> {
+    private static final DataTicket<float[]> DATA = DataTicket.create("ballisticops_plane", float[].class);
+    private static final float RAD = MathHelper.RADIANS_PER_DEGREE;
+    // indices into DATA
+    private static final int YAW = 0, PITCH = 1, ROLL = 2, PROP = 3, GEAR = 4, DOOR = 5, YOKE = 6, BRAKE = 7, AIL = 8,
+            ELEV = 9, RUD = 10, RPM = 11, BOMB = 12, AGE = 13;
+
+    private final PlaneType type;
+
+    public PlaneRenderer(EntityRendererFactory.Context ctx, PlaneType type) {
+        super(ctx, new DefaultedEntityGeoModel<PlaneEntity>(BallisticOps.id(type.model))
+                .withAltTexture(BallisticOps.id("aircraft"))
+                .withAltAnimations(BallisticOps.id("aircraft")));
+        this.type = type;
+        this.shadowRadius = type.width * 0.5f;
+    }
+
+    @Override
+    public void addRenderData(PlaneEntity plane, Void relatedObject, R renderState, float partialTick) {
+        float[] d = new float[14];
+        d[YAW] = MathHelper.lerpAngleDegrees(partialTick, plane.lastYaw, plane.getYaw());
+        d[PITCH] = MathHelper.lerp(partialTick, plane.lastPitch, plane.getPitch());
+        d[ROLL] = plane.roll(partialTick);
+        d[PROP] = MathHelper.lerp(partialTick, plane.lastPropAngle, plane.propAngle);
+        d[GEAR] = MathHelper.lerp(partialTick, plane.lastGearAnim, plane.gearAnim);
+        d[DOOR] = MathHelper.lerp(partialTick, plane.lastDoorAnim, plane.doorAnim);
+        d[YOKE] = MathHelper.lerp(partialTick, plane.lastYokeAnim, plane.yokeAnim);
+        d[BRAKE] = MathHelper.lerp(partialTick, plane.lastBrakeAnim, plane.brakeAnim);
+        d[AIL] = plane.rollInput;
+        d[ELEV] = plane.pitchInput;
+        d[RUD] = plane.yawInput;
+        d[RPM] = plane.rpm;
+        d[BOMB] = plane.bombs().isEmpty() ? 0.0f : 1.0f;
+        d[AGE] = plane.age + partialTick;
+        renderState.addGeckolibData(DATA, d);
+    }
+
+    @Override
+    public void adjustRenderPose(RenderPassInfo<R> info) {
+        float[] d = info.getGeckolibData(DATA);
+        if (d == null) return;
+        MatrixStack ms = info.poseStack();
+        ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180.0f - d[YAW]));
+        ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-d[PITCH]));
+        ms.translate(0.0f, type.axisY, 0.0f);
+        ms.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-d[ROLL]));
+        ms.translate(0.0f, -type.axisY, 0.0f);
+    }
+
+    @Override
+    public void adjustModelBonesForRender(RenderPassInfo<R> info, BoneSnapshots snapshots) {
+        float[] d = info.getGeckolibData(DATA);
+        if (d == null) return;
+        // propellers (outboard engines turn the other way) and the blur disc at speed
+        boolean blur = d[RPM] > 0.35f;
+        for (int i = 1; i <= type.props.length; i++) {
+            float dir = (i % 2 == 0) ? -1.0f : 1.0f;
+            float a = (d[PROP] * dir + i * 37.0f) * RAD;
+            snapshots.ifPresent("prop_" + i, b -> b.setRotZ(a));
+            snapshots.ifPresent("blur_" + i, b -> b.skipRender(!blur));
+        }
+        // landing gear
+        float g = smooth(d[GEAR]);
+        switch (type) {
+            case DIVE -> {
+                snapshots.ifPresent("gear_l", b -> b.setRotZ(g * 88.0f * RAD));
+                snapshots.ifPresent("gear_r", b -> b.setRotZ(-g * 88.0f * RAD));
+                snapshots.ifPresent("gear_t", b -> b.setRotX(g * 70.0f * RAD));
+            }
+            case MEDIUM -> {
+                snapshots.ifPresent("gear_l", b -> b.setRotX(-g * 92.0f * RAD));
+                snapshots.ifPresent("gear_r", b -> b.setRotX(-g * 92.0f * RAD));
+                snapshots.ifPresent("gear_n", b -> b.setRotX(-g * 95.0f * RAD));
+            }
+            case HEAVY -> {
+                snapshots.ifPresent("gear_l", b -> b.setRotX(g * 88.0f * RAD));
+                snapshots.ifPresent("gear_r", b -> b.setRotX(g * 88.0f * RAD));
+                snapshots.ifPresent("gear_t", b -> b.setRotX(g * 80.0f * RAD));
+            }
+        }
+        // bomb bay doors
+        float door = smooth(d[DOOR]) * 88.0f * RAD;
+        snapshots.ifPresent("door_l", b -> b.setRotZ(-door));
+        snapshots.ifPresent("door_r", b -> b.setRotZ(door));
+        // dive brakes
+        float brake = smooth(d[BRAKE]) * 65.0f * RAD;
+        snapshots.ifPresent("brake_l", b -> b.setRotX(brake));
+        snapshots.ifPresent("brake_r", b -> b.setRotX(brake));
+        // the bomb on its yoke swings clear of the propeller
+        boolean hasBomb = d[BOMB] > 0.5f;
+        float yoke = smooth(d[YOKE]) * 62.0f * RAD;
+        snapshots.ifPresent("bomb_yoke", b -> b.setRotX(yoke).skipRender(!hasBomb).skipChildrenRender(!hasBomb));
+        // control surfaces
+        float ail = MathHelper.clamp(d[AIL], -1.0f, 1.0f) * 20.0f * RAD;
+        float elev = MathHelper.clamp(d[ELEV], -1.0f, 1.0f) * 18.0f * RAD;
+        float rud = MathHelper.clamp(d[RUD], -1.0f, 1.0f) * 20.0f * RAD;
+        snapshots.ifPresent("aileron_l", b -> b.setRotX(ail));
+        snapshots.ifPresent("aileron_r", b -> b.setRotX(-ail));
+        snapshots.ifPresent("elev_l", b -> b.setRotX(elev));
+        snapshots.ifPresent("elev_r", b -> b.setRotX(elev));
+        snapshots.ifPresent("rudder", b -> b.setRotY(rud));
+        snapshots.ifPresent("rudder_l", b -> b.setRotY(rud));
+        snapshots.ifPresent("rudder_r", b -> b.setRotY(rud));
+        // gunners scanning the sky
+        float t = d[AGE];
+        snapshots.ifPresent("turret_top", b -> b.setRotY((float) Math.sin(t * 0.021) * 1.4f));
+        snapshots.ifPresent("turret_chin", b -> b.setRotY((float) Math.sin(t * 0.017 + 1.3) * 0.7f));
+        snapshots.ifPresent("turret_ball", b -> b.setRotY((float) Math.sin(t * 0.013 + 2.1) * 2.0f));
+        snapshots.ifPresent("rear_guns", b -> b.setRotY((float) Math.sin(t * 0.025 + 0.7) * 0.45f));
+    }
+
+    private static float smooth(float x) {
+        x = MathHelper.clamp(x, 0.0f, 1.0f);
+        return x * x * (3.0f - 2.0f * x);
+    }
+
+    @Override
+    public RenderLayer getRenderType(R renderState, Identifier texture) {
+        return RenderLayers.entityTranslucent(texture);
+    }
+
+    @Override
+    protected Box getBoundingBox(PlaneEntity plane) {
+        double s = PlaneClient.halfSpan(type) + 2.0;
+        return plane.getBoundingBox().expand(s, 3.0, s);
+    }
+}

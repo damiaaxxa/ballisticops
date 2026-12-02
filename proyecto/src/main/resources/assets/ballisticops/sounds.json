@@ -443,5 +443,61 @@
         "name": "ballisticops:emp_burst"
       }
     ]
+  },
+  "prop_engine": {
+    "subtitle": "subtitles.ballisticops.prop_engine",
+    "sounds": [
+      {
+        "name": "ballisticops:prop_engine"
+      }
+    ]
+  },
+  "cockpit_wind": {
+    "subtitle": "subtitles.ballisticops.cockpit_wind",
+    "sounds": [
+      {
+        "name": "ballisticops:cockpit_wind"
+      }
+    ]
+  },
+  "bomb_whistle": {
+    "subtitle": "subtitles.ballisticops.bomb_whistle",
+    "sounds": [
+      {
+        "name": "ballisticops:bomb_whistle"
+      }
+    ]
+  },
+  "dive_siren": {
+    "subtitle": "subtitles.ballisticops.dive_siren",
+    "sounds": [
+      {
+        "name": "ballisticops:dive_siren"
+      }
+    ]
+  },
+  "bomb_release": {
+    "subtitle": "subtitles.ballisticops.bomb_release",
+    "sounds": [
+      {
+        "name": "ballisticops:bomb_release"
+      }
+    ]
+  },
+  "flak_fire": {
+    "subtitle": "subtitles.ballisticops.flak_fire",
+    "sounds": [
+      {
+        "name": "ballisticops:flak_fire"
+      }
+    ]
+  },
+  "flak_burst": {
+    "subtitle": "subtitles.ballisticops.flak_burst",
+    "sounds": [
+      {
+        "name": "ballisticops:flak_burst"
+      }
+    ]
   }
 }

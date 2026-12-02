@@ -4,7 +4,9 @@ import com.ballisticops.BallisticOps;
 import com.ballisticops.item.LaunchPadItem;
 import com.ballisticops.item.MissileItem;
 import com.ballisticops.item.SignalLinkerItem;
+import com.ballisticops.missile.BombType;
 import com.ballisticops.missile.MissileTier;
+import com.ballisticops.vehicle.PlaneType;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.minecraft.block.Block;
 import net.minecraft.component.DataComponentTypes;
@@ -111,6 +113,18 @@ public final class ModItems {
     public static final Item SCORCHED_DIRT = blockItem("scorched_dirt", ModBlocks.SCORCHED_DIRT, Rarity.COMMON);
     public static final Item ASH_LAYER = blockItem("ash_layer", ModBlocks.ASH_LAYER, Rarity.COMMON);
 
+    // 0.5 air war
+    public static final Item PLANE_DIVE = plane("plane_dive", PlaneType.DIVE, Rarity.RARE);
+    public static final Item PLANE_MEDIUM = plane("plane_medium", PlaneType.MEDIUM, Rarity.RARE);
+    public static final Item PLANE_HEAVY = plane("plane_heavy", PlaneType.HEAVY, Rarity.EPIC);
+    public static final Item BOMB_250 = bomb("bomb_250", BombType.GP250, Rarity.COMMON, 16);
+    public static final Item BOMB_500 = bomb("bomb_500", BombType.GP500, Rarity.UNCOMMON, 16);
+    public static final Item BOMB_INCENDIARY = bomb("bomb_incendiary", BombType.INCENDIARY, Rarity.UNCOMMON, 16);
+    public static final Item BOMB_TALLBOY = bomb("bomb_tallboy", BombType.TALLBOY, Rarity.RARE, 1);
+    public static final Item BOMB_GRANDSLAM = bomb("bomb_grandslam", BombType.GRAND_SLAM, Rarity.EPIC, 1);
+    public static final Item BOMB_MOAB = bomb("bomb_moab", BombType.MOAB, Rarity.EPIC, 1);
+    public static final Item FLAK = blockItem("flak", ModBlocks.FLAK, Rarity.RARE);
+
     public static final RegistryKey<ItemGroup> GROUP = RegistryKey.of(RegistryKeys.ITEM_GROUP, BallisticOps.id("main"));
 
     private ModItems() {
@@ -130,6 +144,33 @@ public final class ModItems {
             case THERMOBARIC -> MISSILE_THERMOBARIC;
             case SUPERSONIC -> MISSILE_SUPERSONIC;
         };
+    }
+
+    public static Item planeFor(PlaneType type) {
+        return switch (type) {
+            case DIVE -> PLANE_DIVE;
+            case MEDIUM -> PLANE_MEDIUM;
+            case HEAVY -> PLANE_HEAVY;
+        };
+    }
+
+    public static Item bombFor(BombType type) {
+        return switch (type) {
+            case GP250 -> BOMB_250;
+            case GP500 -> BOMB_500;
+            case INCENDIARY -> BOMB_INCENDIARY;
+            case TALLBOY -> BOMB_TALLBOY;
+            case GRAND_SLAM -> BOMB_GRANDSLAM;
+            case MOAB -> BOMB_MOAB;
+        };
+    }
+
+    private static Item plane(String name, PlaneType type, Rarity rarity) {
+        return register(name, s -> new com.ballisticops.item.PlaneItem(s, type), new Item.Settings().maxCount(1).rarity(rarity));
+    }
+
+    private static Item bomb(String name, BombType type, Rarity rarity, int stack) {
+        return register(name, s -> new com.ballisticops.item.BombItem(s, type), new Item.Settings().maxCount(stack).rarity(rarity));
     }
 
     private static Item missile(String name, MissileTier tier, Rarity rarity) {
@@ -172,6 +213,17 @@ public final class ModItems {
                     entries.add(MISSILE_NAPALM);
                     entries.add(MISSILE_THERMOBARIC);
                     entries.add(MISSILE_SUPERSONIC);
+                    // 3b) Air war
+                    entries.add(PLANE_DIVE);
+                    entries.add(PLANE_MEDIUM);
+                    entries.add(PLANE_HEAVY);
+                    entries.add(BOMB_250);
+                    entries.add(BOMB_500);
+                    entries.add(BOMB_INCENDIARY);
+                    entries.add(BOMB_TALLBOY);
+                    entries.add(BOMB_GRANDSLAM);
+                    entries.add(BOMB_MOAB);
+                    entries.add(FLAK);
                     // 4) Defense
                     entries.add(RADAR_MK1);
                     entries.add(RADAR_MK2);

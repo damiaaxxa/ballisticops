@@ -35,6 +35,10 @@ public final class ModBlockEntities {
             BallisticOps.id("interceptor_launcher"),
             FabricBlockEntityTypeBuilder.create(DefenseBlockEntity::new, ModBlocks.INTERCEPTOR_LAUNCHER).build());
 
+    public static final BlockEntityType<com.ballisticops.block.FlakBlockEntity> FLAK = Registry.register(Registries.BLOCK_ENTITY_TYPE,
+            BallisticOps.id("flak"),
+            FabricBlockEntityTypeBuilder.create(com.ballisticops.block.FlakBlockEntity::new, ModBlocks.FLAK).build());
+
     public static final BlockEntityType<FuelTankBlockEntity> FUEL_TANK = Registry.register(Registries.BLOCK_ENTITY_TYPE,
             BallisticOps.id("fuel_tank"),
             FabricBlockEntityTypeBuilder.create(FuelTankBlockEntity::new, ModBlocks.FUEL_TANK).build());

@@ -1,11 +1,14 @@
 package com.ballisticops.registry;
 
 import com.ballisticops.BallisticOps;
+import com.ballisticops.missile.BombEntity;
 import com.ballisticops.missile.BombletEntity;
 import com.ballisticops.missile.InterceptorEntity;
 import com.ballisticops.missile.MissileEntity;
 import com.ballisticops.missile.MissileTier;
 import com.ballisticops.missile.SpentStageEntity;
+import com.ballisticops.vehicle.PlaneEntity;
+import com.ballisticops.vehicle.PlaneType;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.SpawnGroup;
 import net.minecraft.registry.Registries;
@@ -42,7 +45,32 @@ public final class ModEntities {
             EntityType.Builder.<BombletEntity>create(BombletEntity::new, SpawnGroup.MISC)
                     .dimensions(0.35f, 0.35f).maxTrackingRange(12).trackingTickInterval(1).makeFireImmune());
 
+    // 0.5 bombers and their bombs
+    public static final EntityType<PlaneEntity> PLANE_DIVE = plane("plane_dive", PlaneType.DIVE);
+    public static final EntityType<PlaneEntity> PLANE_MEDIUM = plane("plane_medium", PlaneType.MEDIUM);
+    public static final EntityType<PlaneEntity> PLANE_HEAVY = plane("plane_heavy", PlaneType.HEAVY);
+
+    public static final EntityType<BombEntity> BOMB = register("bomb",
+            EntityType.Builder.<BombEntity>create(BombEntity::new, SpawnGroup.MISC)
+                    .dimensions(0.6f, 0.6f).maxTrackingRange(20).trackingTickInterval(1).makeFireImmune());
+
     private ModEntities() {
+    }
+
+    private static EntityType<PlaneEntity> plane(String name, PlaneType t) {
+        return register(name, EntityType.Builder.<PlaneEntity>create((type, world) -> new PlaneEntity(type, world, t), SpawnGroup.MISC)
+                .dimensions(t.width, t.height)
+                .maxTrackingRange(20)
+                .trackingTickInterval(1)
+                .makeFireImmune());
+    }
+
+    public static EntityType<PlaneEntity> planeType(PlaneType t) {
+        return switch (t) {
+            case DIVE -> PLANE_DIVE;
+            case MEDIUM -> PLANE_MEDIUM;
+            case HEAVY -> PLANE_HEAVY;
+        };
     }
 
     private static EntityType<MissileEntity> missile(String name, MissileTier tier, float width) {

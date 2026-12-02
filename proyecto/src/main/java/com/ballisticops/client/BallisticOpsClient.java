@@ -53,6 +53,17 @@ public class BallisticOpsClient implements ClientModInitializer {
         net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(
                 com.ballisticops.registry.ModBlockEntities.LAUNCH_PAD, LaunchPadRenderer::new);
         registerGeoBlock(com.ballisticops.registry.ModBlockEntities.RADAR, ctx -> new RadarRenderer<>());
+        // 0.5 air war
+        registerGeoBlock(com.ballisticops.registry.ModBlockEntities.FLAK, ctx -> new FlakRenderer<>());
+        registerGeoEntity(ModEntities.PLANE_DIVE, ctx -> new PlaneRenderer<>(ctx, com.ballisticops.vehicle.PlaneType.DIVE));
+        registerGeoEntity(ModEntities.PLANE_MEDIUM, ctx -> new PlaneRenderer<>(ctx, com.ballisticops.vehicle.PlaneType.MEDIUM));
+        registerGeoEntity(ModEntities.PLANE_HEAVY, ctx -> new PlaneRenderer<>(ctx, com.ballisticops.vehicle.PlaneType.HEAVY));
+        registerGeoEntity(ModEntities.BOMB, ctx -> new BombRenderer<>(ctx));
+        com.ballisticops.vehicle.PlaneEntity.CLIENT = PlaneClient.INSTANCE;
+        com.ballisticops.missile.BombEntity.CLIENT_TICK = PlaneClient::bombTick;
+        PlaneClient.freeLook = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
+                new net.minecraft.client.option.KeyBinding("key.ballisticops.free_look", org.lwjgl.glfw.GLFW.GLFW_KEY_C,
+                        net.minecraft.client.option.KeyBinding.Category.create(BallisticOps.id("main"))));
 
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.SMOKE_DARK, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.SMOKE_DARK));
@@ -135,6 +146,7 @@ public class BallisticOpsClient implements ClientModInitializer {
         HudElementRegistry.addLast(BallisticOps.id("overlay"), (context, tickCounter) -> {
             CameraController.renderHud(context);
             WarningHud.render(context);
+            PlaneHud.render(context);
             FlashOverlay.render(context);
             EmpOverlay.render(context);
         });
@@ -142,6 +154,18 @@ public class BallisticOpsClient implements ClientModInitializer {
         // Missile data in the item tooltip.
         ItemTooltipCallback.EVENT.register((stack, tooltipContext, tooltipType, lines) -> {
             if (stack.getItem() instanceof com.ballisticops.item.MissileItem mi) MissileInfo.append(mi.tier, lines);
+            if (stack.getItem() instanceof com.ballisticops.item.BombItem bi) {
+                lines.add(net.minecraft.text.Text.literal(bi.bomb.kg + " kg  -  blast like the " + bi.bomb.tier.shortName)
+                        .formatted(net.minecraft.util.Formatting.GRAY));
+                lines.add(net.minecraft.text.Text.literal(bi.bomb.description).formatted(net.minecraft.util.Formatting.GOLD));
+                lines.add(net.minecraft.text.Text.literal("Radars and interceptors can't see bombs").formatted(net.minecraft.util.Formatting.DARK_AQUA));
+            }
+            if (stack.getItem() instanceof com.ballisticops.item.PlaneItem pi) {
+                lines.add(net.minecraft.text.Text.literal("Bomb load: " + pi.type.capacityKg + " kg (" + pi.type.maxBombs + " bombs max), "
+                        + pi.type.seats.length + " seats").formatted(net.minecraft.util.Formatting.GRAY));
+                lines.add(net.minecraft.text.Text.literal("Mouse aims the plane, W/S throttle, Space drops bombs, C looks around")
+                        .formatted(net.minecraft.util.Formatting.DARK_GRAY));
+            }
         });
         // Flight sounds are started by ClientMissileFx (they follow the missile even beyond render distance).
         // Tell the server whether Sound Physics Remastered is installed, so it can place long-range sounds for it.
@@ -150,6 +174,12 @@ public class BallisticOpsClient implements ClientModInitializer {
                 ClientPlayNetworking.send(new ClientInfoPayload(FabricLoader.getInstance().isModLoaded("sound_physics_remastered")));
             }
         });
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void registerGeoEntity(net.minecraft.entity.EntityType type,
+                                          net.minecraft.client.render.entity.EntityRendererFactory factory) {
+        EntityRendererRegistry.register(type, factory);
     }
 
     /** GeckoLib renderers are generic over their render state, so register them the raw way (as GeckoLib's examples do). */

@@ -15,6 +15,20 @@ compilación "Build mod". El .jar sale en Actions -> (la compilación) -> Artifa
   - **ICBM (Topol-M)** – pulso electromagnético: apaga radares, antimisiles, sirenas, jammers, laptops y lámparas por 60 s, con estática en la pantalla.
   - **Crucero (Tomahawk)** – lanzado desde la laptop, da vueltas sobre el objetivo hasta que aprietas ATTACK; con LOCK TARGET lo mandas a otro lado en pleno vuelo. Casi sin estela.
   - **Supersónico (BrahMos)** – atraviesa paredes y explota dentro del edificio. Estela fina.
+- **Radar en 3D** (GeckoLib): plato parabólico que gira, con luces según el nivel. **Requiere GeckoLib 5.4+**.
+- **Sonido de vuelo igual para todos los misiles** (el del MK3), sin pitidos ni bucles feos.
+
+### Guerra aérea: bombarderos de la Segunda Guerra Mundial
+- **3 aviones pilotables** (modelos 3D GeckoLib, con hélices, tren de aterrizaje, compuertas, alerones y torretas que se mueven):
+  - **Bombardero en picado** (tipo SBD Dauntless): rápido y ágil, 2 asientos, 1000 kg de bombas, frenos de picado y sirena al picar.
+  - **Bombardero mediano** (tipo B-25 Mitchell): 2 motores, 4 asientos, 3000 kg.
+  - **Bombardero pesado** (tipo B-17): 4 motores, 4 asientos, 10 000 kg (el único que lleva Grand Slam y MOAB).
+- **Cómo se vuela**: el avión gira hacia donde miras (mouse), **W/S** acelerador, **A/D** timón, **Ctrl** frenos/flaps, **Espacio** suelta bombas (mantener = ráfaga), **C** mirar libre, **Shift** saltar en paracaídas. Para despegar: acelera a fondo y mira hacia arriba. Para aterrizar: baja suave con el tren abajo (sale solo cerca del suelo).
+- **Cargar bombas**: clic derecho al avión con la bomba en la mano. Shift + clic derecho con la mano vacía la descarga. Shift + golpe lo guarda en el inventario.
+- **HUD de cabina**: velocidad, altura, acelerador, daño, bombas, aviso de STALL/PULL UP, un círculo donde apunta la nariz y un rombo rojo donde caería la bomba.
+- **6 bombas** (los radares y antimisiles NO las ven): 250 kg, 500 kg, incendiaria (revienta a 30 bloques y llueve fuego), Tallboy (se entierra ~14 bloques y explota), Grand Slam (la más grande, tamaño MK3) y MOAB (con paracaídas, revienta sobre el suelo). Todas silban al caer.
+- **Cañón antiaéreo (flak)**: apunta solo a aviones pilotados (nunca a misiles ni bombas, ni a los aviones de quien lo puso), anticipa la trayectoria y dispara granadas que revientan en nubes negras.
+- Cinemático: estelas de condensación a gran altura, vórtices en las puntas de las alas, humo y fuego cuando el avión está dañado, cámara que se inclina con el avión, Doppler del motor cuando pasa cerca.
 
 ## Novedades 0.4.1
 

@@ -5,7 +5,9 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [],
   "client": [
-    "client.SoundSystemMixin"
+    "client.SoundSystemMixin",
+    "client.CameraMixin",
+    "client.EntityRenderManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 0

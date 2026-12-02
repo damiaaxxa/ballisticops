@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "ballisticops:block/radar_mk2"
+    "model": "ballisticops:item/radar_mk2"
   }
 }

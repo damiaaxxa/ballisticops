@@ -64,6 +64,14 @@ public final class ModSounds {
     // 0.5
     public static final RegistryEntry.Reference<SoundEvent> SHRAPNEL = register("shrapnel");
     public static final RegistryEntry.Reference<SoundEvent> EMP_BURST = register("emp_burst");
+    // 0.5 air war
+    public static final RegistryEntry.Reference<SoundEvent> PROP_ENGINE = register("prop_engine");
+    public static final RegistryEntry.Reference<SoundEvent> BOMB_WHISTLE = register("bomb_whistle");
+    public static final RegistryEntry.Reference<SoundEvent> DIVE_SIREN = register("dive_siren");
+    public static final RegistryEntry.Reference<SoundEvent> BOMB_RELEASE = register("bomb_release");
+    public static final RegistryEntry.Reference<SoundEvent> FLAK_FIRE = register("flak_fire");
+    public static final RegistryEntry.Reference<SoundEvent> FLAK_BURST = register("flak_burst");
+    public static final RegistryEntry.Reference<SoundEvent> COCKPIT_WIND = register("cockpit_wind");
 
     private ModSounds() {
     }

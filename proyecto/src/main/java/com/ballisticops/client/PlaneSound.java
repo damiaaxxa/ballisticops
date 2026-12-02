@@ -1,0 +1,120 @@
+package com.ballisticops.client;
+
+import com.ballisticops.registry.ModSounds;
+import com.ballisticops.vehicle.PlaneEntity;
+import com.ballisticops.vehicle.PlaneType;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.sound.MovingSoundInstance;
+import net.minecraft.client.sound.SoundInstance;
+import net.minecraft.entity.Entity;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+
+/**
+ * Looping sounds of a bomber (0.5): the radial engines (with Doppler when it flies past), the dive siren,
+ * and the wind in the cockpit for whoever is on board.
+ */
+public class PlaneSound extends MovingSoundInstance {
+    public enum Kind { ENGINE, SIREN, WIND }
+
+    /** Speed of sound in blocks per tick. */
+    private static final double SOUND_SPEED = 17.0;
+
+    private final PlaneEntity plane;
+    private final Kind kind;
+    private float level;
+    private int fade;
+
+    public PlaneSound(PlaneEntity plane, Kind kind) {
+        super(switch (kind) {
+            case ENGINE -> ModSounds.PROP_ENGINE.value();
+            case SIREN -> ModSounds.DIVE_SIREN.value();
+            case WIND -> ModSounds.COCKPIT_WIND.value();
+        }, SoundCategory.NEUTRAL, SoundInstance.createRandom());
+        this.plane = plane;
+        this.kind = kind;
+        this.repeat = true;
+        this.repeatDelay = 0;
+        this.attenuationType = SoundInstance.AttenuationType.NONE;
+        this.volume = 0.01f;
+        this.pitch = 1.0f;
+        this.relative = kind == Kind.WIND;
+        if (!this.relative) {
+            this.x = plane.getX();
+            this.y = plane.getY();
+            this.z = plane.getZ();
+        }
+    }
+
+    @Override
+    public boolean shouldAlwaysPlay() {
+        return true;
+    }
+
+    @Override
+    public boolean canPlay() {
+        return !plane.isSilent();
+    }
+
+    private static float range(PlaneType t) {
+        return switch (t) {
+            case DIVE -> 240.0f;
+            case MEDIUM -> 300.0f;
+            case HEAVY -> 380.0f;
+        };
+    }
+
+    @Override
+    public void tick() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        Entity cam = mc.getCameraEntity();
+        if (plane.isRemoved() || cam == null) {
+            this.volume *= 0.75f;
+            if (++fade > 10 || this.volume < 0.004f) this.setDone();
+            return;
+        }
+        boolean aboard = cam.getVehicle() == plane;
+        Vec3d p = plane.getEntityPos().add(0.0, plane.type.axisY, 0.0);
+        Vec3d listener = cam.getEyePos();
+        double d = p.distanceTo(listener);
+        // Doppler: higher while it comes closer, lower once it has passed
+        Vec3d vel = new Vec3d(plane.getX() - plane.lastX, plane.getY() - plane.lastY, plane.getZ() - plane.lastZ);
+        double radial = d > 0.5 ? vel.dotProduct(listener.subtract(p).multiply(1.0 / d)) : 0.0;
+        float doppler = aboard ? 1.0f : (float) MathHelper.clamp(SOUND_SPEED / (SOUND_SPEED - radial), 0.8, 1.25);
+        float far = (float) MathHelper.clamp(1.0 - d / range(plane.type), 0.0, 1.0);
+        far = far * far;
+        float target;
+        float basePitch;
+        switch (kind) {
+            case ENGINE -> {
+                float base = switch (plane.type) {
+                    case DIVE -> 1.0f;
+                    case MEDIUM -> 0.88f;
+                    case HEAVY -> 0.78f;
+                };
+                float rpm = plane.rpm;
+                target = rpm < 0.02f ? 0.0f : (0.35f + 0.65f * rpm) * (aboard ? 0.6f : far * 1.0f);
+                basePitch = base * (0.55f + 0.55f * rpm + (float) plane.speed() * 0.06f);
+            }
+            case SIREN -> {
+                boolean diving = plane.getPitch() > 35.0f && plane.speed() > 1.2 && plane.airborne();
+                target = diving ? (float) MathHelper.clamp((plane.speed() - 1.2) / 0.8, 0.2, 1.0) * (aboard ? 0.7f : far) : 0.0f;
+                basePitch = (float) (0.75 + (plane.speed() - 1.2) * 0.35);
+            }
+            default -> {
+                target = aboard ? (float) MathHelper.clamp((plane.speed() - 0.25) / 1.8, 0.0, 0.55) : 0.0f;
+                basePitch = (float) (0.7 + plane.speed() * 0.25);
+            }
+        }
+        level += (target - level) * 0.12f;
+        if (!this.relative) {
+            this.x = p.x;
+            this.y = p.y;
+            this.z = p.z;
+        }
+        this.volume = MathHelper.clamp(level, 0.0f, 1.0f);
+        this.pitch = MathHelper.clamp(basePitch * doppler, 0.5f, 2.0f);
+        if (kind == Kind.WIND && !aboard && level < 0.005f) this.setDone();
+    }
+}

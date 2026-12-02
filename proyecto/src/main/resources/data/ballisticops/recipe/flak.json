@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  T",
+    "IDI",
+    "SSS"
+  ],
+  "key": {
+    "T": "minecraft:iron_block",
+    "I": "minecraft:iron_ingot",
+    "D": "minecraft:dispenser",
+    "S": "minecraft:smooth_stone"
+  },
+  "result": {
+    "id": "ballisticops:flak",
+    "count": 1
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " I ",
+    "IHI",
+    "IFI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "H": "ballisticops:he_charge",
+    "F": "minecraft:iron_bars"
+  },
+  "result": {
+    "id": "ballisticops:bomb_500",
+    "count": 1
+  }
+}

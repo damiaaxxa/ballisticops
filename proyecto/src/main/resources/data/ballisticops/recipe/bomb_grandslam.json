@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IHI",
+    "HTH",
+    "IFI"
+  ],
+  "key": {
+    "I": "minecraft:iron_block",
+    "H": "ballisticops:he_charge",
+    "T": "ballisticops:heavy_warhead",
+    "F": "minecraft:iron_bars"
+  },
+  "result": {
+    "id": "ballisticops:bomb_grandslam",
+    "count": 1
+  }
+}

@@ -1,0 +1,788 @@
+package com.ballisticops.vehicle;
+
+import com.ballisticops.ServerConfig;
+import com.ballisticops.item.BombItem;
+import com.ballisticops.missile.BombEntity;
+import com.ballisticops.missile.BombType;
+import com.ballisticops.missile.ImpactManager;
+import com.ballisticops.missile.MissileTier;
+import com.ballisticops.registry.ModEntities;
+import com.ballisticops.registry.ModItems;
+import com.ballisticops.registry.ModParticles;
+import com.ballisticops.registry.ModSounds;
+import com.ballisticops.util.Fx;
+import net.minecraft.block.BlockState;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.MovementType;
+import net.minecraft.entity.PositionInterpolator;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.data.DataTracker;
+import net.minecraft.entity.data.TrackedData;
+import net.minecraft.entity.data.TrackedDataHandlerRegistry;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
+import net.minecraft.text.Text;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.Hand;
+import net.minecraft.util.PlayerInput;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.Heightmap;
+import net.minecraft.world.World;
+import org.joml.Vector3f;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animatable.manager.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A pilotable WWII-style bomber (0.5).
+ *
+ * The pilot's own client flies the plane (like a boat), so the controls answer at once even on a laggy server:
+ * the plane turns toward where the pilot looks (mouse aim), W/S set the throttle, A/D add rudder, Ctrl opens the
+ * dive brakes / flaps, Space drops bombs (hold for a salvo), Shift bails out. The client sends its throttle,
+ * roll and speed to the server, which shares them with the other players and handles bombs, damage and crashes.
+ *
+ * Bombs are not missiles: radars and interceptors never see them. Only the flak gun can stop a bomber.
+ */
+public class PlaneEntity extends Entity implements GeoEntity {
+    public static final int F_AIRBORNE = 1;
+    public static final int F_GEAR_UP = 2;
+    public static final int F_DOORS = 4;
+    public static final int F_BRAKES = 8;
+    public static final int F_BURNING = 16;
+    public static final int F_YOKE = 32;
+    public static final int F_DEAD = 64;
+
+    private static final float RAD = MathHelper.RADIANS_PER_DEGREE;
+
+    private static final TrackedData<Float> THROTTLE = DataTracker.registerData(PlaneEntity.class, TrackedDataHandlerRegistry.FLOAT);
+    private static final TrackedData<Float> ROLL = DataTracker.registerData(PlaneEntity.class, TrackedDataHandlerRegistry.FLOAT);
+    private static final TrackedData<Float> SPEED = DataTracker.registerData(PlaneEntity.class, TrackedDataHandlerRegistry.FLOAT);
+    private static final TrackedData<Float> HEALTH = DataTracker.registerData(PlaneEntity.class, TrackedDataHandlerRegistry.FLOAT);
+    private static final TrackedData<Integer> FLAGS = DataTracker.registerData(PlaneEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<String> BOMBS = DataTracker.registerData(PlaneEntity.class, TrackedDataHandlerRegistry.STRING);
+
+    /** What the pilot does this tick (the mouse look and the movement keys). */
+    public record PilotInput(float lookYaw, float lookPitch, boolean forward, boolean back, boolean left, boolean right,
+                             boolean drop, boolean brake) {
+    }
+
+    /** Client side behaviour (input, sounds, particles), installed by the client entry point. */
+    public interface ClientHook {
+        /** The local player's input when they fly this plane, otherwise null. */
+        PilotInput input(PlaneEntity plane);
+
+        void sendControl(PlaneEntity plane, int flags, float crashSpeed);
+
+        void tick(PlaneEntity plane);
+    }
+
+    public static ClientHook CLIENT;
+
+    public final PlaneType type;
+    private final PositionInterpolator interpolator = new PositionInterpolator(this, 3);
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+
+    // flight state, owned by whoever moves the plane (the pilot's client, or the server when nobody flies it)
+    private double speed;
+    private float throttle;
+    private float roll;
+    private float yawRate;
+    private double sink;
+    private boolean airborne;
+    private boolean gearUp;
+    private boolean brakes;
+    private int airTicks;
+    private int noGround;
+    private boolean crashed;
+    private boolean controlled;
+    // render helpers (client)
+    public float lastRoll;
+    public float pitchInput;
+    public float rollInput;
+    public float yawInput;
+    public float propAngle;
+    public float lastPropAngle;
+    public float rpm;
+    public float gearAnim;
+    public float lastGearAnim;
+    public float doorAnim;
+    public float lastDoorAnim;
+    public float yokeAnim;
+    public float lastYokeAnim;
+    public float brakeAnim;
+    public float lastBrakeAnim;
+    public Object clientData;
+    // server
+    private int dropTimer;
+    private int doorsIdle;
+    private int yokeTimer;
+    private int deadTicks;
+    private int smokeTimer;
+
+    public PlaneEntity(EntityType<? extends PlaneEntity> entityType, World world, PlaneType type) {
+        super(entityType, world);
+        this.type = type;
+        this.dataTracker.set(HEALTH, type.health);
+        this.setNoGravity(true);
+        this.setPitch(-type.groundPitch);
+    }
+
+    @Override
+    protected void initDataTracker(DataTracker.Builder builder) {
+        builder.add(THROTTLE, 0.0f);
+        builder.add(ROLL, 0.0f);
+        builder.add(SPEED, 0.0f);
+        builder.add(HEALTH, 100.0f);
+        builder.add(FLAGS, 0);
+        builder.add(BOMBS, "");
+    }
+
+    // ------------------------------------------------------------------ getters
+
+    public boolean flag(int f) {
+        return (this.dataTracker.get(FLAGS) & f) != 0;
+    }
+
+    private void setFlag(int f, boolean on) {
+        int v = this.dataTracker.get(FLAGS);
+        int n = on ? v | f : v & ~f;
+        if (n != v) this.dataTracker.set(FLAGS, n);
+    }
+
+    public float health() {
+        return this.dataTracker.get(HEALTH);
+    }
+
+    public float throttle() {
+        return throttle;
+    }
+
+    public double speed() {
+        return speed;
+    }
+
+    public float roll() {
+        return roll;
+    }
+
+    public float roll(float tickDelta) {
+        return MathHelper.lerp(tickDelta, lastRoll, roll);
+    }
+
+    public boolean airborne() {
+        return airborne;
+    }
+
+    public boolean gearUp() {
+        return gearUp;
+    }
+
+    public boolean brakes() {
+        return brakes;
+    }
+
+    public boolean dead() {
+        return flag(F_DEAD) || health() <= 0.0f;
+    }
+
+    public boolean engineRunning() {
+        return !dead() && throttle > 0.01f;
+    }
+
+    // ------------------------------------------------------------------ bombs
+
+    public List<BombType> bombs() {
+        String s = this.dataTracker.get(BOMBS);
+        List<BombType> out = new ArrayList<>();
+        if (s.isEmpty()) return out;
+        for (String part : s.split(",")) {
+            try {
+                out.add(BombType.byIndex(Integer.parseInt(part.trim())));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return out;
+    }
+
+    private void setBombs(List<BombType> list) {
+        StringBuilder sb = new StringBuilder();
+        for (BombType b : list) {
+            if (!sb.isEmpty()) sb.append(',');
+            sb.append(b.ordinal());
+        }
+        this.dataTracker.set(BOMBS, sb.toString());
+    }
+
+    public int loadedKg() {
+        int kg = 0;
+        for (BombType b : bombs()) kg += b.kg;
+        return kg;
+    }
+
+    /** Null if the bomb fits, otherwise why it does not. */
+    public String cannotLoad(BombType bomb) {
+        List<BombType> list = bombs();
+        if (bomb.kg > type.capacityKg) return "The " + bomb.displayName + " is too heavy for the " + type.displayName;
+        if (list.size() >= type.maxBombs) return "The bomb bay is full (" + type.maxBombs + " bombs)";
+        if (loadedKg() + bomb.kg > type.capacityKg) return "Too heavy: " + loadedKg() + " + " + bomb.kg + " kg > " + type.capacityKg + " kg";
+        return null;
+    }
+
+    // ------------------------------------------------------------------ interaction
+
+    @Override
+    public boolean canHit() {
+        return !this.isRemoved();
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public boolean isCollidable(Entity other) {
+        return !airborne && speed < 0.05;
+    }
+
+    @Override
+    public boolean isFlyingVehicle() {
+        return true;
+    }
+
+    @Override
+    public float getStepHeight() {
+        return 1.0f;
+    }
+
+    @Override
+    public ItemStack getPickBlockStack() {
+        return new ItemStack(ModItems.planeFor(type));
+    }
+
+    @Override
+    public ActionResult interact(PlayerEntity player, Hand hand) {
+        if (!(this.getEntityWorld() instanceof ServerWorld world)) return ActionResult.SUCCESS;
+        ItemStack stack = player.getStackInHand(hand);
+        if (stack.getItem() instanceof BombItem bi) {
+            String why = cannotLoad(bi.bomb);
+            if (why != null) {
+                Fx.actionBar(player, Text.literal(why).formatted(Formatting.RED));
+            } else {
+                List<BombType> list = bombs();
+                list.add(bi.bomb);
+                setBombs(list);
+                stack.decrementUnlessCreative(1, player);
+                Fx.soundAround(world, getEntityPos().add(0, 1, 0), ModSounds.MISSILE_LOAD, 24, 0.8f, 1.2f);
+                Fx.actionBar(player, Text.literal(bi.bomb.displayName + " loaded (" + loadedKg() + "/" + type.capacityKg + " kg, "
+                        + list.size() + "/" + type.maxBombs + " bombs)").formatted(Formatting.GREEN));
+            }
+            return ActionResult.SUCCESS;
+        }
+        if (player.isSneaking() && stack.isEmpty()) {
+            List<BombType> list = bombs();
+            if (!list.isEmpty() && !airborne) {
+                BombType b = list.remove(list.size() - 1);
+                setBombs(list);
+                ItemEntity item = new ItemEntity(world, player.getX(), player.getY() + 0.5, player.getZ(), new ItemStack(ModItems.bombFor(b)));
+                world.spawnEntity(item);
+                Fx.actionBar(player, Text.literal(b.displayName + " unloaded").formatted(Formatting.YELLOW));
+            }
+            return ActionResult.SUCCESS;
+        }
+        if (dead()) return ActionResult.SUCCESS;
+        if (canAddPassenger(player) && player.startRiding(this)) {
+            boolean pilot = getFirstPassenger() == player;
+            Fx.actionBar(player, Text.literal(pilot
+                    ? "Mouse: aim  W/S: throttle  A/D: rudder  Ctrl: brakes  Space: drop bombs  Shift: bail out"
+                    : "You're aboard as crew. Shift: get out").formatted(Formatting.GRAY));
+        }
+        return ActionResult.SUCCESS;
+    }
+
+    @Override
+    public boolean damage(ServerWorld world, DamageSource source, float amount) {
+        if (this.isRemoved()) return false;
+        if (source.getAttacker() instanceof PlayerEntity p && p.isSneaking() && !airborne && !hasPassengers() && speed < 0.05) {
+            for (BombType b : bombs()) dropItem(world, new ItemStack(ModItems.bombFor(b)));
+            dropItem(world, new ItemStack(ModItems.planeFor(type)));
+            this.discard();
+            return true;
+        }
+        if (source.getAttacker() instanceof PlayerEntity && source.getSource() == source.getAttacker()) amount *= 0.25f;
+        hurt(world, amount);
+        return true;
+    }
+
+    /** Flak, explosions and crashes land here. */
+    public void hurt(ServerWorld world, float amount) {
+        if (isRemoved() || amount <= 0.0f || flag(F_DEAD)) return;
+        float h = Math.max(0.0f, health() - amount);
+        this.dataTracker.set(HEALTH, h);
+        Vec3d c = getEntityPos().add(0, type.axisY, 0);
+        Fx.soundAround(world, c, ModSounds.DEBRIS, 64, 0.6f, 1.3f);
+        Fx.particles(world, ModParticles.SPARK, c.x, c.y, c.z, 8, 0.8, 0.4, 0.8, 0.2, 128, false);
+        if (h <= 0.0f) {
+            setFlag(F_DEAD, true);
+            setFlag(F_BURNING, true);
+            Fx.soundAround(world, c, ModSounds.ENGINE_FAIL, 160, 1.0f, 0.7f);
+            if (!airborne) crash(world, 0.0);
+        } else if (h < type.health * 0.2f) {
+            setFlag(F_BURNING, true);
+        }
+    }
+
+    private void dropItem(ServerWorld world, ItemStack stack) {
+        world.spawnEntity(new ItemEntity(world, getX(), getY() + 1.0, getZ(), stack));
+    }
+
+    // ------------------------------------------------------------------ passengers
+
+    @Override
+    protected boolean canAddPassenger(Entity passenger) {
+        return this.getPassengerList().size() < type.seats.length;
+    }
+
+    @Override
+    public LivingEntity getControllingPassenger() {
+        return getFirstPassenger() instanceof PlayerEntity p ? p : null;
+    }
+
+    /** A point of the model frame (blocks: x right, y up, z to the tail) to world coordinates. */
+    public Vec3d toWorld(Vec3d local, float yaw, float pitch, float rollDeg) {
+        Vector3f v = new Vector3f((float) local.x, (float) local.y - type.axisY, (float) local.z);
+        v.rotateZ(-rollDeg * RAD);
+        v.add(0.0f, type.axisY, 0.0f);
+        v.rotateX(-pitch * RAD);
+        v.rotateY((180.0f - yaw) * RAD);
+        return getEntityPos().add(v.x, v.y, v.z);
+    }
+
+    public Vec3d toWorld(Vec3d local) {
+        return toWorld(local, getYaw(), getPitch(), roll);
+    }
+
+    @Override
+    protected void updatePassengerPosition(Entity passenger, Entity.PositionUpdater updater) {
+        int idx = this.getPassengerList().indexOf(passenger);
+        if (idx < 0) return;
+        Vec3d eye = toWorld(type.seats[Math.min(idx, type.seats.length - 1)]);
+        updater.accept(passenger, eye.x, eye.y - passenger.getStandingEyeHeight(), eye.z);
+    }
+
+    @Override
+    public Vec3d updatePassengerForDismount(LivingEntity passenger) {
+        if (airborne) {
+            Vec3d out = toWorld(new Vec3d(0.0, -1.5, type.seats[0].z), getYaw(), 0.0f, 0.0f);
+            return new Vec3d(out.x, out.y - 1.0, out.z);
+        }
+        Vec3d side = toWorld(new Vec3d(-(type.width * 0.5 + 1.0), 0.0, type.seats[0].z), getYaw(), 0.0f, 0.0f);
+        int y = this.getEntityWorld().getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, MathHelper.floor(side.x), MathHelper.floor(side.z));
+        return new Vec3d(side.x, Math.max(y, getY()), side.z);
+    }
+
+    @Override
+    protected void removePassenger(Entity passenger) {
+        super.removePassenger(passenger);
+        if (!this.getEntityWorld().isClient() && airborne && !isRemoved() && passenger instanceof LivingEntity le) {
+            // Bail out: everybody on board has a parachute.
+            le.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 20 * 45, 0, false, false, true));
+            if (le instanceof PlayerEntity p) Fx.actionBar(p, Text.literal("Bailed out! Parachute open").formatted(Formatting.GOLD));
+        }
+    }
+
+    @Override
+    protected void fall(double heightDifference, boolean onGround, BlockState state, BlockPos landedPosition) {
+        // Landing is handled by the flight model; never fall damage for the crew.
+        this.onLanding();
+    }
+
+    // ------------------------------------------------------------------ ticking
+
+    @Override
+    public PositionInterpolator getInterpolator() {
+        return interpolator;
+    }
+
+    @Override
+    public void tick() {
+        lastRoll = roll;
+        lastPropAngle = propAngle;
+        lastGearAnim = gearAnim;
+        lastDoorAnim = doorAnim;
+        lastYokeAnim = yokeAnim;
+        lastBrakeAnim = brakeAnim;
+        super.tick();
+        interpolator.tick();
+        World w = this.getEntityWorld();
+        boolean mine = this.isLogicalSideForUpdatingMovement();
+        if (mine && !crashed) {
+            if (w.isClient()) {
+                if (!controlled) takeStateFromTracker();
+                controlled = true;
+                PilotInput in = CLIENT != null ? CLIENT.input(this) : null;
+                if (in == null) in = new PilotInput(getYaw(), getPitch(), false, false, false, false, false, false);
+                fly(in, true);
+                if (CLIENT != null && !crashed) CLIENT.sendControl(this, flagsForPacket(), 0.0f);
+            } else {
+                fly(autopilot(), getControllingPassenger() != null);
+                publish();
+            }
+        } else if (w.isClient()) {
+            controlled = false;
+            takeStateFromTracker();
+            this.setVelocity(Vec3d.ZERO);
+        }
+        if (w instanceof ServerWorld sw) {
+            serverTick(sw);
+        } else if (CLIENT != null) {
+            CLIENT.tick(this);
+        }
+    }
+
+    /** Remote players (and a pilot who just got in) see the plane as the server shares it. */
+    private void takeStateFromTracker() {
+        throttle = this.dataTracker.get(THROTTLE);
+        float r = this.dataTracker.get(ROLL);
+        roll += (r - roll) * 0.5f;
+        speed = this.dataTracker.get(SPEED);
+        int f = this.dataTracker.get(FLAGS);
+        airborne = (f & F_AIRBORNE) != 0;
+        gearUp = (f & F_GEAR_UP) != 0;
+        brakes = (f & F_BRAKES) != 0;
+    }
+
+    private int flagsForPacket() {
+        return (airborne ? F_AIRBORNE : 0) | (gearUp ? F_GEAR_UP : 0) | (brakes ? F_BRAKES : 0);
+    }
+
+    /** What the plane does with nobody at the controls: holds its heading while the nose slowly drops. */
+    private PilotInput autopilot() {
+        return new PilotInput(getYaw(), getPitch() + (airborne ? 4.0f : 0.0f), false, false, false, false, false, false);
+    }
+
+    private void publish() {
+        this.dataTracker.set(THROTTLE, throttle);
+        this.dataTracker.set(ROLL, roll);
+        this.dataTracker.set(SPEED, (float) speed);
+        setFlag(F_AIRBORNE, airborne);
+        setFlag(F_GEAR_UP, gearUp);
+        setFlag(F_BRAKES, brakes);
+    }
+
+    /** The control packet of the pilot's client. */
+    public void applyControl(ServerPlayerEntity sender, float thr, float rl, float spd, int flags, float crashSpeed) {
+        if (getControllingPassenger() != sender || isRemoved()) return;
+        throttle = MathHelper.clamp(thr, 0.0f, 1.0f);
+        roll = MathHelper.clamp(rl, -120.0f, 120.0f);
+        speed = MathHelper.clamp(spd, 0.0f, 4.0f);
+        airborne = (flags & F_AIRBORNE) != 0;
+        gearUp = (flags & F_GEAR_UP) != 0;
+        brakes = (flags & F_BRAKES) != 0;
+        publish();
+        if (crashSpeed > 0.0f && this.getEntityWorld() instanceof ServerWorld world) crash(world, crashSpeed);
+    }
+
+    // ------------------------------------------------------------------ flight model
+
+    private void fly(PilotInput in, boolean piloted) {
+        boolean dead = dead();
+        if (in.forward()) throttle = Math.min(1.0f, throttle + 0.02f);
+        if (in.back()) throttle = Math.max(0.0f, throttle - 0.025f);
+        if (dead || (!piloted && !airborne)) throttle = Math.max(0.0f, throttle - 0.05f);
+        brakes = in.brake() || (!airborne && in.back() && throttle <= 0.0f) || (!piloted && !airborne);
+        double thrust = dead ? 0.0 : throttle * type.accel * altitudeFactor();
+        if (airborne) flyAir(in, thrust);
+        else taxi(in, thrust);
+    }
+
+    /** Thin air above the clouds: the engines lose power, there is a ceiling around y = 480. */
+    private double altitudeFactor() {
+        return MathHelper.clamp((480.0 - getY()) / 120.0, 0.0, 1.0);
+    }
+
+    private void taxi(PilotInput in, double thrust) {
+        double rolling = 0.002 + speed * 0.012;
+        speed += thrust * 1.15 - rolling;
+        if (brakes) speed -= 0.03;
+        speed = MathHelper.clamp(speed, 0.0, type.takeoffSpeed * 1.35);
+        float steer = (in.right() ? 1.0f : 0.0f) - (in.left() ? 1.0f : 0.0f);
+        float rate = steer * 1.8f;
+        if (speed > 0.03 || throttle > 0.05f) {
+            // the nose follows the pilot's view, gently (tail wheel / nose wheel steering)
+            float dy = MathHelper.wrapDegrees(in.lookYaw() - getYaw());
+            float max = (float) (1.0 + 2.2 * Math.min(1.0, speed / 0.35));
+            rate += MathHelper.clamp(dy * 0.12f, -max, max);
+        }
+        yawRate = rate;
+        setYaw(getYaw() + rate);
+        // A taildragger sits nose-up; at speed the tail lifts. Looking up at take-off speed rotates the nose up.
+        float tailUp = type.taildragger() ? (float) MathHelper.clamp((speed - type.takeoffSpeed * 0.45) / (type.takeoffSpeed * 0.4), 0.0, 1.0) : 0.0f;
+        float target = -type.groundPitch * (1.0f - tailUp * 0.85f);
+        boolean rotate = speed >= type.takeoffSpeed && in.lookPitch() < -4.0f && !dead();
+        if (rotate) target = -9.0f;
+        setPitch(approach(getPitch(), target, rotate ? 1.2f : 1.5f));
+        roll = approach(roll, 0.0f, 3.0f);
+        pitchInput = rotate ? -1.0f : 0.0f;
+        yawInput = MathHelper.clamp(rate / 2.0f, -1.0f, 1.0f);
+        rollInput = 0.0f;
+        double yawR = getYaw() * RAD;
+        Vec3d motion = new Vec3d(-Math.sin(yawR) * speed, rotate ? 0.14 : -0.2, Math.cos(yawR) * speed);
+        this.setVelocity(motion);
+        this.move(MovementType.SELF, motion);
+        if (rotate && !this.isOnGround()) {
+            takeOff();
+        } else if (!this.isOnGround()) {
+            if (++noGround > 6 && speed > type.stallSpeed * 0.6) takeOff();
+        } else {
+            noGround = 0;
+        }
+        if (this.horizontalCollision) {
+            if (speed > 0.4) crashHere(speed);
+            else speed *= 0.2;
+        }
+        if (this.isTouchingWater() && speed > 0.3) crashHere(speed);
+    }
+
+    private void takeOff() {
+        airborne = true;
+        airTicks = 0;
+        sink = 0.0;
+        noGround = 0;
+    }
+
+    private void flyAir(PilotInput in, double thrust) {
+        airTicks++;
+        double cruise = type.cruiseSpeed();
+        double low = type.stallSpeed * 0.6;
+        float authority = (float) MathHelper.clamp((speed - low) / (cruise - low), 0.12, 1.0);
+        boolean stalled = speed < type.stallSpeed;
+        float maxDive = type == PlaneType.DIVE ? 82.0f : 60.0f;
+        // pitch: the nose follows the pilot's view
+        float want = MathHelper.clamp(in.lookPitch(), -40.0f, maxDive);
+        float dp = want - getPitch();
+        float pRate = MathHelper.clamp(dp * 0.16f, -type.pitchRate, type.pitchRate) * authority;
+        if (stalled) pRate += (float) ((type.stallSpeed - speed) / type.stallSpeed) * 2.4f;
+        float newPitch = MathHelper.clamp(getPitch() + pRate, -40.0f, maxDive);
+        // turn: bank toward where the pilot looks, A/D add rudder
+        float dy = MathHelper.wrapDegrees(in.lookYaw() - getYaw());
+        float rudder = (in.right() ? 1.0f : 0.0f) - (in.left() ? 1.0f : 0.0f);
+        float wantRate = (MathHelper.clamp(dy * 0.1f, -type.turnRate, type.turnRate) + rudder * type.turnRate * 0.4f) * authority;
+        yawRate += (wantRate - yawRate) * 0.22f;
+        float newYaw = getYaw() + yawRate;
+        float rollTarget = MathHelper.clamp(yawRate / type.turnRate, -1.1f, 1.1f) * type.rollMax + rudder * 6.0f;
+        if (dead()) rollTarget += 25.0f;
+        float lastR = roll;
+        roll += (rollTarget - roll) * 0.14f;
+        // energy: thrust against drag, gravity along the flight path, a little drag from turning
+        double drag = type.accel / (type.maxSpeed * type.maxSpeed);
+        if (brakes) drag *= type == PlaneType.DIVE ? 3.4 : 2.2;
+        double pRad = newPitch * RAD;
+        speed += thrust - drag * speed * speed + Math.sin(pRad) * 0.03 - Math.abs(yawRate) / type.turnRate * 0.0025;
+        speed = MathHelper.clamp(speed, 0.05, type.maxSpeed * (type == PlaneType.DIVE ? 1.55 : 1.35));
+        // below flying speed the wings stop lifting
+        double deficit = Math.max(0.0, type.stallSpeed * 1.08 - speed) / type.stallSpeed;
+        sink = sink * 0.85 + deficit * 0.12;
+        setYaw(newYaw);
+        setPitch(newPitch);
+        pitchInput = MathHelper.clamp(pRate / type.pitchRate, -1.0f, 1.0f);
+        yawInput = MathHelper.clamp(rudder + yawRate / type.turnRate * 0.3f, -1.0f, 1.0f);
+        rollInput = MathHelper.clamp((roll - lastR) / 2.5f, -1.0f, 1.0f);
+        Vec3d motion = Vec3d.fromPolar(newPitch, newYaw).multiply(speed).add(0.0, -sink, 0.0);
+        this.setVelocity(motion);
+        this.move(MovementType.SELF, motion);
+        // retractable gear: up after take-off, down again near the ground
+        double agl = getY() - groundBelow();
+        if (gearUp && agl < 10.0) gearUp = false;
+        else if (!gearUp && agl > 14.0 && airTicks > 30) gearUp = true;
+        // contact with the world
+        if (this.horizontalCollision && speed > 0.3) {
+            crashHere(speed);
+            return;
+        }
+        if (this.verticalCollision && motion.y > 0.0) {
+            crashHere(speed);
+            return;
+        }
+        if (this.verticalCollision && motion.y <= 0.0) {
+            double down = -motion.y;
+            boolean gentle = !gearUp && down < 0.55 && newPitch < 16.0f && Math.abs(roll) < 30.0f && !dead();
+            if (gentle) {
+                airborne = false;
+                gearUp = false;
+                sink = 0.0;
+                setPitch(Math.min(newPitch, 2.0f));
+            } else {
+                crashHere(Math.max(down, speed));
+            }
+            return;
+        }
+        if (this.isTouchingWater()) crashHere(speed);
+    }
+
+    private double groundBelow() {
+        return this.getEntityWorld().getTopY(Heightmap.Type.MOTION_BLOCKING, MathHelper.floor(getX()), MathHelper.floor(getZ()));
+    }
+
+    private void crashHere(double impact) {
+        if (crashed) return;
+        crashed = true;
+        this.setVelocity(Vec3d.ZERO);
+        World w = this.getEntityWorld();
+        if (w instanceof ServerWorld sw) {
+            crash(sw, impact);
+        } else if (CLIENT != null) {
+            CLIENT.sendControl(this, flagsForPacket(), (float) Math.max(0.01, impact));
+        }
+    }
+
+    private static float approach(float v, float target, float step) {
+        return v < target ? Math.min(target, v + step) : Math.max(target, v - step);
+    }
+
+    // ------------------------------------------------------------------ server side
+
+    private void serverTick(ServerWorld world) {
+        // bombs
+        LivingEntity pilot = getControllingPassenger();
+        boolean dropKey = pilot instanceof ServerPlayerEntity sp && sp.getPlayerInput().jump();
+        List<BombType> list = bombs();
+        if (dropTimer > 0) dropTimer--;
+        if (type == PlaneType.DIVE) {
+            if (yokeTimer > 0) {
+                yokeTimer--;
+                if (yokeTimer == 6 && !list.isEmpty()) release(world, list);
+                if (yokeTimer == 0) setFlag(F_YOKE, false);
+            } else if (dropKey && airborne && !list.isEmpty() && dropTimer <= 0) {
+                setFlag(F_YOKE, true);
+                yokeTimer = 14;
+                dropTimer = 18;
+                Fx.soundAround(world, getEntityPos(), ModSounds.HATCH_OPEN, 48, 0.5f, 1.4f);
+            }
+        } else {
+            boolean doors = flag(F_DOORS);
+            if (dropKey && airborne && !list.isEmpty()) {
+                doorsIdle = 0;
+                if (!doors) {
+                    setFlag(F_DOORS, true);
+                    dropTimer = 12;
+                    Fx.soundAround(world, getEntityPos(), ModSounds.HYDRAULICS, 64, 0.7f, 1.3f);
+                } else if (dropTimer <= 0) {
+                    release(world, list);
+                    dropTimer = type == PlaneType.HEAVY ? 5 : 7;
+                }
+            } else if (doors && ++doorsIdle > 50) {
+                setFlag(F_DOORS, false);
+                Fx.soundAround(world, getEntityPos(), ModSounds.HYDRAULICS, 64, 0.6f, 1.2f);
+            }
+        }
+        // damage effects
+        if (flag(F_BURNING) && this.age % 10 == 0) {
+            this.dataTracker.set(HEALTH, Math.max(0.0f, health() - 0.5f));
+            if (health() <= 0.0f) setFlag(F_DEAD, true);
+        }
+        if (flag(F_DEAD)) {
+            if (++deadTicks > 20 * 40) crash(world, 0.0);
+            if (!airborne && deadTicks > 40) crash(world, 0.0);
+        }
+        if (smokeTimer > 0) smokeTimer--;
+    }
+
+    /** Drops the next bomb out of the bay. */
+    private void release(ServerWorld world, List<BombType> list) {
+        if (list.isEmpty()) return;
+        BombType b = list.remove(0);
+        setBombs(list);
+        Vec3d at = toWorld(type.bay.add(type == PlaneType.HEAVY ? (list.size() % 2 == 0 ? 0.18 : -0.18) : 0.0, -0.3, 0.0));
+        Vec3d vel = this.getMovement();
+        if (vel.lengthSquared() < 1.0e-4) vel = Vec3d.fromPolar(getPitch(), getYaw()).multiply(speed);
+        BombEntity bomb = new BombEntity(ModEntities.BOMB, world);
+        bomb.launch(b, at, vel.add(0.0, -0.06, 0.0), this);
+        world.spawnEntity(bomb);
+        Fx.soundAround(world, at, ModSounds.BOMB_RELEASE, 64, 1.0f, 0.9f + world.getRandom().nextFloat() * 0.2f);
+        LivingEntity pilot = getControllingPassenger();
+        if (pilot instanceof PlayerEntity p) {
+            Fx.actionBar(p, Text.literal(b.displayName + " away!" + (list.isEmpty() ? "  Bomb bay empty" : "  " + list.size() + " left"))
+                    .formatted(Formatting.GOLD));
+        }
+    }
+
+    /** The plane hits the ground (or is shot down): wreck, fire, and whatever bombs are still on board. */
+    public void crash(ServerWorld world, double impact) {
+        if (isRemoved()) return;
+        crashed = true;
+        Vec3d c = getEntityPos().add(0.0, 1.0, 0.0);
+        int kg = loadedKg();
+        List<Entity> crew = new ArrayList<>(getPassengerList());
+        this.removeAllPassengers();
+        for (Entity e : crew) e.damage(world, world.getDamageSources().flyIntoWall(), (float) (8.0 + impact * 10.0));
+        this.discard();
+        float power = type == PlaneType.HEAVY ? 6.0f : type == PlaneType.MEDIUM ? 5.0f : 4.0f;
+        world.createExplosion(null, c.x, c.y, c.z, power, true,
+                ServerConfig.blockDamage() ? World.ExplosionSourceType.BLOCK : World.ExplosionSourceType.NONE);
+        if (kg >= 250) {
+            MissileTier tier = kg >= 5000 ? MissileTier.TITAN : kg >= 1500 ? MissileTier.TEMPEST : MissileTier.STRIKER;
+            ImpactManager.detonate(world, BlockPos.ofFloored(c), tier, null, null, impact);
+        }
+        Fx.soundAround(world, c, ModSounds.STAGE_CRASH, 320, 1.0f, 0.6f);
+        Fx.particles(world, ModParticles.FIREBALL, c.x, c.y, c.z, 30, 2.0, 1.0, 2.0, 0.08, 400, true);
+        Fx.particles(world, ModParticles.SMOKE_DARK, c.x, c.y, c.z, 60, 3.0, 1.5, 3.0, 0.05, 512, true);
+        Fx.particles(world, ParticleTypes.LAVA, c.x, c.y, c.z, 20, 2.0, 0.5, 2.0, 0.1, 128, false);
+        Fx.shakeAround(world, c, 80, 0.6f, 25);
+    }
+
+    // ------------------------------------------------------------------ save / load
+
+    @Override
+    protected void readCustomData(ReadView view) {
+        this.dataTracker.set(BOMBS, view.getString("Bombs", ""));
+        this.dataTracker.set(HEALTH, view.getFloat("Health", type.health));
+        airborne = view.getInt("Airborne", 0) == 1;
+        speed = view.getDouble("Speed", 0.0);
+        throttle = view.getFloat("Throttle", 0.0f);
+        publish();
+    }
+
+    @Override
+    protected void writeCustomData(WriteView view) {
+        view.putString("Bombs", this.dataTracker.get(BOMBS));
+        view.putFloat("Health", health());
+        view.putInt("Airborne", airborne ? 1 : 0);
+        view.putDouble("Speed", speed);
+        view.putFloat("Throttle", throttle);
+    }
+
+    @Override
+    public boolean shouldRender(double distance) {
+        return distance < 640.0 * 640.0;
+    }
+
+    // ------------------------------------------------------------------ GeckoLib
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        // every moving part is driven from code by the renderer
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+}

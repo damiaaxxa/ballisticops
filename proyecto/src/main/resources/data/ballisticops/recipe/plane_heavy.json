@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PGP",
+    "WFW",
+    "PTP"
+  ],
+  "key": {
+    "P": "minecraft:piston",
+    "G": "minecraft:glass_pane",
+    "W": "minecraft:iron_block",
+    "F": "ballisticops:airframe_large",
+    "T": "minecraft:iron_trapdoor"
+  },
+  "result": {
+    "id": "ballisticops:plane_heavy",
+    "count": 1
+  }
+}

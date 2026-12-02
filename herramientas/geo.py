@@ -71,7 +71,8 @@ class Geo:
         if parent:
             b['parent'] = parent
         if rotation:
-            b['rotation'] = [-rotation[0], -rotation[1], rotation[2]]
+            # radians in, degrees out (x/y negated for the Bedrock convention)
+            b['rotation'] = [round(-math.degrees(rotation[0]), 4), round(-math.degrees(rotation[1]), 4), round(math.degrees(rotation[2]), 4)]
         self.bones.append(b)
         self.index[name] = b
         return name
@@ -131,7 +132,17 @@ class Geo:
     def revolve(self, bone, profile, mat, axis='z', center=(0, 0), n=16, thick=0.7, squash=1.0, overlap=1.1,
                 start=0.0, arc=2 * math.pi, mat_fn=None):
         """Round body made of planks around an axis. profile: [(t, r)] along the axis (game units).
-        axis 'z': body along Z through (x=center[0], y=center[1]); 'y': along Y through (x, z)."""
+        axis 'z': along Z through (x=center[0], y=center[1]), angle 0 = +Y (top), squash = x/y radius ratio.
+        axis 'y': along Y through (x=center[0], z=center[1]). axis 'x': along X through (y=center[0], z=center[1])."""
+        if axis == 'z':
+            A = np.array([0, 0, 1.0]); U = np.array([0, 1.0, 0]); V = np.array([-1.0, 0, 0])
+            base = lambda t: np.array([center[0], center[1], t])
+        elif axis == 'y':
+            A = np.array([0, 1.0, 0]); U = np.array([1.0, 0, 0]); V = np.array([0, 0, 1.0])
+            base = lambda t: np.array([center[0], t, center[1]])
+        else:
+            A = np.array([1.0, 0, 0]); U = np.array([0, 1.0, 0]); V = np.array([0, 0, 1.0])
+            base = lambda t: np.array([t, center[0], center[1]])
         for i in range(len(profile) - 1):
             t0, r0 = profile[i]
             t1, r1 = profile[i + 1]
@@ -141,38 +152,28 @@ class Geo:
             L = math.hypot(dt, dr)
             if L < 1e-3:
                 continue
-            phi = math.atan2(dr, dt)
             rm = (r0 + r1) / 2
             tm = (t0 + t1) / 2
-            segs = n
-            for k in range(segs):
-                th = start + arc * (k + 0.5) / segs
-                w = 2 * max(rm, 0.3) * math.tan(arc / segs / 2) * overlap
-                # plank local frame: long axis = body axis tilted by phi, outward = radial
-                if axis == 'z':
-                    # radial direction in XY plane (th=0 -> +Y top), ellipse squash on X
-                    rad = np.array([-math.sin(th) * squash, math.cos(th), 0.0])
-                    rn = np.linalg.norm(rad)
-                    out = np.array([-math.sin(th) / squash, math.cos(th), 0.0])
-                    out /= np.linalg.norm(out)
-                    along = np.array([0, 0, 1.0])
-                    pos = np.array([center[0], center[1], tm]) + np.array([-math.sin(th) * squash, math.cos(th), 0]) * (rm - thick / 2)
-                    ldir = along * math.cos(phi) + out * math.sin(phi)
-                else:
-                    out = np.array([math.cos(th), 0.0, math.sin(th)])
-                    along = np.array([0, 1.0, 0])
-                    pos = np.array([center[0], tm, center[1]]) + out * (rm - thick / 2)
-                    ldir = along * math.cos(phi) + out * math.sin(phi)
+            for k in range(n):
+                th = start + arc * (k + 0.5) / n
+                m = mat_fn(i, k, th, tm) if mat_fn else mat
+                if m is None:
+                    continue
+                # point on the (possibly squashed) section and its outward normal
+                sq_u, sq_v = 1.0, squash
+                radial = U * math.cos(th) + V * math.sin(th) * sq_v
+                out = U * math.cos(th) + V * math.sin(th) / sq_v
+                out /= np.linalg.norm(out)
+                pos = base(tm) + radial * (rm - thick / 2)
+                slope = dr / dt if abs(dt) > 1e-6 else 0.0
+                ldir = A * (1.0 if dt >= 0 else -1.0) * abs(dt) + out * dr
                 ldir /= np.linalg.norm(ldir)
                 nrm = out - ldir * np.dot(out, ldir)
                 nrm /= np.linalg.norm(nrm)
-                side = np.cross(ldir, nrm)
-                # columns: local x = side (width), local y = normal (thickness), local z = along (length)
+                side = np.cross(nrm, ldir)
                 R = np.column_stack([side, nrm, ldir])
-                if np.linalg.det(R) < 0:
-                    R[:, 0] = -R[:, 0]
-                m = mat_fn(i, k, th) if mat_fn else mat
-                self.oriented(bone, tuple(pos), (w * (rn if axis == 'z' else 1.0), thick, L + 0.15), m, R)
+                w = 2 * max(rm, 0.3) * math.tan(arc / n / 2) * overlap * np.linalg.norm(U * 0 + V * math.cos(th) * sq_v - U * math.sin(th))
+                self.oriented(bone, tuple(pos), (max(0.2, w), thick, L + 0.12), m, R)
 
     def disc(self, bone, center, r, mat, n=12, thick=0.5, axis='z'):
         """Flat round plate (a stack of rotated slabs) facing along an axis."""

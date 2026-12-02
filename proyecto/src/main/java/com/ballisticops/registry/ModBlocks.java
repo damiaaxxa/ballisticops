@@ -116,6 +116,10 @@ public final class ModBlocks {
             AbstractBlock.Settings.create().mapColor(MapColor.BLACK).strength(1.5f)
                     .sounds(BlockSoundGroup.WOOD));
 
+    public static final Block FLAK = register("flak", com.ballisticops.block.FlakBlock::new,
+            AbstractBlock.Settings.create().mapColor(MapColor.IRON_GRAY).strength(5.0f, 12.0f)
+                    .sounds(BlockSoundGroup.METAL).nonOpaque());
+
     private ModBlocks() {
     }
 
