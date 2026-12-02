@@ -33,7 +33,7 @@
   "item.ballisticops.heavy_warhead": "MK2 Warhead",
   "item.ballisticops.penetrator_warhead": "Penetrator Warhead",
   "item.ballisticops.napalm_warhead": "Napalm Warhead",
-  "item.ballisticops.titan_warhead": "MK3 Thermobaric Warhead",
+  "item.ballisticops.titan_warhead": "MK3 Heavy Warhead",
   "item.ballisticops.interceptor": "Interceptor Missile",
   "item.ballisticops.missile_striker": "MK1 Ballistic Missile",
   "item.ballisticops.missile_tempest": "MK2 Ballistic Missile",
@@ -116,5 +116,17 @@
   "subtitles.ballisticops.flyby_whoosh": "Missile tears past",
   "subtitles.ballisticops.pad_relay": "Launch relays click",
   "subtitles.ballisticops.hydraulics": "Hydraulics whine",
-  "subtitles.ballisticops.vapor_vent": "Valve vents vapor"
+  "subtitles.ballisticops.vapor_vent": "Valve vents vapor",
+  "item.ballisticops.missile_tactical": "Tactical Ballistic Missile",
+  "item.ballisticops.missile_icbm": "Mobile ICBM",
+  "item.ballisticops.missile_thermobaric": "Thermobaric Missile",
+  "item.ballisticops.missile_supersonic": "Supersonic Cruise Missile",
+  "entity.ballisticops.missile_tactical": "Tactical Ballistic Missile",
+  "entity.ballisticops.missile_icbm": "Mobile ICBM",
+  "entity.ballisticops.missile_thermobaric": "Thermobaric Missile",
+  "entity.ballisticops.missile_supersonic": "Supersonic Cruise Missile",
+  "item.ballisticops.tactical_warhead": "Tactical Warhead",
+  "item.ballisticops.strategic_warhead": "Strategic Warhead",
+  "item.ballisticops.fuel_air_warhead": "Fuel-Air (Thermobaric) Warhead",
+  "item.ballisticops.ramjet_warhead": "Ramjet Warhead"
 }

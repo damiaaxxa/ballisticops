@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "FGF",
+    "GHG",
+    "FGF"
+  ],
+  "key": {
+    "F": "ballisticops:fuel_canister",
+    "G": "minecraft:gunpowder",
+    "H": "ballisticops:heavy_warhead"
+  },
+  "result": {
+    "id": "ballisticops:fuel_air_warhead",
+    "count": 1
+  }
+}

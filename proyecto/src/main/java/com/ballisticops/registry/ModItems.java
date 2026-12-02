@@ -68,6 +68,15 @@ public final class ModItems {
             new Item.Settings().maxCount(16).rarity(Rarity.UNCOMMON));
     public static final Item CRUISE_WARHEAD = register("cruise_warhead", Item::new,
             new Item.Settings().maxCount(16).rarity(Rarity.UNCOMMON));
+    // 0.4 warheads
+    public static final Item TACTICAL_WARHEAD = register("tactical_warhead", Item::new,
+            new Item.Settings().maxCount(16).rarity(Rarity.UNCOMMON));
+    public static final Item STRATEGIC_WARHEAD = register("strategic_warhead", Item::new,
+            new Item.Settings().maxCount(16).rarity(Rarity.EPIC));
+    public static final Item FUEL_AIR_WARHEAD = register("fuel_air_warhead", Item::new,
+            new Item.Settings().maxCount(16).rarity(Rarity.RARE));
+    public static final Item RAMJET_WARHEAD = register("ramjet_warhead", Item::new,
+            new Item.Settings().maxCount(16).rarity(Rarity.RARE));
 
     // Material chain
     public static final Item PROPELLANT_MIX = register("propellant_mix", Item::new, new Item.Settings());
@@ -91,6 +100,10 @@ public final class ModItems {
     public static final Item MISSILE_PERFORATOR = missile("missile_perforator", MissileTier.PERFORATOR, Rarity.RARE);
     public static final Item MISSILE_NAPALM = missile("missile_napalm", MissileTier.NAPALM, Rarity.RARE);
     public static final Item MISSILE_CRUISE = missile("missile_cruise", MissileTier.CRUISE, Rarity.RARE);
+    public static final Item MISSILE_TACTICAL = missile("missile_tactical", MissileTier.TACTICAL, Rarity.RARE);
+    public static final Item MISSILE_ICBM = missile("missile_icbm", MissileTier.ICBM, Rarity.EPIC);
+    public static final Item MISSILE_THERMOBARIC = missile("missile_thermobaric", MissileTier.THERMOBARIC, Rarity.RARE);
+    public static final Item MISSILE_SUPERSONIC = missile("missile_supersonic", MissileTier.SUPERSONIC, Rarity.EPIC);
 
     public static final Item SCORCHED_STONE = blockItem("scorched_stone", ModBlocks.SCORCHED_STONE, Rarity.COMMON);
     public static final Item SCORCHED_DIRT = blockItem("scorched_dirt", ModBlocks.SCORCHED_DIRT, Rarity.COMMON);
@@ -110,6 +123,10 @@ public final class ModItems {
             case PERFORATOR -> MISSILE_PERFORATOR;
             case NAPALM -> MISSILE_NAPALM;
             case CRUISE -> MISSILE_CRUISE;
+            case TACTICAL -> MISSILE_TACTICAL;
+            case ICBM -> MISSILE_ICBM;
+            case THERMOBARIC -> MISSILE_THERMOBARIC;
+            case SUPERSONIC -> MISSILE_SUPERSONIC;
         };
     }
 
@@ -143,11 +160,15 @@ public final class ModItems {
                     entries.add(MISSILE_STRIKER);
                     entries.add(MISSILE_TEMPEST);
                     entries.add(MISSILE_TITAN);
+                    entries.add(MISSILE_TACTICAL);
+                    entries.add(MISSILE_ICBM);
                     // 3) Special missiles
                     entries.add(MISSILE_CRUISE);
                     entries.add(MISSILE_CLUSTER);
                     entries.add(MISSILE_PERFORATOR);
                     entries.add(MISSILE_NAPALM);
+                    entries.add(MISSILE_THERMOBARIC);
+                    entries.add(MISSILE_SUPERSONIC);
                     // 4) Defense
                     entries.add(RADAR_MK1);
                     entries.add(RADAR_MK2);
@@ -168,6 +189,10 @@ public final class ModItems {
                     entries.add(CLUSTER_WARHEAD);
                     entries.add(PENETRATOR_WARHEAD);
                     entries.add(NAPALM_WARHEAD);
+                    entries.add(TACTICAL_WARHEAD);
+                    entries.add(STRATEGIC_WARHEAD);
+                    entries.add(FUEL_AIR_WARHEAD);
+                    entries.add(RAMJET_WARHEAD);
                     // 6) Missile parts
                     entries.add(AIRFRAME_SMALL);
                     entries.add(AIRFRAME_MEDIUM);

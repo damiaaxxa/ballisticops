@@ -150,7 +150,7 @@ public class CraterJob implements ImpactManager.Job {
 
     private void buildCracks() {
         int main = 9 + tier.r3 / 10;
-        double widthScale = tier == MissileTier.TITAN ? 1.5 : tier == MissileTier.TEMPEST ? 1.2 : 1.0;
+        double widthScale = tier.huge() ? 1.5 : tier == MissileTier.TEMPEST ? 1.2 : 1.0;
         for (int i = 0; i < main; i++) {
             double base = (Math.PI * 2 * i) / main + (rand.nextDouble() - 0.5) * (Math.PI * 2 / main) * 0.7;
             double start = tier.r2 - 2 - rand.nextDouble() * 3;

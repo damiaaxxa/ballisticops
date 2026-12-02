@@ -16,12 +16,12 @@ import net.minecraft.world.World;
 
 /**
  * One block-tall slice of a missile standing on a launch pad.
- * KIND = missile model (1..9, see MissileTier.renderKind), SEG = height index above the pad (0 = engine).
+ * KIND = missile model (1..13, see MissileTier.renderKind), SEG = height index above the pad (0 = engine).
  * The same block models are reused by the flying missile renderer, so the missile
  * looks identical on the pad and in the air.
  */
 public class MissileSegmentBlock extends Block {
-    public static final IntProperty KIND = IntProperty.of("kind", 1, 9);
+    public static final IntProperty KIND = IntProperty.of("kind", 1, 13);
     public static final IntProperty SEG = IntProperty.of("seg", 0, 7);
     private static final VoxelShape THIN = Block.createCuboidShape(3, 0, 3, 13, 16, 13);
     private static final VoxelShape WIDE = Block.createCuboidShape(0, 0, 0, 16, 16, 16);

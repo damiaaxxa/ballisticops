@@ -113,6 +113,32 @@ public final class ImpactManager {
     // =================================================================== main detonation
 
     public static void detonate(ServerWorld world, BlockPos impact, MissileTier tier, Vec3d vent, BlockPos pad) {
+        if (tier.kind == MissileTier.Kind.THERMOBARIC && !isWater(world, impact)) {
+            // Fuel-air explosive: a first small charge spreads a cloud of fuel, which then ignites as a whole.
+            BlockPos at = impact.toImmutable();
+            fuelCloud(world, Vec3d.ofCenter(at).add(0, 1.0, 0), tier);
+            delay(world, 16, () -> detonateNow(world, at, tier, vent, pad));
+            return;
+        }
+        detonateNow(world, impact, tier, vent, pad);
+    }
+
+    /** Thermobaric first stage: the burster charge throws a wide, low cloud of fuel mist. */
+    private static void fuelCloud(ServerWorld world, Vec3d c, MissileTier tier) {
+        Random r = world.getRandom();
+        Fx.soundAround(world, c, ModSounds.CLUSTER_BURST, 360, 1.0f, 0.65f);
+        Fx.particles(world, ParticleTypes.EXPLOSION, c.x, c.y, c.z, 2, 0.5, 0.3, 0.5, 0.0, 400, true);
+        int n = 150;
+        for (int i = 0; i < n; i++) {
+            double a = r.nextDouble() * Math.PI * 2;
+            double sp = 0.25 + r.nextDouble() * (tier.r2 / 22.0);
+            Fx.particles(world, ModParticles.SMOKE_LIGHT, c.x, c.y + r.nextDouble() * 1.5, c.z, 0, Math.cos(a) * sp,
+                    0.02 + r.nextDouble() * 0.12, Math.sin(a) * sp, 1.0, 400, true);
+        }
+        Fx.shakeAround(world, c, 60, 0.3f, 10);
+    }
+
+    private static void detonateNow(ServerWorld world, BlockPos impact, MissileTier tier, Vec3d vent, BlockPos pad) {
         BlockPos center = impact.toImmutable();
         Vec3d c = new Vec3d(center.getX() + 0.5, center.getY() + 0.5, center.getZ() + 0.5);
         Random r = world.getRandom();
@@ -136,7 +162,7 @@ public final class ImpactManager {
         double s = tier.r1;
 
         if (mode == Mode.AIR) {
-            int emitters = tier == MissileTier.TITAN ? 5 : tier == MissileTier.TEMPEST ? 3 : 1;
+            int emitters = tier.huge() ? 5 : tier == MissileTier.TEMPEST ? 3 : 1;
             Fx.particles(world, ParticleTypes.EXPLOSION_EMITTER, c.x, c.y + 1, c.z, emitters, s * 0.12, 1.5, s * 0.12, 0, range, true);
             Fx.particles(world, ParticleTypes.EXPLOSION, c.x, c.y + 2, c.z, 30 + tier.r1, s * 0.4, s * 0.2, s * 0.4, 0, range, true);
             int fire = Math.min(160, 30 + tier.r1 * 2);
@@ -165,6 +191,15 @@ public final class ImpactManager {
             Fx.particles(world, new BlockStateParticleEffect(ParticleTypes.DUST_PILLAR, ground), c.x, c.y + 0.5, c.z, 400, s * 0.6, 0.6, s * 0.6, 0.4, range, true);
             Fx.particles(world, new BlockStateParticleEffect(ParticleTypes.BLOCK, ground), c.x, c.y + 1, c.z, 300, s * 0.45, 2.0, s * 0.45, 0.8, range, true);
             Fx.particles(world, ParticleTypes.LAVA, c.x, c.y + 1, c.z, 60, s * 0.3, 1.0, s * 0.3, 0, range, true);
+            if (tier.kind == MissileTier.Kind.THERMOBARIC) {
+                // The whole fuel cloud burns at once: a wide, low wall of fire instead of a single fireball.
+                for (int i = 0; i < 260; i++) {
+                    double a = r.nextDouble() * Math.PI * 2;
+                    double d = Math.sqrt(r.nextDouble()) * tier.r2 * 0.75;
+                    Fx.particles(world, ModParticles.FLAME_BIG, c.x + Math.cos(a) * d, c.y + 0.5 + r.nextDouble() * 3.0, c.z + Math.sin(a) * d,
+                            0, r.nextGaussian() * 0.05, 0.08 + r.nextDouble() * 0.2, r.nextGaussian() * 0.05, 1.0, range, true);
+                }
+            }
             if (com.ballisticops.ServerConfig.blockDamage()) spawnDebris(world, center, tier, r);
         } else if (mode == Mode.UNDERWATER) {
             double top = waterLevel + 1.0;
@@ -264,7 +299,9 @@ public final class ImpactManager {
 
     private static void damageEntities(ServerWorld world, Vec3d c, MissileTier tier, Mode mode) {
         double radius = tier.r2 * 1.15;
-        double mult = mode == Mode.UNDERGROUND ? 0.6 : mode == Mode.UNDERWATER ? 0.8 : 1.0;
+        boolean thermo = tier.kind == MissileTier.Kind.THERMOBARIC;
+        // Thermobaric blasts are worse in confined spaces (caves, bunkers), not better.
+        double mult = mode == Mode.UNDERGROUND ? (thermo ? 1.35 : 0.6) : mode == Mode.UNDERWATER ? (thermo ? 0.5 : 0.8) : 1.0;
         double fishRadius = mode == Mode.UNDERWATER ? tier.r2 * 1.8 : radius;
         double scan = Math.max(radius, fishRadius);
         Box box = new Box(c.x - scan, c.y - scan, c.z - scan, c.x + scan, c.y + scan, c.z + scan);
@@ -285,12 +322,15 @@ public final class ImpactManager {
             if (mode != Mode.UNDERWATER && d > tier.r1 * 0.5) {
                 Vec3d eye = new Vec3d(e.getX(), e.getEyeY(), e.getZ());
                 k = Math.max(cover(world, blast, eye, e), cover(world, blast, new Vec3d(e.getX(), e.getY() + 0.3, e.getZ()), e));
+                // The pressure wave of a fuel-air blast flows around walls and into openings.
+                if (thermo) k = Math.max(k, 0.8);
             }
             if (e instanceof LivingEntity) {
                 float dmg = (float) (tier.maxDamage * mult * Math.pow(f, 1.6) * k);
                 if (fish) dmg = Math.max(dmg, 30.0f * (float) f);
                 e.damage(world, source, dmg);
                 if (mode == Mode.AIR && d < tier.r1 * 1.3 && k > 0.5) e.setOnFireFor(6.0f);
+                if (thermo && mode != Mode.UNDERWATER && d < tier.r2) e.setOnFireFor(8.0f);
             }
             double hx = e.getX() - c.x;
             double hz = e.getZ() - c.z;
@@ -374,11 +414,11 @@ public final class ImpactManager {
                     Fx.soundFrom(player, ModSounds.EXPLOSION_MUFFLED, c, loud, mode == Mode.UNDERGROUND ? 0.75f : 0.9f);
                     if (mode == Mode.UNDERGROUND) Fx.soundFrom(player, ModSounds.UNDERWATER_BOOM, c, loud * 0.7f, 0.7f);
                 } else if (near) {
-                    Fx.soundFrom(player, tier == MissileTier.TITAN ? ModSounds.EXPLOSION_HUGE : ModSounds.EXPLOSION_NEAR, c, loud,
+                    Fx.soundFrom(player, tier.huge() ? ModSounds.EXPLOSION_HUGE : ModSounds.EXPLOSION_NEAR, c, loud,
                             0.95f + player.getRandom().nextFloat() * 0.1f);
                     Fx.soundFrom(player, SoundEvents.ENTITY_GENERIC_EXPLODE, c, loud * 0.7f, 0.55f);
                 } else {
-                    Fx.soundFrom(player, ModSounds.EXPLOSION_FAR, c, loud, tier == MissileTier.TITAN ? 0.8f : 1.0f);
+                    Fx.soundFrom(player, ModSounds.EXPLOSION_FAR, c, loud, tier.huge() ? 0.8f : 1.0f);
                     Fx.soundFrom(player, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, c, loud * 0.5f, 0.5f);
                 }
                 Fx.shake(player, shake, shakeTicks);

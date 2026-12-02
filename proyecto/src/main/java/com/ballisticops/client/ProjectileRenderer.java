@@ -47,7 +47,7 @@ public class ProjectileRenderer<T extends Entity & RenderedProjectile> extends E
         super.updateRenderState(entity, state, tickProgress);
         state.yaw = entity.getYaw(tickProgress);
         state.pitch = entity.getPitch(tickProgress);
-        state.kind = MathHelper.clamp(entity.renderKind(), 1, 9);
+        state.kind = MathHelper.clamp(entity.renderKind(), 1, 13);
         state.segStart = MathHelper.clamp(entity.renderSegStart(), 0, 7);
         state.segments = MathHelper.clamp(entity.renderSegments(), 1, 8 - state.segStart);
         state.scale = entity.renderScale();

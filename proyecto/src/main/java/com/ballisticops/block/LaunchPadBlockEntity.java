@@ -302,7 +302,8 @@ public class LaunchPadBlockEntity extends BlockEntity {
 
     private static float enginePitch(MissileTier t) {
         return switch (t) {
-            case TITAN -> 0.78f;
+            case TITAN, ICBM -> 0.78f;
+            case SUPERSONIC -> 1.15f;
             case TEMPEST, PERFORATOR, NAPALM -> 0.92f;
             case CRUISE -> 1.25f;
             default -> 1.08f;
@@ -427,10 +428,15 @@ public class LaunchPadBlockEntity extends BlockEntity {
         Vec3d c = center().add(0, 0.6, 0);
         Random r = world.getRandom();
         float pitch = enginePitch(t);
+        if (t.coldLaunch()) {
+            // Cold launch: no fire on the pad, the missile is pushed out by gas and lights up in the air.
+            postLaunch = POST_LAUNCH_TICKS / 2;
+            return;
+        }
         Fx.soundAround(world, c, ModSounds.LAUNCH_IGNITION, 420, 1.0f, pitch);
         Fx.soundAround(world, c, ModSounds.LIFTOFF_ROAR, 520, 1.0f, pitch);
         // Fireball rolling out of the flame trench in every direction.
-        int big = t == MissileTier.TITAN ? 150 : t.big() ? 115 : 90;
+        int big = t.huge() ? 150 : t.big() ? 115 : 90;
         for (int i = 0; i < big; i++) {
             double a = r.nextDouble() * Math.PI * 2;
             double sp = 0.4 + r.nextDouble() * 0.9;
@@ -455,7 +461,7 @@ public class LaunchPadBlockEntity extends BlockEntity {
             Fx.particles(world, ModParticles.DUST_CLOUD, c.x, c.y - 0.2, c.z, 0, Math.cos(a) * sp, 0.04 + r.nextDouble() * 0.06,
                     Math.sin(a) * sp, 1.0, 320, true);
         }
-        Fx.shakeAround(world, c, 64, t == MissileTier.TITAN ? 1.2f : 0.9f, 50);
+        Fx.shakeAround(world, c, 64, t.huge() ? 1.2f : 0.9f, 50);
         hurtNearby(world, 6.0, 4.0f, true);
     }
 

@@ -215,6 +215,102 @@
     },
     "kind=9,seg=7": {
       "model": "ballisticops:block/missile_cruise_2"
+    },
+    "kind=10,seg=0": {
+      "model": "ballisticops:block/missile_tactical_0"
+    },
+    "kind=10,seg=1": {
+      "model": "ballisticops:block/missile_tactical_1"
+    },
+    "kind=10,seg=2": {
+      "model": "ballisticops:block/missile_tactical_2"
+    },
+    "kind=10,seg=3": {
+      "model": "ballisticops:block/missile_tactical_2"
+    },
+    "kind=10,seg=4": {
+      "model": "ballisticops:block/missile_tactical_2"
+    },
+    "kind=10,seg=5": {
+      "model": "ballisticops:block/missile_tactical_2"
+    },
+    "kind=10,seg=6": {
+      "model": "ballisticops:block/missile_tactical_2"
+    },
+    "kind=10,seg=7": {
+      "model": "ballisticops:block/missile_tactical_2"
+    },
+    "kind=11,seg=0": {
+      "model": "ballisticops:block/missile_icbm_0"
+    },
+    "kind=11,seg=1": {
+      "model": "ballisticops:block/missile_icbm_1"
+    },
+    "kind=11,seg=2": {
+      "model": "ballisticops:block/missile_icbm_2"
+    },
+    "kind=11,seg=3": {
+      "model": "ballisticops:block/missile_icbm_3"
+    },
+    "kind=11,seg=4": {
+      "model": "ballisticops:block/missile_icbm_4"
+    },
+    "kind=11,seg=5": {
+      "model": "ballisticops:block/missile_icbm_5"
+    },
+    "kind=11,seg=6": {
+      "model": "ballisticops:block/missile_icbm_6"
+    },
+    "kind=11,seg=7": {
+      "model": "ballisticops:block/missile_icbm_6"
+    },
+    "kind=12,seg=0": {
+      "model": "ballisticops:block/missile_thermobaric_0"
+    },
+    "kind=12,seg=1": {
+      "model": "ballisticops:block/missile_thermobaric_1"
+    },
+    "kind=12,seg=2": {
+      "model": "ballisticops:block/missile_thermobaric_2"
+    },
+    "kind=12,seg=3": {
+      "model": "ballisticops:block/missile_thermobaric_2"
+    },
+    "kind=12,seg=4": {
+      "model": "ballisticops:block/missile_thermobaric_2"
+    },
+    "kind=12,seg=5": {
+      "model": "ballisticops:block/missile_thermobaric_2"
+    },
+    "kind=12,seg=6": {
+      "model": "ballisticops:block/missile_thermobaric_2"
+    },
+    "kind=12,seg=7": {
+      "model": "ballisticops:block/missile_thermobaric_2"
+    },
+    "kind=13,seg=0": {
+      "model": "ballisticops:block/missile_supersonic_0"
+    },
+    "kind=13,seg=1": {
+      "model": "ballisticops:block/missile_supersonic_1"
+    },
+    "kind=13,seg=2": {
+      "model": "ballisticops:block/missile_supersonic_2"
+    },
+    "kind=13,seg=3": {
+      "model": "ballisticops:block/missile_supersonic_2"
+    },
+    "kind=13,seg=4": {
+      "model": "ballisticops:block/missile_supersonic_2"
+    },
+    "kind=13,seg=5": {
+      "model": "ballisticops:block/missile_supersonic_2"
+    },
+    "kind=13,seg=6": {
+      "model": "ballisticops:block/missile_supersonic_2"
+    },
+    "kind=13,seg=7": {
+      "model": "ballisticops:block/missile_supersonic_2"
     }
   }
 }

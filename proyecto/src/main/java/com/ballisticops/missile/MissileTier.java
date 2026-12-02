@@ -39,10 +39,36 @@ public enum MissileTier {
     CRUISE("Cruise Missile", "CRS", 3, 1.7, 0.06, 0.08, 22, Kind.STANDARD,
             true, 12, 12, 32, 4, 52, 4, 0, 0.04f, false,
             140f, 1.2f, 300, 30, 0, 1.1f, 0.65f, 1, 0, 6,
-            new Flight(9, 5000, 1.0, 0.015f, Profile.CRUISE, 1, 3, 300, false));
+            new Flight(9, 5000, 1.0, 0.015f, Profile.CRUISE, 1, 3, 300, false)),
+
+    // ---- 0.4: new missiles based on real ones (new constants go at the END so old worlds keep theirs) ----
+
+    /** After the 9K720 Iskander: fast, precise, flat quasi-ballistic arc, weaves in the terminal dive. */
+    TACTICAL("Tactical Ballistic Missile", "TBM", 3, 3.0, 0.06, 0.07, 28, Kind.STANDARD,
+            false, 16, 12, 40, 4, 64, 5, 3, 0.03f, false,
+            240f, 1.8f, 420, 50, 24, 1.5f, 0.85f, 2, 0, 8,
+            new Flight(10, 2800, 1.2, 0.015f, Profile.BALLISTIC, 1, 3, 300, true),
+            new Special(0.16, true, 0, 9.0)),
+    /** After the RT-2PM2 Topol-M: road-mobile ICBM, cold-launched (ejected by gas, ignites in the air). */
+    ICBM("Mobile ICBM", "ICBM", 7, 3.2, 0.045, 0.045, 60, Kind.STANDARD,
+            false, 72, 22, 96, 9, 165, 10, 7, 0.035f, true,
+            600f, 3.2f, 760, 110, 56, 3.0f, 1.0f, 3, 0, 12,
+            new Flight(11, 12000, 4.0, 0.025f, Profile.BALLISTIC, 3, 10, 900, true),
+            new Special(0.36, false, 16, 9.0)),
+    /** Fuel-air warhead: throws out a cloud of fuel, then ignites the whole cloud. Deadly in bunkers and caves. */
+    THERMOBARIC("Thermobaric Missile", "TBX", 3, 2.6, 0.05, 0.06, 32, Kind.THERMOBARIC,
+            false, 8, 5, 34, 2, 58, 3, 1, 0.25f, false,
+            320f, 2.4f, 380, 20, 30, 1.8f, 1.0f, 1, 0, 6,
+            new Flight(12, 2600, 2.5, 0.02f, Profile.BALLISTIC, 1, 3, 300, true)),
+    /** After the BrahMos: supersonic cruise missile skimming a few blocks over the ground. Silent until it passes. */
+    SUPERSONIC("Supersonic Cruise Missile", "SCM", 3, 3.6, 0.09, 0.1, 18, Kind.STANDARD,
+            true, 13, 12, 34, 4, 54, 4, 0, 0.04f, false,
+            260f, 1.4f, 300, 34, 0, 1.2f, 0.75f, 2, 0, 6,
+            new Flight(13, 4500, 1.0, 0.015f, Profile.CRUISE, 1, 3, 300, true),
+            new Special(0.30, false, 0, 3.5));
 
     public enum Kind {
-        STANDARD, CLUSTER, PERFORATOR, NAPALM
+        STANDARD, CLUSTER, PERFORATOR, NAPALM, THERMOBARIC
     }
 
     public enum Profile {
@@ -59,6 +85,15 @@ public enum MissileTier {
      */
     public record Flight(int renderKind, int range, double cep, float failChance, Profile profile, int stageDrop,
                          int fuel, int fuelTicks, boolean supersonic) {
+    }
+
+    /**
+     * apexFactor = height of the arc as a fraction of the range (ballistic), evasive = weaves in the terminal
+     * dive, coldLaunchTicks = ejected by gas and coasting this long before the motor ignites,
+     * cruiseHeight = blocks above the terrain for cruise missiles.
+     */
+    public record Special(double apexFactor, boolean evasive, int coldLaunchTicks, double cruiseHeight) {
+        public static final Special NONE = new Special(0.30, false, 0, 9.0);
     }
 
     public final String displayName;
@@ -101,11 +136,22 @@ public enum MissileTier {
     public final int fuel;
     public final int fuelTicks;
     public final boolean supersonic;
+    public final Special extra;
 
     MissileTier(String displayName, String shortName, int segments, double maxSpeed, double accel, double turnRate, int liftTicks, Kind kind,
                 boolean sphere, int r1, int depth, int r2, int brokenDepth, int r3, int crackDepth, int rimHeight, float fireChance, boolean magma,
                 float maxDamage, float shake, int smokeTicks, int debris, int capHeight, float smokeScale, float flash, int interceptHits,
                 int special, int underwaterTravel, Flight flight) {
+        this(displayName, shortName, segments, maxSpeed, accel, turnRate, liftTicks, kind, sphere, r1, depth, r2, brokenDepth, r3,
+                crackDepth, rimHeight, fireChance, magma, maxDamage, shake, smokeTicks, debris, capHeight, smokeScale, flash,
+                interceptHits, special, underwaterTravel, flight, Special.NONE);
+    }
+
+    MissileTier(String displayName, String shortName, int segments, double maxSpeed, double accel, double turnRate, int liftTicks, Kind kind,
+                boolean sphere, int r1, int depth, int r2, int brokenDepth, int r3, int crackDepth, int rimHeight, float fireChance, boolean magma,
+                float maxDamage, float shake, int smokeTicks, int debris, int capHeight, float smokeScale, float flash, int interceptHits,
+                int special, int underwaterTravel, Flight flight, Special extra) {
+        this.extra = extra;
         this.displayName = displayName;
         this.shortName = shortName;
         this.segments = segments;
@@ -151,7 +197,16 @@ public enum MissileTier {
     }
 
     public boolean big() {
-        return this == TEMPEST || this == TITAN;
+        return segments >= 4 || this == TACTICAL;
+    }
+
+    /** The really big ones (ICBM class): bigger fireball, deeper sounds. */
+    public boolean huge() {
+        return this == TITAN || this == ICBM;
+    }
+
+    public boolean coldLaunch() {
+        return extra.coldLaunchTicks() > 0;
     }
 
     public static MissileTier byIndex(int i) {

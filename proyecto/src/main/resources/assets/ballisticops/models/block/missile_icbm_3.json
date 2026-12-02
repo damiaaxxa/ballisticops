@@ -1,0 +1,165 @@
+{
+ "parent": "block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "s3ns": "ballisticops:block/missile/icbm_3_ns",
+  "s3ew": "ballisticops:block/missile/icbm_3_ew",
+  "cap": "ballisticops:block/missile/icbm_cap",
+  "nozzle": "ballisticops:block/missile/nozzle",
+  "nozside": "ballisticops:block/missile/nozzle_side",
+  "particle": "ballisticops:block/missile/icbm_3_ns",
+  "tipcap": "ballisticops:block/missile/icbm_tipcap"
+ },
+ "elements": [
+  {
+   "from": [
+    2.0,
+    0,
+    5.5
+   ],
+   "to": [
+    14.0,
+    16,
+    10.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2.0,
+      0,
+      14.0,
+      16
+     ],
+     "texture": "#s3ns"
+    },
+    "south": {
+     "uv": [
+      2.0,
+      0,
+      14.0,
+      16
+     ],
+     "texture": "#s3ns"
+    },
+    "east": {
+     "uv": [
+      5.5,
+      0,
+      10.5,
+      16
+     ],
+     "texture": "#s3ew"
+    },
+    "west": {
+     "uv": [
+      5.5,
+      0,
+      10.5,
+      16
+     ],
+     "texture": "#s3ew"
+    }
+   }
+  },
+  {
+   "from": [
+    3.5,
+    0,
+    3.5
+   ],
+   "to": [
+    12.5,
+    16,
+    12.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      3.5,
+      0,
+      12.5,
+      16
+     ],
+     "texture": "#s3ns"
+    },
+    "south": {
+     "uv": [
+      3.5,
+      0,
+      12.5,
+      16
+     ],
+     "texture": "#s3ns"
+    },
+    "east": {
+     "uv": [
+      3.5,
+      0,
+      12.5,
+      16
+     ],
+     "texture": "#s3ew"
+    },
+    "west": {
+     "uv": [
+      3.5,
+      0,
+      12.5,
+      16
+     ],
+     "texture": "#s3ew"
+    }
+   }
+  },
+  {
+   "from": [
+    5.5,
+    0,
+    2.0
+   ],
+   "to": [
+    10.5,
+    16,
+    14.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      5.5,
+      0,
+      10.5,
+      16
+     ],
+     "texture": "#s3ns"
+    },
+    "south": {
+     "uv": [
+      5.5,
+      0,
+      10.5,
+      16
+     ],
+     "texture": "#s3ns"
+    },
+    "east": {
+     "uv": [
+      2.0,
+      0,
+      14.0,
+      16
+     ],
+     "texture": "#s3ew"
+    },
+    "west": {
+     "uv": [
+      2.0,
+      0,
+      14.0,
+      16
+     ],
+     "texture": "#s3ew"
+    }
+   }
+  }
+ ]
+}

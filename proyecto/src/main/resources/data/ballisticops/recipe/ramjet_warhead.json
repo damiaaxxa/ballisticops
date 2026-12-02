@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IBI",
+    "HCH",
+    "IBI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "B": "minecraft:blaze_rod",
+    "H": "ballisticops:he_charge",
+    "C": "ballisticops:cruise_warhead"
+  },
+  "result": {
+    "id": "ballisticops:ramjet_warhead",
+    "count": 1
+  }
+}

@@ -21,6 +21,10 @@ public final class AssemblyRecipes {
         if (warhead.isOf(ModItems.NAPALM_WARHEAD)) return new Result(MissileTier.NAPALM, ModItems.AIRFRAME_MEDIUM, 2);
         if (warhead.isOf(ModItems.TITAN_WARHEAD)) return new Result(MissileTier.TITAN, ModItems.AIRFRAME_LARGE, 4);
         if (warhead.isOf(ModItems.CRUISE_WARHEAD)) return new Result(MissileTier.CRUISE, ModItems.AIRFRAME_MEDIUM, 1);
+        if (warhead.isOf(ModItems.TACTICAL_WARHEAD)) return new Result(MissileTier.TACTICAL, ModItems.AIRFRAME_MEDIUM, 2);
+        if (warhead.isOf(ModItems.STRATEGIC_WARHEAD)) return new Result(MissileTier.ICBM, ModItems.AIRFRAME_LARGE, 4);
+        if (warhead.isOf(ModItems.FUEL_AIR_WARHEAD)) return new Result(MissileTier.THERMOBARIC, ModItems.AIRFRAME_MEDIUM, 2);
+        if (warhead.isOf(ModItems.RAMJET_WARHEAD)) return new Result(MissileTier.SUPERSONIC, ModItems.AIRFRAME_MEDIUM, 2);
         return null;
     }
 

@@ -38,7 +38,7 @@
   "item.ballisticops.heavy_warhead": "Ojiva MK2",
   "item.ballisticops.penetrator_warhead": "Ojiva perforadora",
   "item.ballisticops.napalm_warhead": "Ojiva de napalm",
-  "item.ballisticops.titan_warhead": "Ojiva termobárica MK3",
+  "item.ballisticops.titan_warhead": "Ojiva pesada MK3",
   "item.ballisticops.cruise_warhead": "Ojiva de misil crucero",
   "item.ballisticops.interceptor": "Misil interceptor",
   "item.ballisticops.propellant_mix": "Mezcla propelente",
@@ -116,5 +116,17 @@
   "subtitles.ballisticops.flyby_whoosh": "Misil pasa rasgando el aire",
   "subtitles.ballisticops.pad_relay": "Relés de lanzamiento",
   "subtitles.ballisticops.hydraulics": "Hidráulicos",
-  "subtitles.ballisticops.vapor_vent": "Válvula descarga vapor"
+  "subtitles.ballisticops.vapor_vent": "Válvula descarga vapor",
+  "item.ballisticops.missile_tactical": "Misil balístico táctico",
+  "item.ballisticops.missile_icbm": "ICBM móvil",
+  "item.ballisticops.missile_thermobaric": "Misil termobárico",
+  "item.ballisticops.missile_supersonic": "Misil de crucero supersónico",
+  "entity.ballisticops.missile_tactical": "Misil balístico táctico",
+  "entity.ballisticops.missile_icbm": "ICBM móvil",
+  "entity.ballisticops.missile_thermobaric": "Misil termobárico",
+  "entity.ballisticops.missile_supersonic": "Misil de crucero supersónico",
+  "item.ballisticops.tactical_warhead": "Ojiva táctica",
+  "item.ballisticops.strategic_warhead": "Ojiva estratégica",
+  "item.ballisticops.fuel_air_warhead": "Ojiva termobárica (aire-combustible)",
+  "item.ballisticops.ramjet_warhead": "Ojiva de estatorreactor"
 }

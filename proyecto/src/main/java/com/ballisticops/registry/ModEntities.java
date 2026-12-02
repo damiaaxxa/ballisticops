@@ -21,6 +21,10 @@ public final class ModEntities {
     public static final EntityType<MissileEntity> PERFORATOR = missile("missile_perforator", MissileTier.PERFORATOR, 1.0f);
     public static final EntityType<MissileEntity> NAPALM = missile("missile_napalm", MissileTier.NAPALM, 1.0f);
     public static final EntityType<MissileEntity> CRUISE = missile("missile_cruise", MissileTier.CRUISE, 1.0f);
+    public static final EntityType<MissileEntity> TACTICAL = missile("missile_tactical", MissileTier.TACTICAL, 1.0f);
+    public static final EntityType<MissileEntity> ICBM = missile("missile_icbm", MissileTier.ICBM, 1.0f);
+    public static final EntityType<MissileEntity> THERMOBARIC = missile("missile_thermobaric", MissileTier.THERMOBARIC, 1.0f);
+    public static final EntityType<MissileEntity> SUPERSONIC = missile("missile_supersonic", MissileTier.SUPERSONIC, 1.0f);
 
     public static final EntityType<SpentStageEntity> SPENT_STAGE = register("spent_stage",
             EntityType.Builder.<SpentStageEntity>create(SpentStageEntity::new, SpawnGroup.MISC)
@@ -59,6 +63,10 @@ public final class ModEntities {
             case PERFORATOR -> PERFORATOR;
             case NAPALM -> NAPALM;
             case CRUISE -> CRUISE;
+            case TACTICAL -> TACTICAL;
+            case ICBM -> ICBM;
+            case THERMOBARIC -> THERMOBARIC;
+            case SUPERSONIC -> SUPERSONIC;
         };
     }
 
@@ -69,6 +77,10 @@ public final class ModEntities {
         if (type == PERFORATOR) return MissileTier.PERFORATOR;
         if (type == NAPALM) return MissileTier.NAPALM;
         if (type == CRUISE) return MissileTier.CRUISE;
+        if (type == TACTICAL) return MissileTier.TACTICAL;
+        if (type == ICBM) return MissileTier.ICBM;
+        if (type == THERMOBARIC) return MissileTier.THERMOBARIC;
+        if (type == SUPERSONIC) return MissileTier.SUPERSONIC;
         return MissileTier.STRIKER;
     }
 

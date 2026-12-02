@@ -166,8 +166,8 @@ public final class ClientMissileFx {
         if (t == null) {
             t = new Track(id, tier, pos);
             TRACKS.put(id, t);
-            float base = tier == MissileTier.TITAN ? 0.78f : tier.big() ? 0.9f : 1.0f;
-            if (tier.profile == MissileTier.Profile.CRUISE) {
+            float base = tier.huge() ? 0.78f : tier.big() ? 0.9f : 1.0f;
+            if (tier.profile == MissileTier.Profile.CRUISE && tier.maxSpeed < MACH1) {
                 c.getSoundManager().play(new MissileFlightSound(ModSounds.JET_LOOP.value(), t, false, 1.0f));
             } else {
                 c.getSoundManager().play(new MissileFlightSound(ModSounds.ROCKET_LOOP.value(), t, false, base));
@@ -259,7 +259,7 @@ public final class ClientMissileFx {
         double rear = fl < 1.0E-3 ? 1.0 : -fromMissile.dotProduct(t.dir) / fl;
         float directivity = (float) (0.58 + 0.42 * (0.5 + 0.5 * rear));
 
-        double reach = t.tier == MissileTier.TITAN ? 1.35 : t.tier.big() ? 1.15 : 1.0;
+        double reach = t.tier.huge() ? 1.35 : t.tier.big() ? 1.15 : 1.0;
         double near = Math.pow(MathHelper.clamp(1.0 - d / (300.0 * reach), 0.0, 1.0), 1.5);
         double farBody = 0.35 + 0.65 * smooth(30.0, 160.0, d);
         double far = farBody * Math.pow(MathHelper.clamp(1.0 - d / (1100.0 * reach), 0.0, 1.0), 1.3) * 0.9;
@@ -294,7 +294,7 @@ public final class ClientMissileFx {
     private static void boom(MinecraftClient c, Track t, double d) {
         if (d > 1100) return;
         float vol = (float) MathHelper.clamp(1.12 - d / 900.0, 0.18, 1.0);
-        float pitch = (t.tier == MissileTier.TITAN ? 0.82f : 0.95f) + RNG.nextFloat() * 0.1f;
+        float pitch = (t.tier.huge() ? 0.82f : 0.95f) + RNG.nextFloat() * 0.1f;
         Vec3d from = t.now();
         c.getSoundManager().play(new OneShotSound(ModSounds.SONIC_BOOM.value(), from, vol, pitch));
         if (d < 320) CameraShake.add((float) (0.45 * (1.0 - d / 320.0)), 14);
@@ -310,7 +310,7 @@ public final class ClientMissileFx {
         // the collar sits around the widest part, a bit behind the nose, flaring backwards
         for (int ring = 0; ring < 3; ring++) {
             double along = len * 0.55 - ring * 0.6;
-            double radius = 0.55 + ring * 0.35 + (t.tier == MissileTier.TITAN ? 0.4 : 0.0);
+            double radius = 0.55 + ring * 0.35 + (t.tier.huge() ? 0.4 : 0.0);
             int n = 10 + ring * 3;
             double off = RNG.nextDouble() * Math.PI * 2;
             for (int i = 0; i < n; i++) {
@@ -348,13 +348,18 @@ public final class ClientMissileFx {
         }
         boolean engine = (flags & MissileEntity.FLAG_ENGINE) != 0;
         if (!engine) {
-            // Dead motor: thick black smoke pouring out while it falls.
-            ClientFx.spawn(ModParticles.SMOKE_DARK, pos.x, pos.y, pos.z, RNG.nextGaussian() * 0.03, 0.02, RNG.nextGaussian() * 0.03);
+            if ((flags & MissileEntity.FLAG_FAILED) != 0) {
+                // Dead motor: thick black smoke pouring out while it falls.
+                ClientFx.spawn(ModParticles.SMOKE_DARK, pos.x, pos.y, pos.z, RNG.nextGaussian() * 0.03, 0.02, RNG.nextGaussian() * 0.03);
+            } else {
+                // Cold launch: only wisps of ejection gas until the motor lights.
+                ClientFx.spawn(ModParticles.SMOKE_LIGHT, pos.x, pos.y - 0.3, pos.z, RNG.nextGaussian() * 0.05, -0.05, RNG.nextGaussian() * 0.05);
+            }
             return;
         }
         boolean cruise = tier.profile == MissileTier.Profile.CRUISE;
         boolean boost = m.age < tier.liftTicks + 25;
-        double scale = tier == MissileTier.TITAN ? 1.6 : tier.big() ? 1.2 : 1.0;
+        double scale = tier.huge() ? 1.6 : tier.big() ? 1.2 : 1.0;
         Vec3d vel = pos.subtract(prev);
         for (int i = 0; i < 3; i++) {
             double sp = 0.35 + RNG.nextDouble() * 0.25;
@@ -369,13 +374,23 @@ public final class ClientMissileFx {
             }
         }
         // Shock diamonds: bright knots in the supersonic exhaust, riding along with the missile.
-        if (!cruise && t.speed > 0.6) {
-            int knots = tier == MissileTier.TITAN ? 5 : 4;
+        if ((!cruise || tier.maxSpeed >= MACH1) && t.speed > 0.6) {
+            int knots = tier.huge() ? 5 : 4;
             for (int i = 1; i <= knots; i++) {
                 if (RNG.nextFloat() < 0.15f) continue;
                 Vec3d p = pos.subtract(dir.multiply((0.3 + 0.62 * i) * scale));
                 ClientFx.spawn(ModParticles.MACH_DIAMOND, p.x, p.y, p.z, vel.x, vel.y, vel.z);
             }
+        }
+        // Re-entry: ICBM-class warheads coming back down fast glow and shed a fiery wake from the nose.
+        if (tier.huge() && dir.y < -0.35 && t.speed > 2.2 && pos.y > 80) {
+            Vec3d nose = pos.add(dir.multiply(m.renderSegments()));
+            for (int i = 0; i < 3; i++) {
+                ClientFx.spawn(ModParticles.FLAME_BIG, nose.x + RNG.nextGaussian() * 0.2, nose.y + RNG.nextGaussian() * 0.2,
+                        nose.z + RNG.nextGaussian() * 0.2, vel.x * 0.6, vel.y * 0.6, vel.z * 0.6);
+            }
+            ClientFx.spawn(ModParticles.SPARK, nose.x, nose.y, nose.z, -dir.x * 0.3 + RNG.nextGaussian() * 0.1,
+                    -dir.y * 0.3, -dir.z * 0.3 + RNG.nextGaussian() * 0.1);
         }
         if (boost) {
             ClientFx.burst(ModParticles.SMOKE_LIGHT, pos.x, pos.y - 0.5, pos.z, 2, 0.6, 0.3, 0.6, 0.06);
@@ -384,7 +399,7 @@ public final class ClientMissileFx {
         // Dense exhaust trail, filled in along the whole distance covered this tick (no gaps or "beads").
         MinecraftClient c = MinecraftClient.getInstance();
         double camDist = c.player == null ? 0 : Math.sqrt(c.player.squaredDistanceTo(pos));
-        double spacing = (cruise ? 1.4 : 0.5) * (camDist > 160 ? 2.2 : camDist > 80 ? 1.4 : 1.0) * BallisticOpsConfig.trailSpacing();
+        double spacing = (cruise && tier.maxSpeed < MACH1 ? 1.4 : 0.5) * (camDist > 160 ? 2.2 : camDist > 80 ? 1.4 : 1.0) * BallisticOpsConfig.trailSpacing();
         double len = pos.distanceTo(prev);
         int puffs = MathHelper.clamp((int) Math.ceil(len / spacing), 1, 16);
         Vec3d nozzle = dir.multiply(-(0.9 + 0.5 * scale));

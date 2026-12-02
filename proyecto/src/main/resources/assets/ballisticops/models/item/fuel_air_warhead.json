@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ballisticops:item/fuel_air_warhead"
+  }
+}

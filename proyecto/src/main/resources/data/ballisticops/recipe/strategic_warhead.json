@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "HXH",
+    "XTX",
+    "HXH"
+  ],
+  "key": {
+    "H": "ballisticops:heavy_warhead",
+    "X": "minecraft:diamond_block",
+    "T": "ballisticops:titan_warhead"
+  },
+  "result": {
+    "id": "ballisticops:strategic_warhead",
+    "count": 1
+  }
+}

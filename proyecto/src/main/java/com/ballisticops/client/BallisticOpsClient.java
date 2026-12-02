@@ -41,6 +41,10 @@ public class BallisticOpsClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.PERFORATOR, ctx -> new ProjectileRenderer<MissileEntity>(ctx));
         EntityRendererRegistry.register(ModEntities.NAPALM, ctx -> new ProjectileRenderer<MissileEntity>(ctx));
         EntityRendererRegistry.register(ModEntities.CRUISE, ctx -> new ProjectileRenderer<MissileEntity>(ctx));
+        EntityRendererRegistry.register(ModEntities.TACTICAL, ctx -> new ProjectileRenderer<MissileEntity>(ctx));
+        EntityRendererRegistry.register(ModEntities.ICBM, ctx -> new ProjectileRenderer<MissileEntity>(ctx));
+        EntityRendererRegistry.register(ModEntities.THERMOBARIC, ctx -> new ProjectileRenderer<MissileEntity>(ctx));
+        EntityRendererRegistry.register(ModEntities.SUPERSONIC, ctx -> new ProjectileRenderer<MissileEntity>(ctx));
         EntityRendererRegistry.register(ModEntities.SPENT_STAGE, ctx -> new ProjectileRenderer<SpentStageEntity>(ctx));
         EntityRendererRegistry.register(ModEntities.INTERCEPTOR, ctx -> new ProjectileRenderer<InterceptorEntity>(ctx));
         EntityRendererRegistry.register(ModEntities.BOMBLET, ctx -> new ProjectileRenderer<BombletEntity>(ctx));

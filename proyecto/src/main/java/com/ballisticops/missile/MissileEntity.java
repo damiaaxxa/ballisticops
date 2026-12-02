@@ -87,6 +87,8 @@ public class MissileEntity extends Entity implements RenderedProjectile {
     private int malfunction;
     private int failAt = -1;
     private boolean failed;
+    /** Cold launch: ejected from the canister by gas, motor not lit yet. */
+    private boolean coasting;
     private int eta = -1;
     private final Set<UUID> cracked = new HashSet<>();
     private final LongOpenHashSet forcedChunks = new LongOpenHashSet();
@@ -189,7 +191,7 @@ public class MissileEntity extends Entity implements RenderedProjectile {
         length += Math.hypot(aim.x - px, aim.z - pz);
         this.totalDist = Math.max(1.0, length);
         double base = Math.max(tail.y, aim.y);
-        this.apexY = base + MathHelper.clamp(length * 0.30, 70.0, 420.0);
+        this.apexY = base + MathHelper.clamp(length * tier.extra.apexFactor(), 70.0, tier.huge() ? 520.0 : 420.0);
         if (r.nextFloat() < tier.failChance) {
             this.malfunction = 1 + r.nextInt(2);
             int est = (int) (totalDist / tier.maxSpeed * 1.2);
@@ -316,6 +318,10 @@ public class MissileEntity extends Entity implements RenderedProjectile {
             tickPenetration(world, tier, pos);
             return;
         }
+        if (tier.coldLaunch() && flightTicks <= tier.extra.coldLaunchTicks()) {
+            coldLaunch(world, tier, pos);
+            return;
+        }
         Vec3d vel = getVelocity();
         double speed = vel.length();
         Vec3d dir = speed > 1.0E-4 ? vel.multiply(1.0 / speed) : new Vec3d(0, 1, 0);
@@ -407,6 +413,55 @@ public class MissileEntity extends Entity implements RenderedProjectile {
         }
     }
 
+    /**
+     * Cold launch (mobile ICBMs): a gas generator throws the missile out of its canister, it rises and slows
+     * down for a moment with the motor off, then the first stage lights up in mid-air.
+     */
+    private void coldLaunch(ServerWorld world, MissileTier tier, Vec3d pos) {
+        int t = flightTicks;
+        int lightAt = tier.extra.coldLaunchTicks();
+        coasting = t < lightAt;
+        double up = Math.max(0.06, 0.9 - 0.055 * t);
+        Vec3d next = pos.add(0, up, 0);
+        Random r = world.getRandom();
+        if (t == 1) {
+            // the gas "pop" out of the canister
+            Fx.soundAround(world, pos, ModSounds.VAPOR_VENT, 160, 1.0f, 0.6f);
+            Fx.soundAround(world, pos, ModSounds.STAGE_SEP, 200, 1.0f, 0.55f);
+            for (int i = 0; i < 40; i++) {
+                double a = r.nextDouble() * Math.PI * 2;
+                double sp = 0.3 + r.nextDouble() * 0.6;
+                Fx.particles(world, ModParticles.SMOKE_LIGHT, pos.x, pos.y, pos.z, 0, Math.cos(a) * sp, 0.05 + r.nextDouble() * 0.2,
+                        Math.sin(a) * sp, 1.0, 320, true);
+            }
+            Fx.shakeAround(world, pos, 48, 0.5f, 20);
+        }
+        if (t == lightAt) {
+            // Ignition in the air, a few blocks above the launcher.
+            coasting = false;
+            Fx.soundAround(world, next, ModSounds.LAUNCH_IGNITION, 420, 1.0f, 0.8f);
+            Fx.soundAround(world, next, ModSounds.LIFTOFF_ROAR, 560, 1.0f, 0.8f);
+            for (int i = 0; i < 70; i++) {
+                double a = r.nextDouble() * Math.PI * 2;
+                double sp = 0.2 + r.nextDouble() * 0.5;
+                Fx.particles(world, ModParticles.FLAME_BIG, next.x, next.y, next.z, 0, Math.cos(a) * sp, -0.4 - r.nextDouble() * 0.6,
+                        Math.sin(a) * sp, 1.0, 320, true);
+            }
+            for (int i = 0; i < 30; i++) {
+                double a = r.nextDouble() * Math.PI * 2;
+                Fx.particles(world, ModParticles.SMOKE_LIGHT, next.x, next.y - 1.0, next.z, 0, Math.cos(a) * 0.5, -0.2,
+                        Math.sin(a) * 0.5, 1.0, 320, true);
+            }
+            Fx.shakeAround(world, next, 80, 1.0f, 40);
+        }
+        this.setVelocity(new Vec3d(0, coasting ? up : 0.3, 0));
+        this.setPosition(next.x, next.y, next.z);
+        orient(new Vec3d(0, 1, 0));
+        keepChunksLoaded(world, next, new Vec3d(0, 1, 0));
+        updateTracked(tier, next, next.add(0, length(), 0), up);
+        Tracking.broadcast(world, this);
+    }
+
     private int stageTick(MissileTier tier) {
         return tier.profile == MissileTier.Profile.CRUISE ? tier.liftTicks + 8 : tier.liftTicks + 45;
     }
@@ -446,7 +501,18 @@ public class MissileEntity extends Entity implements RenderedProjectile {
                 locked = true;
                 return dir;
             }
-            return to.normalize();
+            Vec3d desired = to.normalize();
+            if (tier.extra.evasive()) {
+                // Quasi-ballistic missiles weave in the terminal dive to throw off interceptors,
+                // then straighten out for the last blocks so they still hit where they were aimed.
+                double dist = to.length();
+                Vec3d side = desired.crossProduct(new Vec3d(0, 1, 0));
+                if (dist > 24.0 && side.lengthSquared() > 1.0E-4) {
+                    double amp = Math.min(0.32, (dist - 24.0) / 160.0);
+                    desired = desired.add(side.normalize().multiply(Math.sin(flightTicks * 0.32) * amp)).normalize();
+                }
+            }
+            return desired;
         }
         Vec3d next = lastLeg ? aim : Vec3d.ofCenter(route.get(wpIndex));
         double nx = next.x - pos.x;
@@ -457,13 +523,14 @@ public class MissileEntity extends Entity implements RenderedProjectile {
         nz /= nl;
         if (tier.profile == MissileTier.Profile.CRUISE) {
             int terrain = Integer.MIN_VALUE;
-            for (int k : new int[]{0, 6, 14, 24, 36, 48}) {
+            for (int k : new int[]{0, 6, 14, 24, 36, 48, 64}) {
                 int x = MathHelper.floor(pos.x + nx * k);
                 int z = MathHelper.floor(pos.z + nz * k);
                 terrain = Math.max(terrain, world.getTopY(Heightmap.Type.MOTION_BLOCKING, x, z));
             }
-            double desiredY = terrain + 9.0;
-            if (lastLeg && horiz < 70.0) desiredY = Math.max(desiredY, terrain + 20.0); // pop-up before the dive
+            double cruiseH = tier.extra.cruiseHeight();
+            double desiredY = terrain + cruiseH;
+            if (lastLeg && horiz < 70.0) desiredY = Math.max(desiredY, terrain + (cruiseH < 6.0 ? 10.0 : 20.0)); // pop-up before the dive
             double dy = MathHelper.clamp(desiredY - pos.y, -5.0, 9.0);
             return new Vec3d(nx * 16.0, dy, nz * 16.0).normalize();
         }
@@ -501,7 +568,7 @@ public class MissileEntity extends Entity implements RenderedProjectile {
 
     private void updateTracked(MissileTier tier, Vec3d pos, Vec3d nose, double speed) {
         int f = 0;
-        if (!engineFailed()) f |= FLAG_ENGINE;
+        if (!engineFailed() && !coasting) f |= FLAG_ENGINE;
         if (terminal || locked) f |= FLAG_TERMINAL;
         if (inWater) f |= FLAG_WATER;
         if (failed) f |= FLAG_FAILED;
@@ -556,7 +623,7 @@ public class MissileEntity extends Entity implements RenderedProjectile {
         this.dataTracker.set(SEG_START, drop);
         Vec3d np = pos.add(dir.multiply(drop));
         this.setPosition(np.x, np.y, np.z);
-        Fx.soundAround(world, np, ModSounds.STAGE_SEP, 360, 1.0f, tier == MissileTier.TITAN ? 0.8f : 1.0f);
+        Fx.soundAround(world, np, ModSounds.STAGE_SEP, 360, 1.0f, tier.huge() ? 0.8f : 1.0f);
         for (int i = 0; i < 10; i++) {
             Fx.particles(world, ModParticles.SMOKE_LIGHT, np.x, np.y, np.z, 0, r.nextGaussian() * 0.2, r.nextGaussian() * 0.2,
                     r.nextGaussian() * 0.2, 1.0, 512, true);
