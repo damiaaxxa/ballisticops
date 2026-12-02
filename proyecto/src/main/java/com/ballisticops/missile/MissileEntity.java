@@ -779,12 +779,12 @@ public class MissileEntity extends Entity implements RenderedProjectile {
             double tx = -rz;
             double tz = rx;
             double pull = MathHelper.clamp((horiz - 45.0) / 25.0, -1.0, 1.5);
-            double hx = tx - rx * pull;
-            double hz = tz - rz * pull;
-            double hl = Math.max(1.0E-3, Math.sqrt(hx * hx + hz * hz));
+            double ox = tx - rx * pull;
+            double oz = tz - rz * pull;
+            double hl = Math.max(1.0E-3, Math.sqrt(ox * ox + oz * oz));
             int ground = world.getTopY(Heightmap.Type.MOTION_BLOCKING, MathHelper.floor(pos.x), MathHelper.floor(pos.z));
             double dy = MathHelper.clamp(Math.max(ground, aim.y) + 24.0 - pos.y, -4.0, 6.0);
-            return new Vec3d(hx / hl * 16.0, dy, hz / hl * 16.0).normalize();
+            return new Vec3d(ox / hl * 16.0, dy, oz / hl * 16.0).normalize();
         }
         if (tier.profile == MissileTier.Profile.CRUISE) {
             int terrain = Integer.MIN_VALUE;
