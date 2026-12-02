@@ -160,7 +160,7 @@ public class PlaneEntity extends Entity implements GeoEntity {
         return (this.dataTracker.get(FLAGS) & f) != 0;
     }
 
-    private void setFlag(int f, boolean on) {
+    private void setPlaneFlag(int f, boolean on) {
         int v = this.dataTracker.get(FLAGS);
         int n = on ? v | f : v & ~f;
         if (n != v) this.dataTracker.set(FLAGS, n);
@@ -340,12 +340,12 @@ public class PlaneEntity extends Entity implements GeoEntity {
         Fx.soundAround(world, c, ModSounds.DEBRIS, 64, 0.6f, 1.3f);
         Fx.particles(world, ModParticles.SPARK, c.x, c.y, c.z, 8, 0.8, 0.4, 0.8, 0.2, 128, false);
         if (h <= 0.0f) {
-            setFlag(F_DEAD, true);
-            setFlag(F_BURNING, true);
+            setPlaneFlag(F_DEAD, true);
+            setPlaneFlag(F_BURNING, true);
             Fx.soundAround(world, c, ModSounds.ENGINE_FAIL, 160, 1.0f, 0.7f);
             if (!airborne) crash(world, 0.0);
         } else if (h < type.health * 0.2f) {
-            setFlag(F_BURNING, true);
+            setPlaneFlag(F_BURNING, true);
         }
     }
 
@@ -482,9 +482,9 @@ public class PlaneEntity extends Entity implements GeoEntity {
         this.dataTracker.set(THROTTLE, throttle);
         this.dataTracker.set(ROLL, roll);
         this.dataTracker.set(SPEED, (float) speed);
-        setFlag(F_AIRBORNE, airborne);
-        setFlag(F_GEAR_UP, gearUp);
-        setFlag(F_BRAKES, brakes);
+        setPlaneFlag(F_AIRBORNE, airborne);
+        setPlaneFlag(F_GEAR_UP, gearUp);
+        setPlaneFlag(F_BRAKES, brakes);
     }
 
     /** The control packet of the pilot's client. */
@@ -669,9 +669,9 @@ public class PlaneEntity extends Entity implements GeoEntity {
             if (yokeTimer > 0) {
                 yokeTimer--;
                 if (yokeTimer == 6 && !list.isEmpty()) release(world, list);
-                if (yokeTimer == 0) setFlag(F_YOKE, false);
+                if (yokeTimer == 0) setPlaneFlag(F_YOKE, false);
             } else if (dropKey && airborne && !list.isEmpty() && dropTimer <= 0) {
-                setFlag(F_YOKE, true);
+                setPlaneFlag(F_YOKE, true);
                 yokeTimer = 14;
                 dropTimer = 18;
                 Fx.soundAround(world, getEntityPos(), ModSounds.HATCH_OPEN, 48, 0.5f, 1.4f);
@@ -681,7 +681,7 @@ public class PlaneEntity extends Entity implements GeoEntity {
             if (dropKey && airborne && !list.isEmpty()) {
                 doorsIdle = 0;
                 if (!doors) {
-                    setFlag(F_DOORS, true);
+                    setPlaneFlag(F_DOORS, true);
                     dropTimer = 12;
                     Fx.soundAround(world, getEntityPos(), ModSounds.HYDRAULICS, 64, 0.7f, 1.3f);
                 } else if (dropTimer <= 0) {
@@ -689,14 +689,14 @@ public class PlaneEntity extends Entity implements GeoEntity {
                     dropTimer = type == PlaneType.HEAVY ? 5 : 7;
                 }
             } else if (doors && ++doorsIdle > 50) {
-                setFlag(F_DOORS, false);
+                setPlaneFlag(F_DOORS, false);
                 Fx.soundAround(world, getEntityPos(), ModSounds.HYDRAULICS, 64, 0.6f, 1.2f);
             }
         }
         // damage effects
         if (flag(F_BURNING) && this.age % 10 == 0) {
             this.dataTracker.set(HEALTH, Math.max(0.0f, health() - 0.5f));
-            if (health() <= 0.0f) setFlag(F_DEAD, true);
+            if (health() <= 0.0f) setPlaneFlag(F_DEAD, true);
         }
         if (flag(F_DEAD)) {
             if (++deadTicks > 20 * 40) crash(world, 0.0);
