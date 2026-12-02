@@ -131,5 +131,7 @@
   "item.ballisticops.ramjet_warhead": "Ojiva de estatorreactor",
   "item.ballisticops.launcher_truck": "Camión lanzamisiles",
   "entity.ballisticops.launcher_truck": "Camión lanzamisiles",
-  "block.ballisticops.truck_part": "Launcher Truck"
+  "block.ballisticops.truck_part": "Launcher Truck",
+  "subtitles.ballisticops.booster_kick": "Se enciende el propulsor",
+  "subtitles.ballisticops.hyper_impact": "Impacto supersónico"
 }

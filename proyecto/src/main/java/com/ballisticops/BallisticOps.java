@@ -39,10 +39,13 @@ public class BallisticOps implements ModInitializer {
         ModNetworking.init();
 
         ServerTickEvents.END_WORLD_TICK.register(ImpactManager::tick);
+        ServerTickEvents.END_WORLD_TICK.register(com.ballisticops.util.TempLights::tick);
+        ServerLifecycleEvents.SERVER_STOPPING.register(com.ballisticops.util.TempLights::clearAll);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             ImpactManager.clear();
             com.ballisticops.block.Jamming.clear();
         });
-        LOGGER.info("Ballistic Ops 0.4 beta loaded");
+        LOGGER.info("Ballistic Ops {} loaded", net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(MOD_ID)
+                .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?"));
     }
 }

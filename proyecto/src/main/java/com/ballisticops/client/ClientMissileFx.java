@@ -209,7 +209,9 @@ public final class ClientMissileFx {
             if (sp > 0.05) t.dir = step.multiply(1.0 / sp);
         }
         boolean engineOn = (t.flags & MissileEntity.FLAG_ENGINE) != 0 && (t.flags & MissileEntity.FLAG_WATER) == 0;
-        t.engine += ((engineOn ? 1.0f : 0.0f) - t.engine) * 0.12f;
+        // only the small booster is burning at first: much quieter until the main motor lights
+        boolean boosting = (t.flags & MissileEntity.FLAG_BOOST) != 0;
+        t.engine += ((engineOn ? (boosting ? 0.42f : 1.0f) : 0.0f) - t.engine) * (boosting ? 0.12f : 0.25f);
 
         // What you hear now left the missile some ticks ago (speed of sound).
         Vec3d heard = now;
@@ -367,29 +369,17 @@ public final class ClientMissileFx {
             return;
         }
         boolean cruise = tier.profile == MissileTier.Profile.CRUISE;
-        boolean boost = m.age < tier.liftTicks + 25;
+        // (0.4.1) the flame itself and the shock diamonds are drawn by the renderer as one glowing plume
+        boolean boost = (flags & MissileEntity.FLAG_BOOST) != 0;
+        boolean burst = (flags & MissileEntity.FLAG_MAIN_BURST) != 0;
         double scale = tier.huge() ? 1.6 : tier.big() ? 1.2 : 1.0;
         Vec3d vel = pos.subtract(prev);
-        for (int i = 0; i < 3; i++) {
-            double sp = 0.35 + RNG.nextDouble() * 0.25;
-            ClientFx.spawn(ParticleTypes.FLAME, pos.x, pos.y, pos.z, (-dir.x + RNG.nextGaussian() * 0.12) * sp,
-                    (-dir.y + RNG.nextGaussian() * 0.12) * sp, (-dir.z + RNG.nextGaussian() * 0.12) * sp);
-        }
-        if (boost || m.age % 2 == 0) {
-            int n = boost ? 3 : 1;
-            for (int i = 0; i < n; i++) {
-                ClientFx.spawn(ModParticles.FLAME_BIG, pos.x, pos.y, pos.z, -dir.x * 0.5 + RNG.nextGaussian() * 0.08,
-                        -dir.y * 0.5 + RNG.nextGaussian() * 0.08, -dir.z * 0.5 + RNG.nextGaussian() * 0.08);
-            }
-        }
-        // Shock diamonds: bright knots in the supersonic exhaust, riding along with the missile.
-        if ((!cruise || tier.maxSpeed >= MACH1) && t.speed > 0.6) {
-            int knots = tier.huge() ? 5 : 4;
-            for (int i = 1; i <= knots; i++) {
-                if (RNG.nextFloat() < 0.15f) continue;
-                Vec3d p = pos.subtract(dir.multiply((0.3 + 0.62 * i) * scale));
-                ClientFx.spawn(ModParticles.MACH_DIAMOND, p.x, p.y, p.z, vel.x, vel.y, vel.z);
-            }
+        if (boost || burst) {
+            // turbulent fire licking out of the end of the flame while it's still near the ground
+            double reach = m.renderSegments() * (boost ? 0.8 : 2.2);
+            Vec3d end = pos.subtract(dir.multiply(reach));
+            ClientFx.spawn(ModParticles.FLAME_BIG, end.x, end.y, end.z, -dir.x * 0.35 + RNG.nextGaussian() * 0.08,
+                    -dir.y * 0.35 + RNG.nextGaussian() * 0.08, -dir.z * 0.35 + RNG.nextGaussian() * 0.08);
         }
         // Re-entry: ICBM-class warheads coming back down fast glow and shed a fiery wake from the nose.
         if (tier.huge() && dir.y < -0.35 && t.speed > 2.2 && pos.y > 80) {
@@ -403,20 +393,21 @@ public final class ClientMissileFx {
         }
         if (boost) {
             ClientFx.burst(ModParticles.SMOKE_LIGHT, pos.x, pos.y - 0.5, pos.z, 2, 0.6, 0.3, 0.6, 0.06);
-            ClientFx.burst(ParticleTypes.LAVA, pos.x, pos.y, pos.z, 1, 0.3, 0.1, 0.3, 0.0);
         }
         // Dense exhaust trail, filled in along the whole distance covered this tick (no gaps or "beads").
         MinecraftClient c = MinecraftClient.getInstance();
         double camDist = c.player == null ? 0 : Math.sqrt(c.player.squaredDistanceTo(pos));
-        double spacing = (cruise && tier.maxSpeed < MACH1 ? 1.4 : 0.5) * (camDist > 160 ? 2.2 : camDist > 80 ? 1.4 : 1.0) * BallisticOpsConfig.trailSpacing();
+        double spacing = (cruise && tier.maxSpeed < MACH1 ? 1.4 : 0.42) * (camDist > 160 ? 2.2 : camDist > 80 ? 1.4 : 1.0) * BallisticOpsConfig.trailSpacing();
         double len = pos.distanceTo(prev);
-        int puffs = MathHelper.clamp((int) Math.ceil(len / spacing), 1, 16);
+        int puffs = MathHelper.clamp((int) Math.ceil(len / spacing), 1, 24);
         Vec3d nozzle = dir.multiply(-(0.9 + 0.5 * scale));
+        // thick white exhaust for the big motors and for everybody right after ignition
+        boolean thick = !boost && (tier.big() || burst) && !(cruise && tier.maxSpeed < MACH1);
         for (int i = 0; i < puffs; i++) {
             double f = (i + RNG.nextDouble()) / puffs;
             Vec3d p = prev.lerp(pos, f).add(nozzle);
             double j = 0.06 * scale;
-            ClientFx.spawn(ModParticles.TRAIL, p.x + RNG.nextGaussian() * j, p.y + RNG.nextGaussian() * j, p.z + RNG.nextGaussian() * j,
+            ClientFx.spawn(thick ? ModParticles.TRAIL_BIG : ModParticles.TRAIL, p.x + RNG.nextGaussian() * j, p.y + RNG.nextGaussian() * j, p.z + RNG.nextGaussian() * j,
                     -dir.x * 0.04 + RNG.nextGaussian() * 0.006, -dir.y * 0.04 + 0.003, -dir.z * 0.04 + RNG.nextGaussian() * 0.006);
         }
         for (double layer : CLOUD_LAYERS) {

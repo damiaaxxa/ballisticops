@@ -8,7 +8,6 @@
   "nozzle": "ballisticops:block/missile/nozzle",
   "nozside": "ballisticops:block/missile/nozzle_side",
   "particle": "ballisticops:block/missile/supersonic_1_ns",
-  "tipcap": "ballisticops:block/missile/supersonic_tipcap",
   "fin0": "ballisticops:block/missile/supersonic_fin0"
  },
  "elements": [
@@ -114,48 +113,48 @@
   },
   {
    "from": [
-    5.0,
+    4.75,
     0,
-    5.0
+    4.75
    ],
    "to": [
-    11.0,
+    11.25,
     16,
-    11.0
+    11.25
    ],
    "faces": {
     "north": {
      "uv": [
-      5.0,
+      4.75,
       0.0,
-      11.0,
+      11.25,
       16.0
      ],
      "texture": "#s1ns"
     },
     "south": {
      "uv": [
-      5.0,
+      4.75,
       0.0,
-      11.0,
+      11.25,
       16.0
      ],
      "texture": "#s1ns"
     },
     "east": {
      "uv": [
-      5.0,
+      4.75,
       0.0,
-      11.0,
+      11.25,
       16.0
      ],
      "texture": "#s1ew"
     },
     "west": {
      "uv": [
-      5.0,
+      4.75,
       0.0,
-      11.0,
+      11.25,
       16.0
      ],
      "texture": "#s1ew"

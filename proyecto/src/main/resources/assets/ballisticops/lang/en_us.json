@@ -131,5 +131,7 @@
   "item.ballisticops.ramjet_warhead": "Ramjet Warhead",
   "item.ballisticops.launcher_truck": "Missile Launcher Truck",
   "entity.ballisticops.launcher_truck": "Missile Launcher Truck",
-  "block.ballisticops.truck_part": "Launcher Truck"
+  "block.ballisticops.truck_part": "Launcher Truck",
+  "subtitles.ballisticops.booster_kick": "Booster ignites",
+  "subtitles.ballisticops.hyper_impact": "Supersonic impact"
 }

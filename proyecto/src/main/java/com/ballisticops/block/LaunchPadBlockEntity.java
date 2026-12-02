@@ -433,17 +433,17 @@ public class LaunchPadBlockEntity extends BlockEntity {
             postLaunch = POST_LAUNCH_TICKS / 2;
             return;
         }
-        Fx.soundAround(world, c, ModSounds.LAUNCH_IGNITION, 420, 1.0f, pitch);
-        Fx.soundAround(world, c, ModSounds.LIFTOFF_ROAR, 520, 1.0f, pitch);
+        // Stage 1: only the booster lights on the pad (the main motor ignites in the air after the pitch-over).
+        Fx.soundAround(world, c, ModSounds.BOOSTER_KICK, 380, 1.0f, pitch + 0.1f);
         // Fireball rolling out of the flame trench in every direction.
-        int big = t.huge() ? 150 : t.big() ? 115 : 90;
+        int big = t.huge() ? 80 : t.big() ? 60 : 45;
         for (int i = 0; i < big; i++) {
             double a = r.nextDouble() * Math.PI * 2;
             double sp = 0.4 + r.nextDouble() * 0.9;
             Fx.particles(world, ModParticles.FLAME_BIG, c.x, c.y, c.z, 0, Math.cos(a) * sp, 0.05 + r.nextDouble() * 0.25,
                     Math.sin(a) * sp, 1.0, 320, true);
         }
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < 20; i++) {
             Fx.particles(world, ModParticles.FLAME_BIG, c.x, c.y, c.z, 0, r.nextGaussian() * 0.15, 0.5 + r.nextDouble() * 0.9,
                     r.nextGaussian() * 0.15, 1.0, 320, true);
         }
@@ -451,9 +451,7 @@ public class LaunchPadBlockEntity extends BlockEntity {
             double a = r.nextDouble() * Math.PI * 2;
             Fx.particles(world, ModParticles.SMOKE_LIGHT, c.x, c.y, c.z, 0, Math.cos(a), 0.08, Math.sin(a), 0.6 + r.nextDouble() * 0.6, 320, true);
         }
-        Fx.particles(world, ParticleTypes.FLAME, c.x, c.y, c.z, 200, 1.5, 0.3, 1.5, 0.3, 256, true);
-        Fx.particles(world, ParticleTypes.LAVA, c.x, c.y, c.z, 40, 1.5, 0.2, 1.5, 0.0, 256, true);
-        Fx.particles(world, ParticleTypes.EXPLOSION, c.x, c.y, c.z, 8, 1.5, 0.3, 1.5, 0.0, 256, true);
+        Fx.particles(world, ModParticles.FLAME_BIG, c.x, c.y, c.z, 30, 1.5, 0.3, 1.5, 0.15, 256, true);
         // Ground debris and dust blasted out of the flame trench.
         for (int i = 0; i < 36; i++) {
             double a = r.nextDouble() * Math.PI * 2;
@@ -461,7 +459,7 @@ public class LaunchPadBlockEntity extends BlockEntity {
             Fx.particles(world, ModParticles.DUST_CLOUD, c.x, c.y - 0.2, c.z, 0, Math.cos(a) * sp, 0.04 + r.nextDouble() * 0.06,
                     Math.sin(a) * sp, 1.0, 320, true);
         }
-        Fx.shakeAround(world, c, 64, t.huge() ? 1.2f : 0.9f, 50);
+        Fx.shakeAround(world, c, 64, t.huge() ? 0.8f : 0.6f, 35);
         hurtNearby(world, 6.0, 4.0f, true);
     }
 

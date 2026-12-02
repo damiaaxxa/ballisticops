@@ -58,7 +58,11 @@ public class TruckScreen extends Screen {
                 .dimensions(px + 8, py + 98, bw, 18).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("LOWER / ABORT"), b -> send(TruckActionPayload.LOWER, 0, 0))
                 .dimensions(px + 16 + bw, py + 98, bw, 18).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("FIRE"), b -> send(TruckActionPayload.LAUNCH, 0, 0))
+        addDrawableChild(ButtonWidget.builder(Text.literal("FIRE"), b -> {
+                    // use whatever coordinates are typed in, even if SET TARGET wasn't pressed
+                    setTarget();
+                    send(TruckActionPayload.LAUNCH, 0, 0);
+                })
                 .dimensions(px + 8, py + 122, bw, 18).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("UNLOAD MISSILE"), b -> send(TruckActionPayload.UNLOAD, 0, 0))
                 .dimensions(px + 16 + bw, py + 122, bw, 18).build());

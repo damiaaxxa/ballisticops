@@ -29,6 +29,10 @@ import java.util.Map;
  * Everything is drawn by hand; invisible vanilla buttons are used only as click areas.
  */
 public class LaptopScreen extends Screen {
+    /** Mod version from fabric.mod.json (e.g. "0.4.1-beta" -> shown as "v0.4.1 beta"). */
+    private static final String MOD_VERSION = net.fabricmc.loader.api.FabricLoader.getInstance()
+            .getModContainer(com.ballisticops.BallisticOps.MOD_ID)
+            .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?").replace('-', ' ');
     private static final int APP_DESKTOP = 0;
     private static final int APP_MISSILES = 1;
     private static final int APP_MAP = 2;
@@ -778,7 +782,7 @@ public class LaptopScreen extends Screen {
         float p = 1.0f - boot / (float) BOOT_TICKS;
         rect(c, mx - 50, my + 18, 100, 4, 0xFF1A1E24);
         rect(c, mx - 50, my + 18, (int) (100 * p), 4, 0xFF39C0FF);
-        centered(c, "v0.3 beta", mx, my + 28, 0xFF5D6B7A);
+        centered(c, "v" + MOD_VERSION, mx, my + 28, 0xFF5D6B7A);
     }
 
     private void drawWallpaper(DrawContext c) {

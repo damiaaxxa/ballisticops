@@ -411,5 +411,21 @@
         "name": "ballisticops:vapor_vent"
       }
     ]
+  },
+  "booster_kick": {
+    "subtitle": "subtitles.ballisticops.booster_kick",
+    "sounds": [
+      {
+        "name": "ballisticops:booster_kick"
+      }
+    ]
+  },
+  "hyper_impact": {
+    "subtitle": "subtitles.ballisticops.hyper_impact",
+    "sounds": [
+      {
+        "name": "ballisticops:hyper_impact"
+      }
+    ]
   }
 }

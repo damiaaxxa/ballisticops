@@ -128,7 +128,7 @@ public class InterceptorEntity extends Entity implements RenderedProjectile {
             this.setYaw((float) (MathHelper.atan2(-newDir.x, newDir.z) * (180.0 / Math.PI)));
         }
         this.setPitch((float) (-Math.asin(MathHelper.clamp(newDir.y, -1.0, 1.0)) * (180.0 / Math.PI)));
-        Fx.particles(world, ParticleTypes.FLAME, next.x, next.y, next.z, 2, 0.05, 0.05, 0.05, 0.02, 256, false);
+        Fx.particles(world, ModParticles.FLAME_BIG, next.x, next.y, next.z, 1, 0.05, 0.05, 0.05, 0.02, 256, false);
         if (life % 2 == 0) {
             Fx.particles(world, ModParticles.SMOKE_LIGHT, pos.x, pos.y, pos.z, 0, 0, 0.01, 0, 1.0, 256, true);
         }

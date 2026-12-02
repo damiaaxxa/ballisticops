@@ -21,8 +21,11 @@ import net.minecraft.world.LightType;
 public class MegaParticle extends AnimatedParticle {
     public enum Style {
         SMOKE_DARK, SMOKE_LIGHT, DUST_CLOUD, FLAME_BIG, SPLASH, SPARK, SHOCKWAVE, FALLOUT, CONTRAIL, FAR_GLOW, FAR_TRAIL,
-        TRAIL, MACH_DIAMOND, VAPOR
+        TRAIL, MACH_DIAMOND, VAPOR, TRAIL_BIG, FIREBALL, EMBER_SMOKE, STREAK, STREAK_TAIL
     }
+
+    /** How much the particle glows by itself (0 = only lit by the world, 1 = full bright), changes over its life. */
+    private float emissive;
 
     private final Style style;
     private final float baseScale;
@@ -146,8 +149,9 @@ public class MegaParticle extends AnimatedParticle {
                 drift = 0.05f;
             }
             case FAR_GLOW -> {
-                this.setColor(1.0f, 0.9f, 0.65f);
-                s = 3.5f + random.nextFloat();
+                // engine seen from far away: a white-hot point with an orange halo
+                this.setColor(1.0f, 0.97f, 0.9f);
+                s = 5.0f + random.nextFloat() * 0.8f;
                 this.maxAge = 3;
                 this.gravityStrength = 0.0f;
                 this.velocityMultiplier = 1.0f;
@@ -158,13 +162,14 @@ public class MegaParticle extends AnimatedParticle {
                 lit = true;
             }
             case FAR_TRAIL -> {
-                float g = 0.84f + random.nextFloat() * 0.1f;
+                // the long white line a missile draws across the sky when seen from far away
+                float g = 0.9f + random.nextFloat() * 0.08f;
                 this.setColor(g, g, g);
-                s = 2.6f + random.nextFloat() * 1.0f;
+                s = 2.2f + random.nextFloat() * 0.8f;
                 this.maxAge = 400 + random.nextInt(200);
                 this.gravityStrength = -0.0005f;
                 this.velocityMultiplier = 0.97f;
-                this.startAlpha = 0.45f;
+                this.startAlpha = 0.62f;
                 this.fadeIn = 4;
                 this.holdFraction = 0.3f;
                 this.growth = 1.5f;
@@ -210,6 +215,70 @@ public class MegaParticle extends AnimatedParticle {
                 this.holdFraction = 0.25f;
                 this.growth = 1.6f;
             }
+            case TRAIL_BIG -> {
+                // Thick white exhaust of the big motors right after ignition.
+                float g = 0.86f + random.nextFloat() * 0.1f;
+                this.setColor(g, g, g * 0.99f);
+                s = 0.6f + random.nextFloat() * 0.35f;
+                this.maxAge = 320 + random.nextInt(240);
+                this.gravityStrength = -0.0008f;
+                this.velocityMultiplier = 0.93f;
+                this.startAlpha = 0.95f;
+                this.fadeIn = 1;
+                this.holdFraction = 0.15f;
+                this.growth = 5.5f;
+                drift = 0.05f;
+            }
+            case FIREBALL -> {
+                // Explosion fireball: blinding yellow-white, cools to orange and turns into smoke.
+                this.setColor(1.0f, 0.95f, 0.75f);
+                s = 1.6f + random.nextFloat() * 1.8f;
+                this.maxAge = 90 + random.nextInt(90);
+                this.gravityStrength = -0.012f;
+                this.velocityMultiplier = 0.86f;
+                this.startAlpha = 0.97f;
+                this.fadeIn = 1;
+                this.holdFraction = 0.45f;
+                this.growth = 1.6f;
+                drift = 0.03f;
+            }
+            case EMBER_SMOKE -> {
+                // Smoke lit orange from the fire inside it for the first seconds, then plain grey.
+                this.setColor(0.95f, 0.5f, 0.2f);
+                s = 1.8f + random.nextFloat() * 1.8f;
+                this.maxAge = 220 + random.nextInt(220);
+                this.gravityStrength = -0.008f;
+                this.velocityMultiplier = 0.92f;
+                this.startAlpha = 0.9f;
+                this.fadeIn = 3;
+                this.holdFraction = 0.4f;
+                this.growth = 1.5f;
+                drift = 0.05f;
+            }
+            case STREAK -> {
+                // Burning fragment thrown out of the explosion, leaving a thin bright trail as it falls.
+                this.setColor(1.0f, 0.93f, 0.7f);
+                s = 0.12f + random.nextFloat() * 0.1f;
+                this.maxAge = 35 + random.nextInt(45);
+                this.gravityStrength = 0.55f;
+                this.velocityMultiplier = 0.985f;
+                this.startAlpha = 1.0f;
+                this.fadeIn = 1;
+                this.holdFraction = 0.75f;
+                this.growth = -0.3f;
+                lit = true;
+            }
+            case STREAK_TAIL -> {
+                this.setColor(1.0f, 0.86f, 0.5f);
+                s = 0.09f + random.nextFloat() * 0.05f;
+                this.maxAge = 14 + random.nextInt(10);
+                this.gravityStrength = -0.002f;
+                this.velocityMultiplier = 0.9f;
+                this.startAlpha = 0.9f;
+                this.fadeIn = 1;
+                this.holdFraction = 0.2f;
+                this.growth = 2.2f;
+            }
             default -> {
                 this.setColor(0.6f + random.nextFloat() * 0.15f, 0.8f + random.nextFloat() * 0.1f, 1.0f);
                 s = 0.25f + random.nextFloat() * 0.35f;
@@ -225,6 +294,7 @@ public class MegaParticle extends AnimatedParticle {
         if (drift > 0 && world.isRaining() && style != Style.FALLOUT) this.maxAge = (int) (this.maxAge * 0.7f);
         this.windDrift = drift;
         this.glow = lit;
+        this.emissive = style == Style.FIREBALL || style == Style.STREAK_TAIL ? 1.0f : style == Style.EMBER_SMOKE ? 0.7f : 0.0f;
         this.baseScale = s;
         this.scale = s;
         this.setAlpha(fadeIn > 1 ? 0.0f : startAlpha);
@@ -245,7 +315,35 @@ public class MegaParticle extends AnimatedParticle {
         this.setAlpha(MathHelper.clamp(a, 0.0f, 1.0f));
         this.scale = Math.max(0.01f, baseScale * (1.0f + growth * life));
         if (style == Style.SPARK) this.setColor(1.0f, Math.max(0.25f, 0.85f - life * 0.6f), Math.max(0.1f, 0.4f - life * 0.4f));
-        if (style == Style.TRAIL && this.age <= 4) {
+        if (style == Style.FIREBALL) {
+            // white-yellow -> orange -> dark red-brown glow -> grey smoke
+            float k = MathHelper.clamp(life / 0.5f, 0.0f, 1.0f);
+            float hot = 1.0f - k;
+            if (k < 0.3f) this.setColor(1.0f, 0.95f - k * 1.2f, 0.75f - k * 2.0f);
+            else this.setColor(MathHelper.lerp((k - 0.3f) / 0.7f, 1.0f, 0.36f), MathHelper.lerp((k - 0.3f) / 0.7f, 0.59f, 0.33f),
+                    MathHelper.lerp((k - 0.3f) / 0.7f, 0.15f, 0.31f));
+            this.emissive = hot * hot;
+        }
+        if (style == Style.EMBER_SMOKE) {
+            float k = MathHelper.clamp(life / 0.45f, 0.0f, 1.0f);
+            this.setColor(MathHelper.lerp(k, 0.95f, 0.4f), MathHelper.lerp(k, 0.5f, 0.38f), MathHelper.lerp(k, 0.2f, 0.36f));
+            this.emissive = 0.7f * (1.0f - k) * (1.0f - k);
+        }
+        if (style == Style.STREAK_TAIL) {
+            float k = MathHelper.clamp(life / 0.6f, 0.0f, 1.0f);
+            this.setColor(1.0f - 0.55f * k, 0.86f - 0.5f * k, 0.5f - 0.15f * k);
+            this.emissive = 1.0f - k;
+        }
+        if (style == Style.STREAK && this.age > 1 && !this.dead) {
+            // leave a thin glowing trail behind (filled in between frames' positions)
+            for (int i = 0; i < 2; i++) {
+                double f = i / 2.0;
+                this.world.addParticleClient(com.ballisticops.registry.ModParticles.STREAK_TAIL, true, true,
+                        MathHelper.lerp(f, this.lastX, this.x), MathHelper.lerp(f, this.lastY, this.y), MathHelper.lerp(f, this.lastZ, this.z),
+                        0.0, 0.0, 0.0);
+            }
+        }
+        if ((style == Style.TRAIL || style == Style.TRAIL_BIG) && this.age <= 4) {
             // Lit orange by the engine flame for the first instants, then plain smoke.
             float k = this.age / 4.0f;
             this.setColor(1.0f - 0.14f * k, 0.66f + 0.2f * k, 0.38f + 0.47f * k);
@@ -254,12 +352,13 @@ public class MegaParticle extends AnimatedParticle {
 
     @Override
     public int getBrightness(float tint) {
-        if (glow || (style == Style.TRAIL && this.age <= 3)) return 0xF000F0;
+        if (glow || ((style == Style.TRAIL || style == Style.TRAIL_BIG) && this.age <= 3) || emissive >= 0.99f) return 0xF000F0;
         BlockPos p = BlockPos.ofFloored(this.x, this.y, this.z);
+        int self = (int) (emissive * 15.0f + 0.5f);
         // Far away (unloaded) or above the world: lit by the sky.
-        if (!this.world.isChunkLoaded(p.getX() >> 4, p.getZ() >> 4) || p.getY() >= this.world.getTopYInclusive()) return 15 << 20;
-        int sky = this.world.getLightLevel(LightType.SKY, p);
-        int block = this.world.getLightLevel(LightType.BLOCK, p);
+        if (!this.world.isChunkLoaded(p.getX() >> 4, p.getZ() >> 4) || p.getY() >= this.world.getTopYInclusive()) return 15 << 20 | self << 4;
+        int sky = Math.max(this.world.getLightLevel(LightType.SKY, p), self);
+        int block = Math.max(this.world.getLightLevel(LightType.BLOCK, p), self);
         return sky << 20 | block << 4;
     }
 

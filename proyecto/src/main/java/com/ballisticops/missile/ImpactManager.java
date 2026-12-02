@@ -106,6 +106,12 @@ public final class ImpactManager {
         ReconStore.clear();
     }
 
+    private static BlockPos firstAir(ServerWorld world, BlockPos p) {
+        BlockPos.Mutable m = p.mutableCopy();
+        for (int i = 0; i < 12 && !world.getBlockState(m).isAir(); i++) m.move(0, 1, 0);
+        return m.toImmutable();
+    }
+
     static boolean isWater(World world, BlockPos p) {
         return world.getFluidState(p).isIn(FluidTags.WATER);
     }
@@ -113,14 +119,19 @@ public final class ImpactManager {
     // =================================================================== main detonation
 
     public static void detonate(ServerWorld world, BlockPos impact, MissileTier tier, Vec3d vent, BlockPos pad) {
+        detonate(world, impact, tier, vent, pad, 0.0);
+    }
+
+    /** @param impactSpeed speed of the missile when it hit (blocks/tick): fast hits get a much louder supersonic slam. */
+    public static void detonate(ServerWorld world, BlockPos impact, MissileTier tier, Vec3d vent, BlockPos pad, double impactSpeed) {
         if (tier.kind == MissileTier.Kind.THERMOBARIC && !isWater(world, impact)) {
             // Fuel-air explosive: a first small charge spreads a cloud of fuel, which then ignites as a whole.
             BlockPos at = impact.toImmutable();
             fuelCloud(world, Vec3d.ofCenter(at).add(0, 1.0, 0), tier);
-            delay(world, 16, () -> detonateNow(world, at, tier, vent, pad));
+            delay(world, 16, () -> detonateNow(world, at, tier, vent, pad, 0.0));
             return;
         }
-        detonateNow(world, impact, tier, vent, pad);
+        detonateNow(world, impact, tier, vent, pad, impactSpeed);
     }
 
     /** Thermobaric first stage: the burster charge throws a wide, low cloud of fuel mist. */
@@ -138,7 +149,7 @@ public final class ImpactManager {
         Fx.shakeAround(world, c, 60, 0.3f, 10);
     }
 
-    private static void detonateNow(ServerWorld world, BlockPos impact, MissileTier tier, Vec3d vent, BlockPos pad) {
+    private static void detonateNow(ServerWorld world, BlockPos impact, MissileTier tier, Vec3d vent, BlockPos pad, double impactSpeed) {
         BlockPos center = impact.toImmutable();
         Vec3d c = new Vec3d(center.getX() + 0.5, center.getY() + 0.5, center.getZ() + 0.5);
         Random r = world.getRandom();
@@ -162,18 +173,35 @@ public final class ImpactManager {
         double s = tier.r1;
 
         if (mode == Mode.AIR) {
-            int emitters = tier.huge() ? 5 : tier == MissileTier.TEMPEST ? 3 : 1;
-            Fx.particles(world, ParticleTypes.EXPLOSION_EMITTER, c.x, c.y + 1, c.z, emitters, s * 0.12, 1.5, s * 0.12, 0, range, true);
-            Fx.particles(world, ParticleTypes.EXPLOSION, c.x, c.y + 2, c.z, 30 + tier.r1, s * 0.4, s * 0.2, s * 0.4, 0, range, true);
-            int fire = Math.min(160, 30 + tier.r1 * 2);
+            // Blinding fireball: yellow-white, it swells and rises, cools to orange and turns into smoke.
+            int balls = Math.min(150, 26 + tier.r1 * 4);
+            for (int i = 0; i < balls; i++) {
+                Vec3d v = randomDir(r, 0.25).multiply(0.12 + r.nextDouble() * (0.25 + s / 28.0));
+                double off = r.nextDouble() * s * 0.25;
+                Vec3d o = randomDir(r, 0.0).multiply(off);
+                Fx.particles(world, ModParticles.FIREBALL, c.x + o.x, c.y + 1.5 + Math.abs(o.y), c.z + o.z, 0, v.x, v.y * 0.6 + 0.12, v.z, 1.0, range, true);
+            }
+            int fire = Math.min(110, 20 + tier.r1 * 2);
             for (int i = 0; i < fire; i++) {
                 Vec3d v = randomDir(r, 0.2).multiply(0.3 + r.nextDouble() * (0.3 + s / 40.0));
                 Fx.particles(world, ModParticles.FLAME_BIG, c.x, c.y + 1, c.z, 0, v.x, v.y + 0.15, v.z, 1.0, range, true);
             }
-            int smoke = Math.min(120, 30 + tier.r1);
+            // Smoke lit orange from the fire inside it, fading to grey.
+            int ember = Math.min(110, 24 + tier.r1 * 2);
+            for (int i = 0; i < ember; i++) {
+                Vec3d v = randomDir(r, 0.15).multiply(0.1 + r.nextDouble() * (0.18 + s / 55.0));
+                Fx.particles(world, ModParticles.EMBER_SMOKE, c.x, c.y + 2.0, c.z, 0, v.x, v.y * 0.5 + 0.14, v.z, 1.0, range, true);
+            }
+            int smoke = Math.min(90, 20 + tier.r1);
             for (int i = 0; i < smoke; i++) {
                 Vec3d v = randomDir(r, 0.1).multiply(0.15 + r.nextDouble() * (0.2 + s / 50.0));
                 Fx.particles(world, ModParticles.SMOKE_DARK, c.x, c.y + 1.5, c.z, 0, v.x, v.y + 0.1, v.z, 1.0, range, true);
+            }
+            // Burning fragments flung high, each drawing a thin bright trail as it falls back.
+            int streaks = Math.min(70, 14 + tier.r1 * 2);
+            for (int i = 0; i < streaks; i++) {
+                Vec3d v = randomDir(r, 0.35).multiply(0.5 + r.nextDouble() * (0.7 + s / 30.0));
+                Fx.particles(world, ModParticles.STREAK, c.x, c.y + 1.5, c.z, 0, v.x, Math.abs(v.y) + 0.35, v.z, 1.0, range, true);
             }
             int dust = Math.min(140, 40 + tier.r1);
             for (int i = 0; i < dust; i++) {
@@ -201,6 +229,17 @@ public final class ImpactManager {
                 }
             }
             if (com.ballisticops.ServerConfig.blockDamage()) spawnDebris(world, center, tier, r);
+            // The fireball lights up everything around it for a moment (very visible at night).
+            int hold = 14 + tier.r1;
+            int fade = 50 + tier.r1 * 3;
+            com.ballisticops.util.TempLights.set(world, firstAir(world, center.up(2)), 15, hold, fade);
+            if (tier.r1 >= 8) {
+                for (int i = 0; i < 4; i++) {
+                    double a = i * Math.PI / 2 + r.nextDouble() * 0.5;
+                    BlockPos p = BlockPos.ofFloored(c.x + Math.cos(a) * tier.r1 * 0.7, c.y + 2, c.z + Math.sin(a) * tier.r1 * 0.7);
+                    com.ballisticops.util.TempLights.set(world, firstAir(world, p), 15, hold / 2, fade);
+                }
+            }
         } else if (mode == Mode.UNDERWATER) {
             double top = waterLevel + 1.0;
             for (int i = 0; i < 140; i++) {
@@ -224,7 +263,7 @@ public final class ImpactManager {
         }
 
         damageEntities(world, c, tier, mode);
-        playerEffects(world, c, tier, mode);
+        playerEffects(world, c, tier, mode, impactSpeed);
         scatterMobs(world, c, Math.max(32.0, tier.r3 * 1.6));
         boolean blocks = com.ballisticops.ServerConfig.blockDamage();
         if (blocks) add(world, new CraterJob(world, center, tier, waterLevel, underground, pad));
@@ -385,7 +424,9 @@ public final class ImpactManager {
      * far away players see the blast first and hear/feel it a moment later.
      * Walls and bunkers block most of the flash, the ringing and the shaking.
      */
-    private static void playerEffects(ServerWorld world, Vec3d c, MissileTier tier, Mode mode) {
+    private static void playerEffects(ServerWorld world, Vec3d c, MissileTier tier, Mode mode, double impactSpeed) {
+        // 0 at ~1.5 b/t, 1 at 6 b/t and above (the supersonic missile)
+        float slam = (float) MathHelper.clamp((impactSpeed - 1.5) / 4.5, 0.0, 1.0);
         double hearing = Math.max(600.0, tier.r3 * 12.0);
         float flashBase = tier.flash * (mode == Mode.AIR ? 1.0f : mode == Mode.UNDERWATER ? 0.25f : 0.1f);
         double shakeMul = mode == Mode.UNDERGROUND ? 1.3 : mode == Mode.UNDERWATER ? 0.7 : 1.0;
@@ -408,6 +449,7 @@ public final class ImpactManager {
             int delay = (int) Math.min(160, d / 17.0);
             float loud = (float) MathHelper.clamp(1.15 - d / hearing, 0.12, 1.0);
             float shakeRaw = (float) (tier.shake * shakeMul * Math.pow(MathHelper.clamp(1.0 - d / (tier.r3 * 7.0), 0.0, 1.0), 1.3));
+            shakeRaw *= 1.0f + 0.35f * slam;
             final float shake = bunker ? shakeRaw * 0.5f : shakeRaw;
             int shakeTicks = (int) (25 + 70 * Math.min(1.0, shake));
             boolean near = d < 100;
@@ -433,6 +475,13 @@ public final class ImpactManager {
                 } else {
                     Fx.soundFrom(player, ModSounds.EXPLOSION_FAR, c, loud, tier.huge() ? 0.8f : 1.0f);
                     Fx.soundFrom(player, SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER, c, loud * 0.5f, 0.5f);
+                }
+                if (impactSpeed > 1.5 && mode != Mode.UNDERWATER && !submerged) {
+                    // Very loud crash of a missile hitting faster than sound, louder the faster it was going.
+                    float slamVol = loud * (0.45f + 0.55f * slam) * (inside || mode == Mode.UNDERGROUND ? 0.55f : 1.0f);
+                    float slamPitch = (inside || mode == Mode.UNDERGROUND ? 0.8f : 1.0f) * (0.92f + player.getRandom().nextFloat() * 0.12f);
+                    Fx.soundFrom(player, ModSounds.HYPER_IMPACT, c, Math.min(1.0f, slamVol * 1.15f), slamPitch);
+                    if (near && slam > 0.5f) Fx.soundFrom(player, ModSounds.SONIC_CRACK, c, loud, 0.8f);
                 }
                 Fx.shake(player, shake, shakeTicks);
                 if (echo) {

@@ -66,6 +66,11 @@ public class BallisticOpsClient implements ClientModInitializer {
         particles.register(ModParticles.TRAIL, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.TRAIL));
         particles.register(ModParticles.MACH_DIAMOND, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.MACH_DIAMOND));
         particles.register(ModParticles.VAPOR, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.VAPOR));
+        particles.register(ModParticles.TRAIL_BIG, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.TRAIL_BIG));
+        particles.register(ModParticles.FIREBALL, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.FIREBALL));
+        particles.register(ModParticles.EMBER_SMOKE, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.EMBER_SMOKE));
+        particles.register(ModParticles.STREAK, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.STREAK));
+        particles.register(ModParticles.STREAK_TAIL, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.STREAK_TAIL));
 
         HandledScreens.register(ModScreenHandlers.ASSEMBLY, AssemblyScreen::new);
 

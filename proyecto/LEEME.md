@@ -1,8 +1,20 @@
-# Ballistic Ops 0.4 beta — Fabric 1.21.11
+# Ballistic Ops 0.4.1 beta — Fabric 1.21.11
 
 Se compila solo en GitHub Actions: cada cambio en la carpeta `proyecto/` del repositorio arranca la
 compilación "Build mod". El .jar sale en Actions -> (la compilación) -> Artifacts -> ballisticops-mod.
 (Si no existe la carpeta `proyecto/`, se usa `codigo.zip` como antes.)
+
+## Novedades 0.4.1
+
+- **Lanzamiento en 3 etapas** (todos los misiles, plataforma y camión): 1) un propulsor chico lo saca del lanzador y sube unos bloques, 2) se inclina hacia el objetivo, 3) se enciende el motor principal con destello, rugido y llama larga, y acelera de golpe.
+- **Llama real**: pluma brillante con núcleo blanco y bordes amarillos/naranjas (2–3 veces el largo del misil al encender), con diamantes de choque. **Brillo del motor** (centro blanco + halo naranja) que se ve desde muy lejos.
+- **Luz real**: la llama ilumina el suelo al despegar y la bola de fuego ilumina todo alrededor (se nota mucho de noche).
+- **Explosión nueva**: bola de fuego amarilla que se enfría a naranja y pasa a humo gris iluminado desde dentro, y fragmentos encendidos que caen dejando estelas finas.
+- **Estela** más blanca y gruesa; de lejos, una línea blanca larga.
+- **Velocidad**: todos los misiles ~20 % más rápidos; el supersónico mucho más (≈ Mach 2.6) con llama que crece con la velocidad.
+- **Impacto supersónico**: estruendo muy fuerte al estrellarse, más fuerte cuanto más rápido iba.
+- **Texturas realistas**: misiles y camión 128x (puntas puntiagudas reales), bloques 64x (menos los bloques quemados, que siguen estilo Minecraft), ítems 64x, partículas más finas.
+- Arreglos: posición del asiento del camión, la laptop muestra la versión real del mod, y FIRE usa las coordenadas escritas aunque no hayas apretado SET TARGET.
 
 ## Novedades 0.4
 

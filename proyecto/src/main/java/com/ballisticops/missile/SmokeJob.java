@@ -79,7 +79,9 @@ public class SmokeJob implements ImpactManager.Job {
         for (int i = 0; i < column; i++) {
             double x = cx + rand.nextGaussian() * tier.r1 * 0.22;
             double z = cz + rand.nextGaussian() * tier.r1 * 0.22;
-            Fx.particles(w, ModParticles.SMOKE_DARK, x, cy + rand.nextDouble() * 3, z, 0,
+            // the first seconds the column is still lit orange by the fire at its base
+            boolean lit = t < Math.min(80, smokeTicks * 0.2) && rand.nextFloat() < 0.6f;
+            Fx.particles(w, lit ? ModParticles.EMBER_SMOKE : ModParticles.SMOKE_DARK, x, cy + rand.nextDouble() * 3, z, 0,
                     rand.nextGaussian() * 0.03, 0.12 + rand.nextDouble() * 0.18, rand.nextGaussian() * 0.03, 1.0, range, true);
         }
 

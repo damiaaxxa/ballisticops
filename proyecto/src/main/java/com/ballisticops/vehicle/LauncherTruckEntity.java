@@ -283,8 +283,8 @@ public class LauncherTruckEntity extends Entity {
 
     @Override
     public Vec3d getPassengerAttachmentPos(Entity passenger, net.minecraft.entity.EntityDimensions dimensions, float scaleFactor) {
-        // driver's seat, left side of the cab
-        return new Vec3d(0.55, 1.45, 3.4);
+        // driver's seat, left side of the cab (+x = left), turned with the truck
+        return new Vec3d(0.55, 1.45, 3.4).rotateY(-this.getYaw() * MathHelper.RADIANS_PER_DEGREE);
     }
 
     @Override
@@ -442,9 +442,9 @@ public class LauncherTruckEntity extends Entity {
         setState(READY);
         Random r = world.getRandom();
         if (!t.coldLaunch()) {
-            Fx.soundAround(world, tail, ModSounds.LAUNCH_IGNITION, 420, 1.0f, t.big() ? 0.9f : 1.05f);
-            Fx.soundAround(world, tail, ModSounds.LIFTOFF_ROAR, 520, 1.0f, t.big() ? 0.9f : 1.05f);
-            for (int i = 0; i < 60; i++) {
+            // Stage 1: the booster kicks it off the rail; the main motor lights in the air after the pitch-over.
+            Fx.soundAround(world, tail, ModSounds.BOOSTER_KICK, 380, 1.0f, t.big() ? 1.0f : 1.12f);
+            for (int i = 0; i < 30; i++) {
                 double a = r.nextDouble() * Math.PI * 2;
                 double sp = 0.3 + r.nextDouble() * 0.7;
                 Fx.particles(world, ModParticles.FLAME_BIG, tail.x, tail.y - 0.5, tail.z, 0, Math.cos(a) * sp, 0.05 + r.nextDouble() * 0.2,
@@ -455,7 +455,7 @@ public class LauncherTruckEntity extends Entity {
                 double sp = 0.4 + r.nextDouble() * 0.6;
                 Fx.particles(world, ModParticles.DUST_CLOUD, tail.x, getY() + 0.2, tail.z, 0, Math.cos(a) * sp, 0.04, Math.sin(a) * sp, 1.0, 320, true);
             }
-            Fx.shakeAround(world, tail, 64, 0.9f, 40);
+            Fx.shakeAround(world, tail, 64, 0.55f, 30);
             DamageSource src = world.getDamageSources().create(ModDamage.STEAM);
             for (LivingEntity e : world.getEntitiesByClass(LivingEntity.class, new Box(BlockPos.ofFloored(tail)).expand(4.0, 3.0, 4.0), LivingEntity::isAlive)) {
                 e.damage(world, src, 6.0f);

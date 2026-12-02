@@ -23,6 +23,12 @@ public final class ModParticles {
     public static final SimpleParticleType TRAIL = register("trail");
     public static final SimpleParticleType MACH_DIAMOND = register("mach_diamond");
     public static final SimpleParticleType VAPOR = register("vapor");
+    /** 0.4.1: thick trail of the big missiles, glowing fireball, smoke lit from inside, burning debris streaks. */
+    public static final SimpleParticleType TRAIL_BIG = register("trail_big");
+    public static final SimpleParticleType FIREBALL = register("fireball");
+    public static final SimpleParticleType EMBER_SMOKE = register("ember_smoke");
+    public static final SimpleParticleType STREAK = register("streak");
+    public static final SimpleParticleType STREAK_TAIL = register("streak_tail");
 
     private ModParticles() {
     }

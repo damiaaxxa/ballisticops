@@ -61,11 +61,11 @@ public enum MissileTier {
             320f, 2.4f, 380, 20, 30, 1.8f, 1.0f, 1, 0, 6,
             new Flight(12, 2600, 2.5, 0.02f, Profile.BALLISTIC, 1, 3, 300, true)),
     /** After the BrahMos: supersonic cruise missile skimming a few blocks over the ground. Silent until it passes. */
-    SUPERSONIC("Supersonic Cruise Missile", "SCM", 3, 3.6, 0.09, 0.1, 18, Kind.STANDARD,
+    SUPERSONIC("Supersonic Cruise Missile", "SCM", 3, 5.2, 0.13, 0.1, 18, Kind.STANDARD,
             true, 13, 12, 34, 4, 54, 4, 0, 0.04f, false,
             260f, 1.4f, 300, 34, 0, 1.2f, 0.75f, 2, 0, 6,
             new Flight(13, 4500, 1.0, 0.015f, Profile.CRUISE, 1, 3, 300, true),
-            new Special(0.30, false, 0, 3.5));
+            new Special(0.30, false, 0, 5.0));
 
     public enum Kind {
         STANDARD, CLUSTER, PERFORATOR, NAPALM, THERMOBARIC
@@ -155,8 +155,9 @@ public enum MissileTier {
         this.displayName = displayName;
         this.shortName = shortName;
         this.segments = segments;
-        this.maxSpeed = maxSpeed;
-        this.accel = accel;
+        // 0.4.1: every missile flies ~20% faster.
+        this.maxSpeed = maxSpeed * 1.2;
+        this.accel = accel * 1.2;
         this.turnRate = turnRate;
         this.liftTicks = liftTicks;
         this.kind = kind;
