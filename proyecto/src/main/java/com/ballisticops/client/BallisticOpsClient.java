@@ -73,6 +73,8 @@ public class BallisticOpsClient implements ClientModInitializer {
         particles.register(ModParticles.EMBER_SMOKE, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.EMBER_SMOKE));
         particles.register(ModParticles.STREAK, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.STREAK));
         particles.register(ModParticles.STREAK_TAIL, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.STREAK_TAIL));
+        particles.register(ModParticles.TRAIL_BROWN, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.TRAIL_BROWN));
+        particles.register(ModParticles.TRAIL_THIN, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.TRAIL_THIN));
 
         HandledScreens.register(ModScreenHandlers.ASSEMBLY, AssemblyScreen::new);
 
@@ -104,6 +106,8 @@ public class BallisticOpsClient implements ClientModInitializer {
                 (payload, context) -> context.client().execute(() -> CameraShake.add(payload.intensity(), payload.duration())));
         ClientPlayNetworking.registerGlobalReceiver(FlashPayload.ID,
                 (payload, context) -> context.client().execute(() -> FlashOverlay.trigger(payload.intensity(), payload.hold(), payload.fade())));
+        ClientPlayNetworking.registerGlobalReceiver(com.ballisticops.network.EmpPayload.ID,
+                (payload, context) -> context.client().execute(() -> EmpOverlay.trigger(payload.ticks())));
         ClientPlayNetworking.registerGlobalReceiver(MissileTrackPayload.ID,
                 (payload, context) -> context.client().execute(() -> FarMissiles.update(payload)));
         ClientPlayNetworking.registerGlobalReceiver(WarningPayload.ID,
@@ -120,6 +124,7 @@ public class BallisticOpsClient implements ClientModInitializer {
             CameraShake.tick(client);
             CameraController.tick(client);
             FlashOverlay.tick(client);
+            EmpOverlay.tick(client);
             MapCache.tick(client);
             ClientMissileFx.tick(client);
             Deafen.tick(client);
@@ -130,6 +135,7 @@ public class BallisticOpsClient implements ClientModInitializer {
             CameraController.renderHud(context);
             WarningHud.render(context);
             FlashOverlay.render(context);
+            EmpOverlay.render(context);
         });
 
         // Missile data in the item tooltip.

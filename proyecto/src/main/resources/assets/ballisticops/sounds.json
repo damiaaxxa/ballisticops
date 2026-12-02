@@ -427,5 +427,21 @@
         "name": "ballisticops:hyper_impact"
       }
     ]
+  },
+  "shrapnel": {
+    "subtitle": "subtitles.ballisticops.shrapnel",
+    "sounds": [
+      {
+        "name": "ballisticops:shrapnel"
+      }
+    ]
+  },
+  "emp_burst": {
+    "subtitle": "subtitles.ballisticops.emp_burst",
+    "sounds": [
+      {
+        "name": "ballisticops:emp_burst"
+      }
+    ]
   }
 }

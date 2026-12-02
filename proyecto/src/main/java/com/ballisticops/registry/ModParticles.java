@@ -29,6 +29,9 @@ public final class ModParticles {
     public static final SimpleParticleType EMBER_SMOKE = register("ember_smoke");
     public static final SimpleParticleType STREAK = register("streak");
     public static final SimpleParticleType STREAK_TAIL = register("streak_tail");
+    /** 0.5: trails of the different motors (liquid-fuel Scud, ramjet). */
+    public static final SimpleParticleType TRAIL_BROWN = register("trail_brown");
+    public static final SimpleParticleType TRAIL_THIN = register("trail_thin");
 
     private ModParticles() {
     }

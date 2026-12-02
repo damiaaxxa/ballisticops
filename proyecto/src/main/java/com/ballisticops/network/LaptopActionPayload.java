@@ -27,6 +27,8 @@ public record LaptopActionPayload(BlockPos laptop, int action, BlockPos pad, int
     public static final int SALVO = 12;
     /** Ask for the satellite images of the pad's last strike. */
     public static final int RECON = 13;
+    /** 0.5: attack order for a cruise missile circling over its target. */
+    public static final int STRIKE = 14;
 
     public static final CustomPayload.Id<LaptopActionPayload> ID = new CustomPayload.Id<>(BallisticOps.id("laptop_action"));
     public static final PacketCodec<RegistryByteBuf, LaptopActionPayload> CODEC = PacketCodec.of(LaptopActionPayload::write, LaptopActionPayload::read);

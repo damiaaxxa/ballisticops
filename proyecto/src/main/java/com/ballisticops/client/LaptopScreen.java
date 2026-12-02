@@ -585,6 +585,11 @@ public class LaptopScreen extends Screen {
             return;
         }
         if (id.equals("launch")) {
+            if (pad.eta() >= 0 && (pad.flight() & MissileEntity.FLAG_LOITER) != 0) {
+                // cruise missile circling over the target: this is the attack order
+                send(LaptopActionPayload.STRIKE, pad.pos());
+                return;
+            }
             if (pad.status() == PadInfo.COUNTDOWN || pad.status() == PadInfo.SCHEDULED) {
                 send(LaptopActionPayload.ABORT, pad.pos());
                 confirm = 0;
@@ -1025,7 +1030,9 @@ public class LaptopScreen extends Screen {
                 delay == 0 ? 0xFF2A3A4A : 0xFF6A4A12, mx, my, true);
         Hit launch = find("launch");
         boolean blink = (ticks / 6) % 2 == 0;
-        if (pad.status() == PadInfo.COUNTDOWN || pad.status() == PadInfo.SCHEDULED) {
+        if (pad.eta() >= 0 && (pad.flight() & MissileEntity.FLAG_LOITER) != 0) {
+            button(c, launch, "ATTACK", blink ? 0xFFE03030 : 0xFF8E1C1C, mx, my, true);
+        } else if (pad.status() == PadInfo.COUNTDOWN || pad.status() == PadInfo.SCHEDULED) {
             int sec = pad.status() == PadInfo.COUNTDOWN ? (pad.countdown() + 19) / 20 : (pad.scheduled() + 100 + 19) / 20;
             button(c, launch, "ABORT T-" + sec, blink ? 0xFFD9641E : 0xFFB04E14, mx, my, true);
         } else if (pad.status() == PadInfo.READY || pad.status() == PadInfo.NO_TARGET) {
@@ -1044,6 +1051,8 @@ public class LaptopScreen extends Screen {
         if (pad.eta() >= 0) {
             boolean failed = (pad.flight() & MissileEntity.FLAG_FAILED) != 0;
             String s = failed ? "MALFUNCTION!  T-" + (pad.eta() + 19) / 20 + " s" : "IN FLIGHT - IMPACT IN " + (pad.eta() + 19) / 20 + " s";
+            if (!failed && (pad.flight() & MissileEntity.FLAG_LOITER) != 0) s = "OVER TARGET - LOCK NEW TARGET OR PRESS ATTACK";
+            else if (!failed && (pad.flight() & MissileEntity.FLAG_HOMING) != 0) s = "RADAR LOCK - " + s;
             double[] tel = failed ? null : ClientMissileFx.telemetry(pad.missileId());
             if (tel != null) s += String.format("  ALT %d m  M%.1f", (int) tel[0], tel[1]);
             text(c, trim(s, w - 30), x, y, failed ? ((ticks / 5) % 2 == 0 ? 0xFFFF4040 : 0xFFB02020) : 0xFF39C0FF);

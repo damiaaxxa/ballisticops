@@ -61,6 +61,17 @@ public class MissileEntity extends Entity implements RenderedProjectile {
     public static final int FLAG_BOOST = 16;
     /** First seconds of the main motor: longest, brightest flame. */
     public static final int FLAG_MAIN_BURST = 32;
+    /** 0.5: cruise missile circling over the target, waiting for the attack order from the laptop. */
+    public static final int FLAG_LOITER = 64;
+    /** 0.5: radar decoy released by a tactical missile (small, no motor, harmless). */
+    public static final int FLAG_DECOY = 128;
+    /** 0.5: re-entry vehicle released by the MK3 (MIRV). */
+    public static final int FLAG_RV = 256;
+    /** 0.5: MK2 radar seeker has locked onto something moving. */
+    public static final int FLAG_HOMING = 512;
+    public static final int ROLE_MISSILE = 0;
+    public static final int ROLE_DECOY = 1;
+    public static final int ROLE_RV = 2;
     private static final int BOOST_TICKS = 24;
     private static final int PITCH_TICKS = 26;
     private static final int MAIN_BURST_TICKS = 40;
@@ -98,6 +109,21 @@ public class MissileEntity extends Entity implements RenderedProjectile {
     private boolean coasting;
     private int eta = -1;
     private final Set<UUID> cracked = new HashSet<>();
+    // ---- 0.5 special abilities
+    private int role = ROLE_MISSILE;
+    /** MK3 has released its warheads / tactical missile has released its decoys. */
+    private boolean released;
+    /** MK2 radar seeker target. */
+    private UUID homing;
+    private int homingScan;
+    /** Cruise: may circle over the target until the attack is confirmed from the laptop. */
+    private boolean loiterAllowed;
+    private boolean strikeConfirmed;
+    private int loiterTicks;
+    private boolean loitering;
+    /** Supersonic: how many wall blocks it can still smash through, and where it blows up after a wall. */
+    private double wallBudget = 14.0;
+    private Vec3d fusePoint;
     private final LongOpenHashSet forcedChunks = new LongOpenHashSet();
 
     public MissileEntity(EntityType<? extends MissileEntity> type, World world) {
@@ -210,7 +236,7 @@ public class MissileEntity extends Entity implements RenderedProjectile {
 
     @Override
     public float renderScale() {
-        return 1.0f;
+        return (flags() & FLAG_DECOY) != 0 ? 0.45f : 1.0f;
     }
 
     public Vec3d headingDir() {
@@ -250,9 +276,61 @@ public class MissileEntity extends Entity implements RenderedProjectile {
             int est = (int) (totalDist / tier.maxSpeed * 1.2);
             this.failAt = ignitionTick(tier) + 20 + r.nextInt(Math.max(1, (int) (est * 0.6)));
         }
+        this.loiterAllowed = tier == MissileTier.CRUISE && pad != null;
         this.setVelocity(new Vec3d(0, 0.08, 0));
         this.setYaw(0.0f);
         this.setPitch(-90.0f);
+    }
+
+    public boolean isDecoy() {
+        return role == ROLE_DECOY;
+    }
+
+    public boolean isWarhead() {
+        return role == ROLE_RV;
+    }
+
+    /** Cruise missile: new target while in flight (from the laptop). */
+    public void retarget(BlockPos t) {
+        this.target = t.toImmutable();
+        Random r = this.getEntityWorld().getRandom();
+        double c = getTier().cep * 0.85;
+        this.aim = new Vec3d(t.getX() + 0.5 + r.nextGaussian() * c, t.getY() + 0.5, t.getZ() + 0.5 + r.nextGaussian() * c);
+        this.wpIndex = route.size();
+        this.terminal = false;
+        this.locked = false;
+        this.loiterTicks = 0;
+        this.loitering = false;
+        this.strikeConfirmed = false;
+        this.totalDist = Math.max(1.0, Math.hypot(aim.x - getX(), aim.z - getZ()));
+    }
+
+    /** Cruise missile: attack order after loitering over the target. */
+    public void confirmStrike() {
+        this.strikeConfirmed = true;
+    }
+
+    /** A copy of this missile in flight, used for decoys and MIRV warheads. */
+    private MissileEntity child(ServerWorld world, int childRole, Vec3d childAim, Vec3d velocity) {
+        MissileEntity m = new MissileEntity(ModEntities.typeOf(getTier()), world);
+        m.role = childRole;
+        m.target = BlockPos.ofFloored(childAim);
+        m.aim = childAim;
+        m.launch = launch;
+        m.padPos = null;
+        m.wpIndex = route.size();
+        m.route.addAll(route);
+        m.totalDist = totalDist;
+        m.apexY = apexY;
+        m.flightTicks = flightTicks;
+        m.released = true;
+        m.entryPoint = null;
+        m.setPosition(getX(), getY(), getZ());
+        m.setVelocity(velocity);
+        m.setYaw(getYaw());
+        m.setPitch(getPitch());
+        if (childRole == ROLE_RV) m.dataTracker.set(SEG_START, Math.max(0, getTier().segments - 1));
+        return m;
     }
 
     @Override
@@ -312,6 +390,12 @@ public class MissileEntity extends Entity implements RenderedProjectile {
         if (launch == null) launch = new Vec3d(getX(), getY(), getZ());
         route.clear();
         view.read("Route", BlockPos.CODEC.listOf()).ifPresent(route::addAll);
+        role = view.getInt("Role", ROLE_MISSILE);
+        released = view.getInt("Released", 0) == 1;
+        loiterAllowed = view.getInt("Loiter", 0) == 1;
+        strikeConfirmed = view.getInt("Strike", 0) == 1;
+        loiterTicks = view.getInt("LoiterTicks", 0);
+        wallBudget = view.read("WallBudget", Codec.DOUBLE).orElse(14.0);
         forcedChunks.clear();
         view.read("ForcedChunks", Codec.LONG.listOf()).ifPresent(list -> {
             for (Long k : list) forcedChunks.add(k.longValue());
@@ -341,6 +425,12 @@ public class MissileEntity extends Entity implements RenderedProjectile {
         view.put("ApexY", Codec.DOUBLE, apexY);
         if (padPos != null) view.put("Pad", BlockPos.CODEC, padPos);
         view.put("Route", BlockPos.CODEC.listOf(), new ArrayList<>(route));
+        view.putInt("Role", role);
+        view.putInt("Released", released ? 1 : 0);
+        view.putInt("Loiter", loiterAllowed ? 1 : 0);
+        view.putInt("Strike", strikeConfirmed ? 1 : 0);
+        view.putInt("LoiterTicks", loiterTicks);
+        view.put("WallBudget", Codec.DOUBLE, wallBudget);
         List<Long> list = new ArrayList<>();
         LongIterator it = forcedChunks.iterator();
         while (it.hasNext()) list.add(it.nextLong());
@@ -383,8 +473,17 @@ public class MissileEntity extends Entity implements RenderedProjectile {
         Vec3d dir = speed > 1.0E-4 ? vel.multiply(1.0 / speed) : new Vec3d(0, 1, 0);
 
         checkMalfunction(world, pos, dir);
-        if (segStart() == 0 && tier.stageDrop > 0 && !engineFailed() && flightTicks == stageTick(tier)) {
+        if (segStart() == 0 && tier.stageDrop > 0 && !engineFailed() && flightTicks == stageTick(tier) && role == ROLE_MISSILE) {
             pos = stage(world, tier, pos, dir, vel);
+        }
+        // 0.5: abilities that act during the flight
+        if (role == ROLE_MISSILE && !engineFailed() && !inWater) {
+            if (tier == MissileTier.TITAN && !released && dir.y < -0.15 && (pos.y - aim.y < 260 || remainingGround(pos) < 170)) {
+                releaseWarheads(world, tier, pos, vel);
+                return;
+            }
+            if (tier == MissileTier.TACTICAL && !released && dir.y < -0.2 && pos.y - aim.y < 220) releaseDecoys(world, pos, vel);
+            if (tier == MissileTier.TEMPEST) radarSeeker(world, pos, dir);
         }
 
         Vec3d newVel;
@@ -402,6 +501,7 @@ public class MissileEntity extends Entity implements RenderedProjectile {
             Vec3d desired = guidance(world, tier, pos, dir, speed);
             double turn = terminal ? (tier.profile == MissileTier.Profile.CRUISE ? 0.2 : 0.14) : tier.turnRate;
             if (booster) turn = pitching ? 0.075 : 0.3;
+            if (homing != null && terminal) turn = 0.24;
             if (locked) turn = 0.0;
             Vec3d nd = dir.add(desired.subtract(dir).multiply(turn));
             newDir = nd.lengthSquared() < 1.0E-6 ? desired : nd.normalize();
@@ -436,6 +536,24 @@ public class MissileEntity extends Entity implements RenderedProjectile {
         // 1) First solid block in the flight path (water is ignored here).
         BlockHitResult hit = world.raycast(new RaycastContext(nose, nextNose.add(newDir.multiply(0.6)),
                 RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, this));
+        // Supersonic: blows up a few blocks inside the building after smashing through a wall
+        if (fusePoint != null) {
+            double toFuse = fusePoint.subtract(nose).dotProduct(newDir);
+            double toHit = hit.getType() == HitResult.Type.BLOCK ? hit.getPos().distanceTo(nose) : Double.MAX_VALUE;
+            if (toFuse <= nose.distanceTo(nextNose) + 0.6 && toFuse < toHit) {
+                detonate(world, BlockPos.ofFloored(fusePoint));
+                return;
+            }
+        }
+        if (hit.getType() == HitResult.Type.BLOCK && role == ROLE_DECOY) {
+            decoyImpact(world, hit.getPos());
+            return;
+        }
+        if (hit.getType() == HitResult.Type.BLOCK && tier == MissileTier.SUPERSONIC && role == ROLE_MISSILE && !inWater
+                && newDir.y > -0.55 && com.ballisticops.ServerConfig.blockDamage() && smashWall(world, hit, newDir)) {
+            // went through: keep flying this tick
+            hit = BlockHitResult.createMissed(nextNose, net.minecraft.util.math.Direction.UP, BlockPos.ofFloored(nextNose));
+        }
         if (hit.getType() == HitResult.Type.BLOCK) {
             if (tier.kind == MissileTier.Kind.PERFORATOR && !inWater) {
                 startPenetration(world, hit, newDir, tier);
@@ -457,7 +575,7 @@ public class MissileEntity extends Entity implements RenderedProjectile {
             }
         }
         // 3) Living things in the path (after leaving the pad).
-        if (flightTicks > 30) {
+        if (flightTicks > 30 && role != ROLE_DECOY) {
             Box sweep = new Box(nose, nextNose).expand(0.8);
             List<Entity> victims = world.getOtherEntities(this, sweep,
                     ent -> ent instanceof LivingEntity && ent.isAlive() && !ent.isSpectator());
@@ -620,6 +738,7 @@ public class MissileEntity extends Entity implements RenderedProjectile {
         if (!terminal && lastLeg) {
             double drop = pos.y - aim.y;
             boolean go = tier.profile == MissileTier.Profile.CRUISE ? horiz < Math.max(28.0, speed * 7.0) : horiz < Math.max(20.0, drop * 0.9);
+            if (loiterAllowed && !strikeConfirmed && role == ROLE_MISSILE) go = false;
             if (go) terminal = true;
         }
         if (terminal) {
@@ -650,6 +769,23 @@ public class MissileEntity extends Entity implements RenderedProjectile {
         if (nl < 1.0E-3) return dir;
         nx /= nl;
         nz /= nl;
+        // Cruise (Tomahawk): circles over the target until the attack order comes from the laptop (or fuel runs low).
+        loitering = false;
+        if (loiterAllowed && !strikeConfirmed && role == ROLE_MISSILE && lastLeg && horiz < 110.0) {
+            loitering = true;
+            if (++loiterTicks > 20 * 90) strikeConfirmed = true;
+            double rx = (pos.x - aim.x) / Math.max(1.0, horiz);
+            double rz = (pos.z - aim.z) / Math.max(1.0, horiz);
+            double tx = -rz;
+            double tz = rx;
+            double pull = MathHelper.clamp((horiz - 45.0) / 25.0, -1.0, 1.5);
+            double hx = tx - rx * pull;
+            double hz = tz - rz * pull;
+            double hl = Math.max(1.0E-3, Math.sqrt(hx * hx + hz * hz));
+            int ground = world.getTopY(Heightmap.Type.MOTION_BLOCKING, MathHelper.floor(pos.x), MathHelper.floor(pos.z));
+            double dy = MathHelper.clamp(Math.max(ground, aim.y) + 24.0 - pos.y, -4.0, 6.0);
+            return new Vec3d(hx / hl * 16.0, dy, hz / hl * 16.0).normalize();
+        }
         if (tier.profile == MissileTier.Profile.CRUISE) {
             int terrain = Integer.MIN_VALUE;
             double reachK = Math.max(1.0, speed / 2.2); // faster missiles look further ahead
@@ -698,8 +834,12 @@ public class MissileEntity extends Entity implements RenderedProjectile {
 
     private void updateTracked(MissileTier tier, Vec3d pos, Vec3d nose, double speed) {
         int f = 0;
-        if (!engineFailed() && !coasting) f |= FLAG_ENGINE;
-        if (!engineFailed() && flightTicks < ignitionTick(tier)) f |= FLAG_BOOST;
+        if (!engineFailed() && !coasting && role == ROLE_MISSILE) f |= FLAG_ENGINE;
+        if (loitering) f |= FLAG_LOITER;
+        if (role == ROLE_DECOY) f |= FLAG_DECOY;
+        if (role == ROLE_RV) f |= FLAG_RV;
+        if (homing != null) f |= FLAG_HOMING;
+        if (!engineFailed() && flightTicks < ignitionTick(tier) && role == ROLE_MISSILE) f |= FLAG_BOOST;
         int ignAt = ignitionTick(tier);
         if (!engineFailed() && flightTicks >= ignAt && flightTicks < ignAt + MAIN_BURST_TICKS) f |= FLAG_MAIN_BURST;
         if (terminal || locked) f |= FLAG_TERMINAL;
@@ -928,9 +1068,11 @@ public class MissileEntity extends Entity implements RenderedProjectile {
             want.add(pack(MathHelper.floor(q.x) >> 4, MathHelper.floor(q.z) >> 4));
         }
         LongIterator add = want.iterator();
+        // re-assert now and then: another missile (MIRV warheads, decoys) may have released a shared chunk
+        boolean refresh = flightTicks % 10 == 0;
         while (add.hasNext()) {
             long k = add.nextLong();
-            if (forcedChunks.add(k)) world.setChunkForced(unpackX(k), unpackZ(k), true);
+            if (forcedChunks.add(k) || refresh) world.setChunkForced(unpackX(k), unpackZ(k), true);
         }
         LongIterator old = forcedChunks.iterator();
         while (old.hasNext()) {
@@ -965,8 +1107,154 @@ public class MissileEntity extends Entity implements RenderedProjectile {
 
     private void detonate(ServerWorld world, BlockPos impact) {
         releaseChunks(world);
-        ImpactManager.detonate(world, impact, getTier(), entryPoint, padPos, getVelocity().length());
+        if (role == ROLE_DECOY) {
+            decoyImpact(world, Vec3d.ofCenter(impact));
+            return;
+        }
+        // MIRV warheads are smaller than the whole MK3 warhead (but there are six of them)
+        MissileTier t = role == ROLE_RV ? MissileTier.TEMPEST : getTier();
+        ImpactManager.detonate(world, impact, t, entryPoint, padPos, getVelocity().length());
         this.discard();
+    }
+
+    // ------------------------------------------------------------------ 0.5 abilities
+
+    /** MK3 (Peacekeeper): the bus opens over the target area and six re-entry vehicles fall on a ring around it. */
+    private void releaseWarheads(ServerWorld world, MissileTier tier, Vec3d pos, Vec3d vel) {
+        released = true;
+        Random r = world.getRandom();
+        double rot = r.nextDouble() * Math.PI * 2;
+        MissileEntity first = null;
+        for (int i = 0; i < 6; i++) {
+            Vec3d a;
+            if (i == 0) {
+                a = aim;
+            } else {
+                double ang = rot + (i - 1) * Math.PI * 2 / 5;
+                double rad = 30 + r.nextDouble() * 10;
+                a = new Vec3d(aim.x + Math.cos(ang) * rad, aim.y, aim.z + Math.sin(ang) * rad);
+                int ground = world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, MathHelper.floor(a.x), MathHelper.floor(a.z));
+                a = new Vec3d(a.x, ground, a.z);
+            }
+            Vec3d kick = new Vec3d(r.nextGaussian() * 0.12, 0, r.nextGaussian() * 0.12);
+            MissileEntity rv = child(world, ROLE_RV, a, vel.multiply(0.92).add(kick));
+            world.spawnEntity(rv);
+            if (first == null) first = rv;
+        }
+        Fx.soundAround(world, pos, ModSounds.STAGE_SEP, 700, 1.0f, 0.7f);
+        for (int i = 0; i < 24; i++) {
+            Fx.particles(world, ModParticles.SMOKE_LIGHT, pos.x, pos.y, pos.z, 0, r.nextGaussian() * 0.25, r.nextGaussian() * 0.25,
+                    r.nextGaussian() * 0.25, 1.0, 900, true);
+        }
+        if (padPos != null && first != null && world.getBlockEntity(padPos) instanceof com.ballisticops.block.LaunchPadBlockEntity pad) {
+            pad.trackMissile(first.getUuid());
+        }
+        releaseChunks(world);
+        this.discard();
+    }
+
+    /** Tactical (Iskander): throws out three radar decoys that fly alongside and draw the interceptors. */
+    private void releaseDecoys(ServerWorld world, Vec3d pos, Vec3d vel) {
+        released = true;
+        Random r = world.getRandom();
+        Vec3d side = vel.crossProduct(new Vec3d(0, 1, 0));
+        side = side.lengthSquared() < 1.0E-6 ? new Vec3d(1, 0, 0) : side.normalize();
+        for (int i = 0; i < 3; i++) {
+            double ang = r.nextDouble() * Math.PI * 2;
+            double rad = 14 + r.nextDouble() * 16;
+            Vec3d a = new Vec3d(aim.x + Math.cos(ang) * rad, aim.y, aim.z + Math.sin(ang) * rad);
+            Vec3d kick = side.multiply((i - 1) * 0.35 + r.nextGaussian() * 0.1).add(0, r.nextGaussian() * 0.08, 0);
+            world.spawnEntity(child(world, ROLE_DECOY, a, vel.add(kick)));
+        }
+        Fx.soundAround(world, pos, ModSounds.VAPOR_VENT, 400, 0.8f, 1.5f);
+        for (int i = 0; i < 12; i++) {
+            Fx.particles(world, ModParticles.SPARK, pos.x, pos.y, pos.z, 0, r.nextGaussian() * 0.4, r.nextGaussian() * 0.4,
+                    r.nextGaussian() * 0.4, 1.0, 600, true);
+        }
+    }
+
+    private void decoyImpact(ServerWorld world, Vec3d p) {
+        releaseChunks(world);
+        Fx.soundAround(world, p, ModSounds.BOMBLET, 160, 0.7f, 1.3f);
+        Fx.particles(world, ModParticles.DUST_CLOUD, p.x, p.y + 0.5, p.z, 6, 0.6, 0.3, 0.6, 0.05, 256, true);
+        Fx.particles(world, ModParticles.SMOKE_LIGHT, p.x, p.y + 0.5, p.z, 4, 0.4, 0.3, 0.4, 0.03, 256, true);
+        this.discard();
+    }
+
+    /** MK2 (Pershing II): radar seeker in the nose locks onto the closest moving thing near the aim point. */
+    private void radarSeeker(ServerWorld world, Vec3d pos, Vec3d dir) {
+        if (homing != null) {
+            Entity e = world.getEntity(homing);
+            if (e == null || !e.isAlive() || e.squaredDistanceTo(aim) > 70 * 70) {
+                homing = null;
+                return;
+            }
+            double speed = Math.max(1.0, getVelocity().length());
+            double tgo = Math.min(30.0, pos.distanceTo(new Vec3d(e.getX(), e.getY(), e.getZ())) / speed);
+            Vec3d ev = new Vec3d(e.getX() - e.lastX, e.getY() - e.lastY, e.getZ() - e.lastZ);
+            aim = new Vec3d(e.getX() + ev.x * tgo, e.getY() + 0.3, e.getZ() + ev.z * tgo);
+            target = BlockPos.ofFloored(aim);
+            if (e instanceof ServerPlayerEntity p && flightTicks % 8 == 0) {
+                Fx.soundFrom(p, ModSounds.LINK_BEEP, pos, 1.0f, 1.8f);
+                Fx.actionBar(p, net.minecraft.text.Text.literal("⚠ MISSILE LOCK - MOVE!").formatted(net.minecraft.util.Formatting.RED,
+                        net.minecraft.util.Formatting.BOLD));
+            }
+            return;
+        }
+        if (dir.y > -0.1 || remainingGround(pos) > 170 || ++homingScan % 5 != 0) return;
+        Entity best = null;
+        double bestScore = Double.MAX_VALUE;
+        Box zone = new Box(aim.x - 40, aim.y - 30, aim.z - 40, aim.x + 40, aim.y + 40, aim.z + 40);
+        for (Entity e : world.getOtherEntities(this, zone, x -> x.isAlive() && !(x instanceof MissileEntity))) {
+            boolean vehicle = e instanceof com.ballisticops.vehicle.LauncherTruckEntity
+                    || e instanceof net.minecraft.entity.vehicle.AbstractBoatEntity
+                    || e instanceof net.minecraft.entity.vehicle.AbstractMinecartEntity;
+            if (!(e instanceof LivingEntity) && !vehicle) continue;
+            if (e instanceof ServerPlayerEntity p && (p.isCreative() || p.isSpectator())) continue;
+            double moved = Math.hypot(e.getX() - e.lastX, e.getZ() - e.lastZ) + e.getVelocity().horizontalLength();
+            if (moved < 0.03 && !vehicle) continue;
+            double score = Math.hypot(e.getX() - aim.x, e.getZ() - aim.z) - (vehicle ? 15 : 0) - (e instanceof ServerPlayerEntity ? 8 : 0);
+            if (score < bestScore) {
+                bestScore = score;
+                best = e;
+            }
+        }
+        if (best != null) {
+            homing = best.getUuid();
+            Fx.soundAround(world, pos, ModSounds.RADAR_PING, 300, 1.0f, 1.6f);
+        }
+    }
+
+    /** Supersonic: kinetic energy smashes a hole through the wall; it blows up a few blocks further in. */
+    private boolean smashWall(ServerWorld world, BlockHitResult hit, Vec3d dir) {
+        if (wallBudget <= 0) return false;
+        BlockPos c = hit.getBlockPos();
+        BlockState first = world.getBlockState(c);
+        if (first.getHardness(world, c) < 0 || first.getBlock().getBlastResistance() > 600) return false;
+        Vec3d side = dir.crossProduct(new Vec3d(0, 1, 0));
+        side = side.lengthSquared() < 1.0E-6 ? new Vec3d(1, 0, 0) : side.normalize();
+        Vec3d up = side.crossProduct(dir).normalize();
+        double cost = 0;
+        Vec3d at = hit.getPos();
+        for (int d = 0; d < 2; d++) {
+            for (int a = -1; a <= 1; a++) {
+                for (int b = -1; b <= 1; b++) {
+                    BlockPos p = BlockPos.ofFloored(at.add(dir.multiply(0.5 + d)).add(side.multiply(a)).add(up.multiply(b)));
+                    BlockState s = world.getBlockState(p);
+                    if (s.isAir() || !s.getFluidState().isEmpty()) continue;
+                    float h = s.getHardness(world, p);
+                    if (h < 0 || s.getBlock().getBlastResistance() > 600) continue;
+                    world.breakBlock(p, false);
+                    cost += MathHelper.clamp(h / 2.0, 0.3, 3.0);
+                }
+            }
+        }
+        wallBudget -= Math.max(1.0, cost);
+        fusePoint = at.add(dir.multiply(3.5));
+        Fx.soundAround(world, at, ModSounds.PENETRATE, 200, 1.0f, 1.2f);
+        Fx.particles(world, new BlockStateParticleEffect(ParticleTypes.BLOCK, first), at.x, at.y, at.z, 60, 0.8, 0.8, 0.8, 0.6, 256, true);
+        Fx.particles(world, ModParticles.DUST_CLOUD, at.x, at.y, at.z, 8, 0.6, 0.6, 0.6, 0.15, 256, true);
+        return true;
     }
 
     @Override

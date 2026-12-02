@@ -133,5 +133,7 @@
   "entity.ballisticops.launcher_truck": "Missile Launcher Truck",
   "block.ballisticops.truck_part": "Launcher Truck",
   "subtitles.ballisticops.booster_kick": "Booster ignites",
-  "subtitles.ballisticops.hyper_impact": "Supersonic impact"
+  "subtitles.ballisticops.hyper_impact": "Supersonic impact",
+  "subtitles.ballisticops.shrapnel": "Shrapnel whizzes",
+  "subtitles.ballisticops.emp_burst": "Electromagnetic pulse"
 }

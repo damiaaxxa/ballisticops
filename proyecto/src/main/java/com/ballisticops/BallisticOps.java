@@ -44,6 +44,7 @@ public class BallisticOps implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             ImpactManager.clear();
             com.ballisticops.block.Jamming.clear();
+            com.ballisticops.missile.Emp.clear();
         });
         LOGGER.info("Ballistic Ops {} loaded", net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(MOD_ID)
                 .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?"));

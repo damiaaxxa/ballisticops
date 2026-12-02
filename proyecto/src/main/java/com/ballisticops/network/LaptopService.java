@@ -96,6 +96,10 @@ public final class LaptopService {
         if (player.squaredDistanceTo(Vec3d.ofCenter(laptopPos)) > 12 * 12) return;
         if (!(world.getBlockEntity(laptopPos) instanceof LaptopBlockEntity laptop)) return;
 
+        if (com.ballisticops.missile.Emp.disabled(world, laptopPos) && a.action() != LaptopActionPayload.REFRESH) {
+            send(world, laptopPos, player, false, "EMP DAMAGE - SYSTEM REBOOTING (" + com.ballisticops.missile.Emp.secondsLeft(world, laptopPos) + " s)");
+            return;
+        }
         String msg = "";
         int action = a.action();
         BlockPos target = a.pad();
@@ -175,7 +179,19 @@ public final class LaptopService {
                 BlockPos t = clampTarget(world, a);
                 pad.setTarget(t);
                 laptop.addHistory(t);
+                com.ballisticops.missile.MissileEntity flying = pad.missile(world);
+                if (flying != null && flying.getTier() == com.ballisticops.missile.MissileTier.CRUISE) {
+                    // 0.5: cruise missiles can be sent somewhere else while they fly
+                    flying.retarget(t);
+                    return "CRUISE MISSILE RE-TARGETED: " + t.getX() + " " + t.getY() + " " + t.getZ();
+                }
                 return "Target locked: " + t.getX() + " " + t.getY() + " " + t.getZ();
+            }
+            case LaptopActionPayload.STRIKE -> {
+                com.ballisticops.missile.MissileEntity flying = pad.missile(world);
+                if (flying == null) return "No missile in flight";
+                flying.confirmStrike();
+                return "ATTACK CONFIRMED";
             }
             case LaptopActionPayload.SET_ROUTE -> {
                 List<BlockPos> route = new ArrayList<>();

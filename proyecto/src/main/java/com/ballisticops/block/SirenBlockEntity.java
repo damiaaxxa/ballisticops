@@ -30,6 +30,7 @@ public class SirenBlockEntity extends BlockEntity {
     private void tick(ServerWorld world, BlockPos pos) {
         BlockState state = world.getBlockState(pos);
         if (!state.contains(SirenBlock.ACTIVE)) return;
+        if (com.ballisticops.missile.Emp.disabled(world, pos)) activeTicks = 0;
         if (activeTicks > 0) {
             if (soundTimer <= 0) {
                 Fx.soundAround(world, Vec3d.ofCenter(pos), ModSounds.SIREN, 240, 1.0f, 1.0f);

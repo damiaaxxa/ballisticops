@@ -21,7 +21,7 @@ import net.minecraft.world.LightType;
 public class MegaParticle extends AnimatedParticle {
     public enum Style {
         SMOKE_DARK, SMOKE_LIGHT, DUST_CLOUD, FLAME_BIG, SPLASH, SPARK, SHOCKWAVE, FALLOUT, CONTRAIL, FAR_GLOW, FAR_TRAIL,
-        TRAIL, MACH_DIAMOND, VAPOR, TRAIL_BIG, FIREBALL, EMBER_SMOKE, STREAK, STREAK_TAIL
+        TRAIL, MACH_DIAMOND, VAPOR, TRAIL_BIG, FIREBALL, EMBER_SMOKE, STREAK, STREAK_TAIL, TRAIL_BROWN, TRAIL_THIN
     }
 
     /** How much the particle glows by itself (0 = only lit by the world, 1 = full bright), changes over its life. */
@@ -228,6 +228,34 @@ public class MegaParticle extends AnimatedParticle {
                 this.holdFraction = 0.15f;
                 this.growth = 5.5f;
                 drift = 0.05f;
+            }
+            case TRAIL_BROWN -> {
+                // liquid-fuel motor (Scud): dirty orange-brown smoke that thins out quickly
+                float g = 0.85f + random.nextFloat() * 0.1f;
+                this.setColor(0.66f * g, 0.5f * g, 0.36f * g);
+                s = 0.32f + random.nextFloat() * 0.16f;
+                this.maxAge = 180 + random.nextInt(140);
+                this.gravityStrength = -0.0006f;
+                this.velocityMultiplier = 0.94f;
+                this.startAlpha = 0.8f;
+                this.fadeIn = 1;
+                this.holdFraction = 0.1f;
+                this.growth = 6.0f;
+                drift = 0.05f;
+            }
+            case TRAIL_THIN -> {
+                // ramjet: a thin, faint line
+                float g = 0.9f + random.nextFloat() * 0.08f;
+                this.setColor(g, g, g);
+                s = 0.14f + random.nextFloat() * 0.06f;
+                this.maxAge = 120 + random.nextInt(80);
+                this.gravityStrength = -0.0004f;
+                this.velocityMultiplier = 0.96f;
+                this.startAlpha = 0.55f;
+                this.fadeIn = 1;
+                this.holdFraction = 0.15f;
+                this.growth = 3.0f;
+                drift = 0.04f;
             }
             case FIREBALL -> {
                 // Explosion fireball: blinding yellow-white, cools to orange and turns into smoke.

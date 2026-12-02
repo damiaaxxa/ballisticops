@@ -358,6 +358,21 @@ public final class ClientMissileFx {
             return;
         }
         boolean engine = (flags & MissileEntity.FLAG_ENGINE) != 0;
+        if ((flags & MissileEntity.FLAG_RV) != 0) {
+            // MIRV warhead coming back down: white-hot nose and a thin bright streak behind it
+            Vec3d v = pos.subtract(prev);
+            double len = v.length();
+            int n = MathHelper.clamp((int) Math.ceil(len / 0.6), 1, 12);
+            for (int i = 0; i < n; i++) {
+                Vec3d p = prev.lerp(pos, (i + RNG.nextDouble()) / n);
+                ClientFx.spawn(ModParticles.STREAK_TAIL, p.x, p.y, p.z, 0, 0, 0);
+            }
+            if (len > 1.2) {
+                Vec3d nose = pos.add(dir.multiply(m.renderSegments() * 0.6));
+                ClientFx.spawn(ModParticles.FLAME_BIG, nose.x, nose.y, nose.z, v.x * 0.5, v.y * 0.5, v.z * 0.5);
+            }
+            return;
+        }
         if (!engine) {
             if ((flags & MissileEntity.FLAG_FAILED) != 0) {
                 // Dead motor: thick black smoke pouring out while it falls.
@@ -403,11 +418,16 @@ public final class ClientMissileFx {
         Vec3d nozzle = dir.multiply(-(0.9 + 0.5 * scale));
         // thick white exhaust for the big motors and for everybody right after ignition
         boolean thick = !boost && (tier.big() || burst) && !(cruise && tier.maxSpeed < MACH1);
+        // 0.5: each motor leaves its own kind of trail
+        net.minecraft.particle.SimpleParticleType kind = thick ? ModParticles.TRAIL_BIG : ModParticles.TRAIL;
+        if (!boost && tier == MissileTier.STRIKER) kind = ModParticles.TRAIL_BROWN;      // liquid fuel (Scud): dirty brown-orange
+        if (!boost && tier == MissileTier.SUPERSONIC) kind = ModParticles.TRAIL_THIN;    // ramjet: only a thin line
+        if (!boost && cruise && tier.maxSpeed < MACH1) puffs = 0;                          // turbojet: almost invisible
         for (int i = 0; i < puffs; i++) {
             double f = (i + RNG.nextDouble()) / puffs;
             Vec3d p = prev.lerp(pos, f).add(nozzle);
             double j = 0.06 * scale;
-            ClientFx.spawn(thick ? ModParticles.TRAIL_BIG : ModParticles.TRAIL, p.x + RNG.nextGaussian() * j, p.y + RNG.nextGaussian() * j, p.z + RNG.nextGaussian() * j,
+            ClientFx.spawn(kind, p.x + RNG.nextGaussian() * j, p.y + RNG.nextGaussian() * j, p.z + RNG.nextGaussian() * j,
                     -dir.x * 0.04 + RNG.nextGaussian() * 0.006, -dir.y * 0.04 + 0.003, -dir.z * 0.04 + RNG.nextGaussian() * 0.006);
         }
         for (double layer : CLOUD_LAYERS) {

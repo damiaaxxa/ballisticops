@@ -61,6 +61,9 @@ public final class ModSounds {
     // 0.4.1
     public static final RegistryEntry.Reference<SoundEvent> BOOSTER_KICK = register("booster_kick");
     public static final RegistryEntry.Reference<SoundEvent> HYPER_IMPACT = register("hyper_impact");
+    // 0.5
+    public static final RegistryEntry.Reference<SoundEvent> SHRAPNEL = register("shrapnel");
+    public static final RegistryEntry.Reference<SoundEvent> EMP_BURST = register("emp_burst");
 
     private ModSounds() {
     }

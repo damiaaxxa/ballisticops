@@ -18,6 +18,7 @@ public class JammerBlockEntity extends BlockEntity {
 
     public static void serverTick(World world, BlockPos pos, BlockState state, JammerBlockEntity be) {
         if (!(world instanceof ServerWorld sw) || !state.get(JammerBlock.ACTIVE)) return;
+        if (com.ballisticops.missile.Emp.disabled(sw, pos)) return;
         long t = sw.getTime();
         if (t % 20 == 0) Jamming.refresh(sw, pos);
         Vec3d c = Vec3d.ofCenter(pos).add(0, 0.6, 0);

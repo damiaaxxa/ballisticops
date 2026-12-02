@@ -123,6 +123,12 @@ public class LaunchPadBlockEntity extends BlockEntity {
         return sum + Math.hypot(t.getX() + 0.5 - px, t.getZ() + 0.5 - pz);
     }
 
+    /** Follow another entity as "the missile of this pad" (e.g. the MK3 warheads after the bus opens). */
+    public void trackMissile(UUID id) {
+        lastMissile = id;
+        markDirty();
+    }
+
     /** The missile launched from here, while it is still flying; null otherwise. */
     public MissileEntity missile(ServerWorld world) {
         if (lastMissile == null) return null;

@@ -147,6 +147,12 @@ public class RadarBlockEntity extends BlockEntity {
 
     private void tick(ServerWorld world) {
         BlockPos pos = getPos();
+        if (com.ballisticops.missile.Emp.disabled(world, pos)) {
+            // knocked out by an electromagnetic pulse
+            blips.clear();
+            alert = false;
+            return;
+        }
         LinkFx.tick(world, pos, sirens, ParticleTypes.WAX_OFF);
         LinkFx.tick(world, pos, defenses, ParticleTypes.GLOW);
         if (Math.floorMod(world.getTime() + pos.hashCode(), 10) != 0) return;

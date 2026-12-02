@@ -13,6 +13,7 @@ public final class ModNetworking {
         PayloadTypeRegistry.playS2C().register(LaptopDataPayload.ID, LaptopDataPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(ShakePayload.ID, ShakePayload.CODEC);
         PayloadTypeRegistry.playS2C().register(FlashPayload.ID, FlashPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(EmpPayload.ID, EmpPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(RadarDataPayload.ID, RadarDataPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(MissileTrackPayload.ID, MissileTrackPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(WarningPayload.ID, WarningPayload.CODEC);

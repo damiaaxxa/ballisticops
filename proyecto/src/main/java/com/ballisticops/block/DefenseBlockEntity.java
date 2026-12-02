@@ -113,7 +113,7 @@ public class DefenseBlockEntity extends BlockEntity {
         if (now % 4 != 0) return;
         offered.values().removeIf(t -> now - t > 30);
         engaged.values().removeIf(t -> t < now);
-        if (ammo <= 0 || cooldown > 0 || !isActive(world)) return;
+        if (ammo <= 0 || cooldown > 0 || !isActive(world) || com.ballisticops.missile.Emp.disabled(world, getPos())) return;
 
         Vec3d c = Vec3d.ofCenter(getPos()).add(0, 0.9, 0);
         MissileEntity best = null;

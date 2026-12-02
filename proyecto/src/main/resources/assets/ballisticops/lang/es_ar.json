@@ -133,5 +133,7 @@
   "entity.ballisticops.launcher_truck": "Camión lanzamisiles",
   "block.ballisticops.truck_part": "Launcher Truck",
   "subtitles.ballisticops.booster_kick": "Se enciende el propulsor",
-  "subtitles.ballisticops.hyper_impact": "Impacto supersónico"
+  "subtitles.ballisticops.hyper_impact": "Impacto supersónico",
+  "subtitles.ballisticops.shrapnel": "Silban esquirlas",
+  "subtitles.ballisticops.emp_burst": "Pulso electromagnético"
 }

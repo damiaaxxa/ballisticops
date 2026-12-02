@@ -106,6 +106,54 @@ public final class ImpactManager {
         ReconStore.clear();
     }
 
+    /** MK1 (Scud): fragmentation warhead - steel splinters fly far, hit whoever is in the open and smash glass and leaves. */
+    private static void shrapnel(ServerWorld world, Vec3d c0, Random r) {
+        Vec3d c = c0.add(0, 1.2, 0);
+        double range = 42.0;
+        DamageSource src = world.getDamageSources().create(ModDamage.MISSILE_BLAST);
+        for (LivingEntity e : world.getEntitiesByClass(LivingEntity.class, new Box(c, c).expand(range), LivingEntity::isAlive)) {
+            Vec3d eye = new Vec3d(e.getX(), e.getEyeY() - 0.4, e.getZ());
+            double d = eye.distanceTo(c);
+            if (d > range || d < 4.0) continue;
+            BlockHitResult h = world.raycast(new RaycastContext(c, eye, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, e));
+            if (h.getType() == HitResult.Type.BLOCK) continue;   // behind cover: safe
+            float dmg = (float) (22.0 * Math.pow(1.0 - d / range, 0.8) + 2.0 + r.nextDouble() * 3.0);
+            e.timeUntilRegen = 0;
+            e.damage(world, src, dmg);
+        }
+        for (int i = 0; i < 150; i++) {
+            double a = r.nextDouble() * Math.PI * 2;
+            double y = r.nextDouble() * 0.55 - 0.1;
+            double h = Math.sqrt(1 - y * y);
+            double sp = 1.4 + r.nextDouble() * 1.6;
+            Fx.particles(world, ModParticles.SPARK, c.x, c.y, c.z, 0, Math.cos(a) * h * sp, y * sp, Math.sin(a) * h * sp, 1.0, 400, true);
+        }
+        for (ServerPlayerEntity p : world.getPlayers()) {
+            double d = Math.sqrt(p.squaredDistanceTo(c));
+            if (d < 90) delay(world, (int) (d / 17.0), () -> Fx.soundFrom(p, ModSounds.SHRAPNEL, c, (float) MathHelper.clamp(1.1 - d / 90, 0.3, 1.0), 1.0f));
+        }
+        if (!com.ballisticops.ServerConfig.blockDamage()) return;
+        for (int i = 0; i < 700; i++) {
+            double a = r.nextDouble() * Math.PI * 2;
+            double y = r.nextDouble() * 0.9 - 0.3;
+            double h = Math.sqrt(1 - y * y);
+            Vec3d d = new Vec3d(Math.cos(a) * h, y, Math.sin(a) * h);
+            for (double t = 1.5; t < 32.0; t += 0.5) {
+                BlockPos p = BlockPos.ofFloored(c.add(d.multiply(t)));
+                BlockState s = world.getBlockState(p);
+                if (s.isAir()) continue;
+                boolean fragile = s.isIn(net.minecraft.registry.tag.BlockTags.LEAVES) || s.getBlock() instanceof net.minecraft.block.TransparentBlock
+                        || (s.getBlock() instanceof net.minecraft.block.PaneBlock && !s.isOf(Blocks.IRON_BARS));
+                if (fragile) {
+                    world.breakBlock(p, false);
+                    if (r.nextFloat() < 0.4f) break;
+                    continue;
+                }
+                if (!s.getCollisionShape(world, p).isEmpty()) break;
+            }
+        }
+    }
+
     private static BlockPos firstAir(ServerWorld world, BlockPos p) {
         BlockPos.Mutable m = p.mutableCopy();
         for (int i = 0; i < 12 && !world.getBlockState(m).isAir(); i++) m.move(0, 1, 0);
@@ -264,6 +312,9 @@ public final class ImpactManager {
 
         damageEntities(world, c, tier, mode);
         playerEffects(world, c, tier, mode, impactSpeed);
+        // 0.5: what makes each warhead different
+        if (tier == MissileTier.STRIKER && mode == Mode.AIR) shrapnel(world, c, r);
+        if (tier == MissileTier.ICBM) Emp.pulse(world, c, 160.0, 20 * 60);
         scatterMobs(world, c, Math.max(32.0, tier.r3 * 1.6));
         boolean blocks = com.ballisticops.ServerConfig.blockDamage();
         if (blocks) add(world, new CraterJob(world, center, tier, waterLevel, underground, pad));
