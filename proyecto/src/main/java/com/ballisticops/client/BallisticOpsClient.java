@@ -50,6 +50,8 @@ public class BallisticOpsClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.INTERCEPTOR, ctx -> new ProjectileRenderer<InterceptorEntity>(ctx));
         EntityRendererRegistry.register(ModEntities.BOMBLET, ctx -> new ProjectileRenderer<BombletEntity>(ctx));
         EntityRendererRegistry.register(ModEntities.LAUNCHER_TRUCK, TruckRenderer::new);
+        net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(
+                com.ballisticops.registry.ModBlockEntities.LAUNCH_PAD, LaunchPadRenderer::new);
 
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.SMOKE_DARK, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.SMOKE_DARK));

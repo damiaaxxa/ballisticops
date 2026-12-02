@@ -1,6 +1,7 @@
 package com.ballisticops.block;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.ShapeContext;
 import net.minecraft.entity.player.PlayerEntity;
@@ -34,6 +35,12 @@ public class MissileSegmentBlock extends Block {
     @Override
     protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
         builder.add(KIND, SEG);
+    }
+
+    @Override
+    protected BlockRenderType getRenderType(BlockState state) {
+        // 0.5: the missile on the pad is drawn as one smooth round model by the pad's renderer
+        return BlockRenderType.INVISIBLE;
     }
 
     @Override

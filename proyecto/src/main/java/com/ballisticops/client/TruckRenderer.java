@@ -155,13 +155,10 @@ public class TruckRenderer extends EntityRenderer<LauncherTruckEntity, TruckRend
                 m.pop();
                 box(m, q, TruckPartBlock.DARK, -0.7f, top + 0.1f, -gap - 0.7f, 0.7f, top + 0.3f, -gap + 0.7f, L);
             } else {
-                BlockState base = ModBlocks.MISSILE_SEGMENT.getDefaultState().with(MissileSegmentBlock.KIND, MathHelper.clamp(tier.renderKind, 1, 13));
-                for (int i = 0; i < tier.segments; i++) {
-                    m.push();
-                    m.translate(-0.5f, 0.3f + i, -gap - 0.5f);
-                    q.submitBlock(m, base.with(MissileSegmentBlock.SEG, Math.min(7, i)), L, OverlayTexture.DEFAULT_UV, 0);
-                    m.pop();
-                }
+                m.push();
+                m.translate(0.0f, 0.3f, -gap);
+                MissileMesh.submit(m, q, MathHelper.clamp(tier.renderKind, 1, 13), 0, tier.segments, L);
+                m.pop();
             }
             // clamps holding the missile on the rail
             for (float c : new float[]{1.4f, Math.max(2.4f, tier.segments - 1.4f)}) {

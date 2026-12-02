@@ -93,13 +93,8 @@ public class ProjectileRenderer<T extends Entity & RenderedProjectile> extends E
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-state.yaw));
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90.0f + state.pitch));
         matrices.scale(state.scale, state.scale, state.scale);
-        BlockState base = ModBlocks.MISSILE_SEGMENT.getDefaultState().with(MissileSegmentBlock.KIND, state.kind);
-        for (int i = 0; i < state.segments; i++) {
-            matrices.push();
-            matrices.translate(-0.5f, (float) i, -0.5f);
-            queue.submitBlock(matrices, base.with(MissileSegmentBlock.SEG, state.segStart + i), state.lightCoords, OverlayTexture.DEFAULT_UV, 0);
-            matrices.pop();
-        }
+        // 0.5: smooth round body instead of stacked block models
+        MissileMesh.submit(matrices, queue, state.kind, state.segStart, state.segStart + state.segments, state.lightCoords);
         matrices.pop();
         if (state.glow > 0.01f || state.plume > 0.02f) flame(state, matrices, queue, cameraState);
         super.render(state, matrices, queue, cameraState);
