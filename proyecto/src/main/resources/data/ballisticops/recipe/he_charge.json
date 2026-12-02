@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": "ballisticops:explosive_compound",
+  "result": {
+    "id": "ballisticops:he_charge"
+  },
+  "experience": 0.4,
+  "cookingtime": 300
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ACA",
+    "CDC",
+    "ACA"
+  ],
+  "key": {
+    "A": "minecraft:amethyst_shard",
+    "C": "ballisticops:circuit_board",
+    "D": "minecraft:diamond"
+  },
+  "result": {
+    "id": "ballisticops:guidance_chip",
+    "count": 1
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "ballisticops",
+  "version": "${version}",
+  "name": "Ballistic Ops",
+  "description": "Assemble and fuel missiles, launch from pads or silos, program routes and salvos on a laptop, defend with radars, jammers, interceptors and bunkers, and watch realistic craters form. Beta 0.3.",
+  "authors": [
+    "Ballistic Ops Team"
+  ],
+  "license": "All-Rights-Reserved",
+  "icon": "assets/ballisticops/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.ballisticops.BallisticOps"
+    ],
+    "client": [
+      "com.ballisticops.client.BallisticOpsClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "mixins": [
+    "ballisticops.mixins.json"
+  ]
+}

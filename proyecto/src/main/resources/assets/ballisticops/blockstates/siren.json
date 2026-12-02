@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "ballisticops:block/siren"
+    },
+    "active=true": {
+      "model": "ballisticops:block/siren_on"
+    }
+  }
+}

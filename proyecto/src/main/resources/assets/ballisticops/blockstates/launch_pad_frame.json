@@ -1,0 +1,79 @@
+{
+  "variants": {
+    "ox=0,oz=0": {
+      "model": "ballisticops:block/launch_pad_corner"
+    },
+    "ox=0,oz=1": {
+      "model": "ballisticops:block/launch_pad_edge"
+    },
+    "ox=0,oz=2": {
+      "model": "ballisticops:block/launch_pad_edge"
+    },
+    "ox=0,oz=3": {
+      "model": "ballisticops:block/launch_pad_edge"
+    },
+    "ox=0,oz=4": {
+      "model": "ballisticops:block/launch_pad_corner"
+    },
+    "ox=1,oz=0": {
+      "model": "ballisticops:block/launch_pad_edge"
+    },
+    "ox=1,oz=1": {
+      "model": "ballisticops:block/launch_pad_inner"
+    },
+    "ox=1,oz=2": {
+      "model": "ballisticops:block/launch_pad_inner"
+    },
+    "ox=1,oz=3": {
+      "model": "ballisticops:block/launch_pad_inner"
+    },
+    "ox=1,oz=4": {
+      "model": "ballisticops:block/launch_pad_edge"
+    },
+    "ox=2,oz=0": {
+      "model": "ballisticops:block/launch_pad_edge"
+    },
+    "ox=2,oz=1": {
+      "model": "ballisticops:block/launch_pad_inner"
+    },
+    "ox=2,oz=2": {
+      "model": "ballisticops:block/launch_pad_inner"
+    },
+    "ox=2,oz=3": {
+      "model": "ballisticops:block/launch_pad_inner"
+    },
+    "ox=2,oz=4": {
+      "model": "ballisticops:block/launch_pad_edge"
+    },
+    "ox=3,oz=0": {
+      "model": "ballisticops:block/launch_pad_edge"
+    },
+    "ox=3,oz=1": {
+      "model": "ballisticops:block/launch_pad_inner"
+    },
+    "ox=3,oz=2": {
+      "model": "ballisticops:block/launch_pad_inner"
+    },
+    "ox=3,oz=3": {
+      "model": "ballisticops:block/launch_pad_inner"
+    },
+    "ox=3,oz=4": {
+      "model": "ballisticops:block/launch_pad_edge"
+    },
+    "ox=4,oz=0": {
+      "model": "ballisticops:block/launch_pad_corner"
+    },
+    "ox=4,oz=1": {
+      "model": "ballisticops:block/launch_pad_edge"
+    },
+    "ox=4,oz=2": {
+      "model": "ballisticops:block/launch_pad_edge"
+    },
+    "ox=4,oz=3": {
+      "model": "ballisticops:block/launch_pad_edge"
+    },
+    "ox=4,oz=4": {
+      "model": "ballisticops:block/launch_pad_corner"
+    }
+  }
+}

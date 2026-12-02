@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IPI",
+    "CCC"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "P": "minecraft:piston",
+    "C": "ballisticops:reinforced_concrete"
+  },
+  "result": {
+    "id": "ballisticops:silo_hatch",
+    "count": 2
+  }
+}

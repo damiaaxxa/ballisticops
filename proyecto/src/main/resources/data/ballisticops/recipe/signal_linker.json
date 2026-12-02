@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " E ",
+    "RCR",
+    " I "
+  ],
+  "key": {
+    "E": "minecraft:ender_pearl",
+    "R": "minecraft:redstone",
+    "C": "ballisticops:circuit_board",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "ballisticops:signal_linker",
+    "count": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ODO",
+    "OHO",
+    "OAO"
+  ],
+  "key": {
+    "O": "minecraft:obsidian",
+    "D": "minecraft:diamond",
+    "H": "ballisticops:heavy_warhead",
+    "A": "minecraft:anvil"
+  },
+  "result": {
+    "id": "ballisticops:penetrator_warhead",
+    "count": 1
+  }
+}

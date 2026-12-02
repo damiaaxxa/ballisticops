@@ -1,0 +1,73 @@
+package com.ballisticops.registry;
+
+import com.ballisticops.BallisticOps;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.util.Identifier;
+
+public final class ModSounds {
+    public static final RegistryEntry.Reference<SoundEvent> EXPLOSION_NEAR = register("explosion_near");
+    public static final RegistryEntry.Reference<SoundEvent> EXPLOSION_HUGE = register("explosion_huge");
+    public static final RegistryEntry.Reference<SoundEvent> EXPLOSION_FAR = register("explosion_far");
+    public static final RegistryEntry.Reference<SoundEvent> DEBRIS = register("debris");
+    public static final RegistryEntry.Reference<SoundEvent> TINNITUS = register("tinnitus");
+    public static final RegistryEntry.Reference<SoundEvent> ROCKET_LOOP = register("rocket_loop");
+    public static final RegistryEntry.Reference<SoundEvent> LAUNCH_IGNITION = register("launch_ignition");
+    public static final RegistryEntry.Reference<SoundEvent> COUNTDOWN_BEEP = register("countdown_beep");
+    public static final RegistryEntry.Reference<SoundEvent> COUNTDOWN_FINAL = register("countdown_final");
+    public static final RegistryEntry.Reference<SoundEvent> ALARM = register("alarm");
+    public static final RegistryEntry.Reference<SoundEvent> STEAM_HISS = register("steam_hiss");
+    public static final RegistryEntry.Reference<SoundEvent> INCOMING = register("incoming");
+    public static final RegistryEntry.Reference<SoundEvent> LAPTOP_BOOT = register("laptop_boot");
+    public static final RegistryEntry.Reference<SoundEvent> MISSILE_LOAD = register("missile_load");
+    public static final RegistryEntry.Reference<SoundEvent> LINK_BEEP = register("link_beep");
+    public static final RegistryEntry.Reference<SoundEvent> SIREN = register("siren");
+    public static final RegistryEntry.Reference<SoundEvent> VOICE_MALE = register("voice_male");
+    public static final RegistryEntry.Reference<SoundEvent> VOICE_FEMALE = register("voice_female");
+    public static final RegistryEntry.Reference<SoundEvent> VOICE_NEUTRAL = register("voice_neutral");
+    public static final RegistryEntry.Reference<SoundEvent> RADAR_PING = register("radar_ping");
+    public static final RegistryEntry.Reference<SoundEvent> INTERCEPTOR_LAUNCH = register("interceptor_launch");
+    public static final RegistryEntry.Reference<SoundEvent> INTERCEPT_BOOM = register("intercept_boom");
+    public static final RegistryEntry.Reference<SoundEvent> BOMBLET = register("bomblet");
+    public static final RegistryEntry.Reference<SoundEvent> CLUSTER_BURST = register("cluster_burst");
+    public static final RegistryEntry.Reference<SoundEvent> PENETRATE = register("penetrate");
+    public static final RegistryEntry.Reference<SoundEvent> NAPALM_ROAR = register("napalm_roar");
+    public static final RegistryEntry.Reference<SoundEvent> SPLASH_BIG = register("splash_big");
+    public static final RegistryEntry.Reference<SoundEvent> UNDERWATER_BOOM = register("underwater_boom");
+    public static final RegistryEntry.Reference<SoundEvent> ASSEMBLY = register("assembly");
+    public static final RegistryEntry.Reference<SoundEvent> CAMERA_STATIC = register("camera_static");
+    public static final RegistryEntry.Reference<SoundEvent> EXPLOSION_MUFFLED = register("explosion_muffled");
+    public static final RegistryEntry.Reference<SoundEvent> AFTERSHOCK = register("aftershock");
+    public static final RegistryEntry.Reference<SoundEvent> CREAK = register("creak");
+    public static final RegistryEntry.Reference<SoundEvent> SONIC_CRACK = register("sonic_crack");
+    public static final RegistryEntry.Reference<SoundEvent> ENGINE_FAIL = register("engine_fail");
+    public static final RegistryEntry.Reference<SoundEvent> STAGE_SEP = register("stage_sep");
+    public static final RegistryEntry.Reference<SoundEvent> STAGE_CRASH = register("stage_crash");
+    public static final RegistryEntry.Reference<SoundEvent> ENGINE_SPOOL = register("engine_spool");
+    public static final RegistryEntry.Reference<SoundEvent> LIFTOFF_ROAR = register("liftoff_roar");
+    public static final RegistryEntry.Reference<SoundEvent> JET_LOOP = register("jet_loop");
+    public static final RegistryEntry.Reference<SoundEvent> JAMMER_HUM = register("jammer_hum");
+    public static final RegistryEntry.Reference<SoundEvent> FUEL_PUMP = register("fuel_pump");
+    public static final RegistryEntry.Reference<SoundEvent> HATCH_OPEN = register("hatch_open");
+
+    private ModSounds() {
+    }
+
+    private static RegistryEntry.Reference<SoundEvent> register(String name) {
+        Identifier id = BallisticOps.id(name);
+        return Registry.registerReference(Registries.SOUND_EVENT, id, SoundEvent.of(id));
+    }
+
+    public static RegistryEntry<SoundEvent> voice(int index) {
+        return switch (index) {
+            case 1 -> VOICE_FEMALE;
+            case 2 -> VOICE_NEUTRAL;
+            default -> VOICE_MALE;
+        };
+    }
+
+    public static void init() {
+    }
+}

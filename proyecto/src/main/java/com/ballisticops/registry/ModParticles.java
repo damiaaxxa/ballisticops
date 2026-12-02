@@ -1,0 +1,32 @@
+package com.ballisticops.registry;
+
+import com.ballisticops.BallisticOps;
+import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
+import net.minecraft.particle.SimpleParticleType;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+
+/** Big custom particles: vanilla smoke is far too small for a missile strike. */
+public final class ModParticles {
+    public static final SimpleParticleType SMOKE_DARK = register("smoke_dark");
+    public static final SimpleParticleType SMOKE_LIGHT = register("smoke_light");
+    public static final SimpleParticleType DUST_CLOUD = register("dust_cloud");
+    public static final SimpleParticleType FLAME_BIG = register("flame_big");
+    public static final SimpleParticleType SPLASH = register("splash");
+    public static final SimpleParticleType SPARK = register("spark");
+    public static final SimpleParticleType SHOCKWAVE = register("shockwave");
+    public static final SimpleParticleType FALLOUT = register("fallout");
+    public static final SimpleParticleType CONTRAIL = register("contrail");
+    public static final SimpleParticleType FAR_GLOW = register("far_glow");
+    public static final SimpleParticleType FAR_TRAIL = register("far_trail");
+
+    private ModParticles() {
+    }
+
+    private static SimpleParticleType register(String name) {
+        return Registry.register(Registries.PARTICLE_TYPE, BallisticOps.id(name), FabricParticleTypes.simple(true));
+    }
+
+    public static void init() {
+    }
+}

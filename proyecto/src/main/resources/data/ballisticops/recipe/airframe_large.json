@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BNB",
+    "B B",
+    "BBB"
+  ],
+  "key": {
+    "B": "minecraft:iron_block",
+    "N": "minecraft:netherite_ingot"
+  },
+  "result": {
+    "id": "ballisticops:airframe_large",
+    "count": 1
+  }
+}

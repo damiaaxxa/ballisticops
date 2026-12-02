@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "ballisticops:item/propellant_grain"
+  }
+}

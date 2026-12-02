@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/carpet",
+  "textures": {
+    "wool": "ballisticops:block/ash_layer",
+    "particle": "ballisticops:block/ash_layer"
+  }
+}

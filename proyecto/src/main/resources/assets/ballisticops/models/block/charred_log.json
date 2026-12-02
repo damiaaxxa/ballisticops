@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "ballisticops:block/charred_log_top",
+    "side": "ballisticops:block/charred_log"
+  }
+}

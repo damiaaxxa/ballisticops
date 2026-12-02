@@ -1,0 +1,148 @@
+{
+  "parent": "block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "shell": "ballisticops:block/laptop_shell",
+    "keyboard": "ballisticops:block/laptop_keyboard",
+    "screen": "ballisticops:block/laptop_screen",
+    "particle": "ballisticops:block/laptop_shell"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        2
+      ],
+      "to": [
+        15,
+        1,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1.0,
+            15,
+            15.0,
+            16
+          ],
+          "texture": "#shell"
+        },
+        "south": {
+          "uv": [
+            1.0,
+            15,
+            15.0,
+            16
+          ],
+          "texture": "#shell"
+        },
+        "east": {
+          "uv": [
+            2.5,
+            15,
+            13.5,
+            16
+          ],
+          "texture": "#shell"
+        },
+        "west": {
+          "uv": [
+            2.5,
+            15,
+            13.5,
+            16
+          ],
+          "texture": "#shell"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#keyboard"
+        },
+        "down": {
+          "uv": [
+            1.0,
+            2.5,
+            15.0,
+            13.5
+          ],
+          "texture": "#shell"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        1,
+        12
+      ],
+      "to": [
+        15,
+        11,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#screen"
+        },
+        "south": {
+          "uv": [
+            1.0,
+            5,
+            15.0,
+            15
+          ],
+          "texture": "#shell"
+        },
+        "east": {
+          "uv": [
+            7.5,
+            5,
+            8.5,
+            15
+          ],
+          "texture": "#shell"
+        },
+        "west": {
+          "uv": [
+            7.5,
+            5,
+            8.5,
+            15
+          ],
+          "texture": "#shell"
+        },
+        "up": {
+          "uv": [
+            1.0,
+            7.5,
+            15.0,
+            8.5
+          ],
+          "texture": "#shell"
+        },
+        "down": {
+          "uv": [
+            1.0,
+            7.5,
+            15.0,
+            8.5
+          ],
+          "texture": "#shell"
+        }
+      }
+    }
+  ]
+}

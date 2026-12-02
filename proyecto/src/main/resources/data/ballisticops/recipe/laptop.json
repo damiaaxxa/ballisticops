@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "CDC",
+    "IRI"
+  ],
+  "key": {
+    "P": "minecraft:black_stained_glass_pane",
+    "C": "ballisticops:circuit_board",
+    "D": "minecraft:diamond",
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone_block"
+  },
+  "result": {
+    "id": "ballisticops:laptop",
+    "count": 1
+  }
+}

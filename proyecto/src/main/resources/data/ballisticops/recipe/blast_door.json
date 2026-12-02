@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IC",
+    "IC",
+    "IC"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "C": "ballisticops:reinforced_concrete"
+  },
+  "result": {
+    "id": "ballisticops:blast_door",
+    "count": 1
+  }
+}

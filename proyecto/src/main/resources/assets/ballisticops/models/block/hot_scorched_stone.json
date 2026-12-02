@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "ballisticops:block/hot_scorched_stone"
+  }
+}

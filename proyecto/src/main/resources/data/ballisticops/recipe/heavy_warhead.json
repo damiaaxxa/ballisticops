@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WHW",
+    "HBH",
+    "WHW"
+  ],
+  "key": {
+    "W": "ballisticops:light_warhead",
+    "H": "ballisticops:he_charge",
+    "B": "minecraft:blaze_rod"
+  },
+  "result": {
+    "id": "ballisticops:heavy_warhead",
+    "count": 1
+  }
+}

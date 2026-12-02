@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BCB",
+    "B B",
+    "B B"
+  ],
+  "key": {
+    "B": "minecraft:iron_block",
+    "C": "minecraft:copper_block"
+  },
+  "result": {
+    "id": "ballisticops:airframe_medium",
+    "count": 1
+  }
+}

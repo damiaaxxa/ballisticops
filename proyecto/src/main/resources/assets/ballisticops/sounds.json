@@ -1,0 +1,365 @@
+{
+  "explosion_near": {
+    "subtitle": "subtitles.ballisticops.explosion_near",
+    "sounds": [
+      {
+        "name": "ballisticops:explosion_near"
+      },
+      {
+        "name": "ballisticops:explosion_near2"
+      },
+      {
+        "name": "ballisticops:explosion_near3"
+      }
+    ]
+  },
+  "explosion_huge": {
+    "subtitle": "subtitles.ballisticops.explosion_huge",
+    "sounds": [
+      {
+        "name": "ballisticops:explosion_huge"
+      },
+      {
+        "name": "ballisticops:explosion_huge2"
+      },
+      {
+        "name": "ballisticops:explosion_huge3"
+      }
+    ]
+  },
+  "explosion_far": {
+    "subtitle": "subtitles.ballisticops.explosion_far",
+    "sounds": [
+      {
+        "name": "ballisticops:explosion_far"
+      },
+      {
+        "name": "ballisticops:explosion_far2"
+      },
+      {
+        "name": "ballisticops:explosion_far3"
+      }
+    ]
+  },
+  "debris": {
+    "subtitle": "subtitles.ballisticops.debris",
+    "sounds": [
+      {
+        "name": "ballisticops:debris"
+      }
+    ]
+  },
+  "tinnitus": {
+    "subtitle": "subtitles.ballisticops.tinnitus",
+    "sounds": [
+      {
+        "name": "ballisticops:tinnitus"
+      }
+    ]
+  },
+  "rocket_loop": {
+    "subtitle": "subtitles.ballisticops.rocket_loop",
+    "sounds": [
+      {
+        "name": "ballisticops:rocket_loop"
+      }
+    ]
+  },
+  "launch_ignition": {
+    "subtitle": "subtitles.ballisticops.launch_ignition",
+    "sounds": [
+      {
+        "name": "ballisticops:launch_ignition"
+      }
+    ]
+  },
+  "countdown_beep": {
+    "subtitle": "subtitles.ballisticops.countdown_beep",
+    "sounds": [
+      {
+        "name": "ballisticops:countdown_beep"
+      }
+    ]
+  },
+  "countdown_final": {
+    "subtitle": "subtitles.ballisticops.countdown_final",
+    "sounds": [
+      {
+        "name": "ballisticops:countdown_final"
+      }
+    ]
+  },
+  "alarm": {
+    "subtitle": "subtitles.ballisticops.alarm",
+    "sounds": [
+      {
+        "name": "ballisticops:alarm"
+      }
+    ]
+  },
+  "steam_hiss": {
+    "subtitle": "subtitles.ballisticops.steam_hiss",
+    "sounds": [
+      {
+        "name": "ballisticops:steam_hiss"
+      }
+    ]
+  },
+  "incoming": {
+    "subtitle": "subtitles.ballisticops.incoming",
+    "sounds": [
+      {
+        "name": "ballisticops:incoming"
+      }
+    ]
+  },
+  "laptop_boot": {
+    "subtitle": "subtitles.ballisticops.laptop_boot",
+    "sounds": [
+      {
+        "name": "ballisticops:laptop_boot"
+      }
+    ]
+  },
+  "missile_load": {
+    "subtitle": "subtitles.ballisticops.missile_load",
+    "sounds": [
+      {
+        "name": "ballisticops:missile_load"
+      }
+    ]
+  },
+  "link_beep": {
+    "subtitle": "subtitles.ballisticops.link_beep",
+    "sounds": [
+      {
+        "name": "ballisticops:link_beep"
+      }
+    ]
+  },
+  "siren": {
+    "subtitle": "subtitles.ballisticops.siren",
+    "sounds": [
+      {
+        "name": "ballisticops:siren"
+      }
+    ]
+  },
+  "voice_male": {
+    "subtitle": "subtitles.ballisticops.voice_male",
+    "sounds": [
+      {
+        "name": "ballisticops:voice_male"
+      }
+    ]
+  },
+  "voice_female": {
+    "subtitle": "subtitles.ballisticops.voice_female",
+    "sounds": [
+      {
+        "name": "ballisticops:voice_female"
+      }
+    ]
+  },
+  "voice_neutral": {
+    "subtitle": "subtitles.ballisticops.voice_neutral",
+    "sounds": [
+      {
+        "name": "ballisticops:voice_neutral"
+      }
+    ]
+  },
+  "radar_ping": {
+    "subtitle": "subtitles.ballisticops.radar_ping",
+    "sounds": [
+      {
+        "name": "ballisticops:radar_ping"
+      }
+    ]
+  },
+  "interceptor_launch": {
+    "subtitle": "subtitles.ballisticops.interceptor_launch",
+    "sounds": [
+      {
+        "name": "ballisticops:interceptor_launch"
+      }
+    ]
+  },
+  "intercept_boom": {
+    "subtitle": "subtitles.ballisticops.intercept_boom",
+    "sounds": [
+      {
+        "name": "ballisticops:intercept_boom"
+      }
+    ]
+  },
+  "bomblet": {
+    "subtitle": "subtitles.ballisticops.bomblet",
+    "sounds": [
+      {
+        "name": "ballisticops:bomblet"
+      }
+    ]
+  },
+  "cluster_burst": {
+    "subtitle": "subtitles.ballisticops.cluster_burst",
+    "sounds": [
+      {
+        "name": "ballisticops:cluster_burst"
+      }
+    ]
+  },
+  "penetrate": {
+    "subtitle": "subtitles.ballisticops.penetrate",
+    "sounds": [
+      {
+        "name": "ballisticops:penetrate"
+      }
+    ]
+  },
+  "napalm_roar": {
+    "subtitle": "subtitles.ballisticops.napalm_roar",
+    "sounds": [
+      {
+        "name": "ballisticops:napalm_roar"
+      }
+    ]
+  },
+  "splash_big": {
+    "subtitle": "subtitles.ballisticops.splash_big",
+    "sounds": [
+      {
+        "name": "ballisticops:splash_big"
+      }
+    ]
+  },
+  "underwater_boom": {
+    "subtitle": "subtitles.ballisticops.underwater_boom",
+    "sounds": [
+      {
+        "name": "ballisticops:underwater_boom"
+      }
+    ]
+  },
+  "assembly": {
+    "subtitle": "subtitles.ballisticops.assembly",
+    "sounds": [
+      {
+        "name": "ballisticops:assembly"
+      }
+    ]
+  },
+  "camera_static": {
+    "subtitle": "subtitles.ballisticops.camera_static",
+    "sounds": [
+      {
+        "name": "ballisticops:camera_static"
+      }
+    ]
+  },
+  "explosion_muffled": {
+    "subtitle": "subtitles.ballisticops.explosion_muffled",
+    "sounds": [
+      {
+        "name": "ballisticops:explosion_muffled"
+      }
+    ]
+  },
+  "aftershock": {
+    "subtitle": "subtitles.ballisticops.aftershock",
+    "sounds": [
+      {
+        "name": "ballisticops:aftershock"
+      }
+    ]
+  },
+  "creak": {
+    "subtitle": "subtitles.ballisticops.creak",
+    "sounds": [
+      {
+        "name": "ballisticops:creak"
+      }
+    ]
+  },
+  "sonic_crack": {
+    "subtitle": "subtitles.ballisticops.sonic_crack",
+    "sounds": [
+      {
+        "name": "ballisticops:sonic_crack"
+      }
+    ]
+  },
+  "engine_fail": {
+    "subtitle": "subtitles.ballisticops.engine_fail",
+    "sounds": [
+      {
+        "name": "ballisticops:engine_fail"
+      }
+    ]
+  },
+  "stage_sep": {
+    "subtitle": "subtitles.ballisticops.stage_sep",
+    "sounds": [
+      {
+        "name": "ballisticops:stage_sep"
+      }
+    ]
+  },
+  "stage_crash": {
+    "subtitle": "subtitles.ballisticops.stage_crash",
+    "sounds": [
+      {
+        "name": "ballisticops:stage_crash"
+      }
+    ]
+  },
+  "engine_spool": {
+    "subtitle": "subtitles.ballisticops.engine_spool",
+    "sounds": [
+      {
+        "name": "ballisticops:engine_spool"
+      }
+    ]
+  },
+  "liftoff_roar": {
+    "subtitle": "subtitles.ballisticops.liftoff_roar",
+    "sounds": [
+      {
+        "name": "ballisticops:liftoff_roar"
+      }
+    ]
+  },
+  "jet_loop": {
+    "subtitle": "subtitles.ballisticops.jet_loop",
+    "sounds": [
+      {
+        "name": "ballisticops:jet_loop",
+        "stream": false
+      }
+    ]
+  },
+  "jammer_hum": {
+    "subtitle": "subtitles.ballisticops.jammer_hum",
+    "sounds": [
+      {
+        "name": "ballisticops:jammer_hum"
+      }
+    ]
+  },
+  "fuel_pump": {
+    "subtitle": "subtitles.ballisticops.fuel_pump",
+    "sounds": [
+      {
+        "name": "ballisticops:fuel_pump"
+      }
+    ]
+  },
+  "hatch_open": {
+    "subtitle": "subtitles.ballisticops.hatch_open",
+    "sounds": [
+      {
+        "name": "ballisticops:hatch_open"
+      }
+    ]
+  }
+}

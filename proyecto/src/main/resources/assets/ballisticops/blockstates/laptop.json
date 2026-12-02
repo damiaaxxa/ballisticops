@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "ballisticops:block/laptop"
+    },
+    "facing=east": {
+      "model": "ballisticops:block/laptop",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "ballisticops:block/laptop",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "ballisticops:block/laptop",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "LRL",
+    "CGC",
+    "IBI"
+  ],
+  "key": {
+    "L": "minecraft:lightning_rod",
+    "R": "minecraft:redstone_block",
+    "C": "ballisticops:circuit_board",
+    "G": "minecraft:amethyst_shard",
+    "I": "minecraft:iron_ingot",
+    "B": "minecraft:iron_block"
+  },
+  "result": {
+    "id": "ballisticops:radar_jammer",
+    "count": 1
+  }
+}

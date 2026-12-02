@@ -1,0 +1,471 @@
+package com.ballisticops.block;
+
+import com.ballisticops.missile.MissileEntity;
+import com.ballisticops.missile.MissileTier;
+import com.ballisticops.network.PadInfo;
+import com.ballisticops.registry.ModBlockEntities;
+import com.ballisticops.registry.ModBlocks;
+import com.ballisticops.registry.ModDamage;
+import com.ballisticops.registry.ModEntities;
+import com.ballisticops.registry.ModParticles;
+import com.ballisticops.registry.ModSounds;
+import com.ballisticops.util.Fx;
+import com.mojang.serialization.Codec;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.TrapdoorBlock;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.storage.ReadView;
+import net.minecraft.storage.WriteView;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.math.random.Random;
+import net.minecraft.world.World;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+public class LaunchPadBlockEntity extends BlockEntity {
+    public static final int COUNTDOWN_TICKS = 100; // 5 seconds
+    public static final int POST_LAUNCH_TICKS = 160;
+    public static final int MAX_WAYPOINTS = 8;
+    /** How far (blocks, horizontally from the pad center) a Fuel Tank may stand. */
+    public static final int TANK_REACH = 5;
+    public static final int SILO_DEPTH = 48;
+
+    public int tier = -1;
+    public BlockPos target;
+    public int countdown = -1;
+    public int postLaunch = 0;
+    private int scheduled = 0;
+    private int fuel = 0;
+    private int fueling = 0;
+    private int fuelingTotal = 1;
+    private boolean hatchesOpen = false;
+    private boolean chunkForced = false;
+    private final List<BlockPos> route = new ArrayList<>();
+    private UUID lastMissile;
+
+    public LaunchPadBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.LAUNCH_PAD, pos, state);
+    }
+
+    public MissileTier loaded() {
+        return MissileTier.byIndex(tier);
+    }
+
+    public boolean fueled() {
+        MissileTier t = loaded();
+        return t != null && fuel >= t.fuel;
+    }
+
+    public void resetFuel() {
+        fuel = 0;
+        fueling = 0;
+        markDirty();
+    }
+
+    /** 0..100 */
+    public int fuelPercent() {
+        MissileTier t = loaded();
+        if (t == null) return 0;
+        if (fueled()) return 100;
+        if (fueling > 0) return (int) (100.0 * (fuelingTotal - fueling) / fuelingTotal);
+        return 0;
+    }
+
+    public int scheduledTicks() {
+        return scheduled;
+    }
+
+    public int status() {
+        if (countdown >= 0) return PadInfo.COUNTDOWN;
+        if (scheduled > 0) return PadInfo.SCHEDULED;
+        if (postLaunch > 0) return PadInfo.LAUNCHED;
+        if (tier < 0) return PadInfo.EMPTY;
+        if (fueling > 0) return PadInfo.FUELING;
+        if (!fueled()) return PadInfo.NO_FUEL;
+        if (target == null) return PadInfo.NO_TARGET;
+        return PadInfo.READY;
+    }
+
+    public List<BlockPos> route() {
+        return route;
+    }
+
+    public void setRoute(List<BlockPos> waypoints) {
+        route.clear();
+        route.addAll(waypoints);
+        markDirty();
+    }
+
+    /** Ground distance the missile would fly (through the waypoints) to reach the target. */
+    public double plannedDistance(BlockPos t) {
+        double sum = 0;
+        double px = getPos().getX() + 0.5;
+        double pz = getPos().getZ() + 0.5;
+        for (BlockPos wp : route) {
+            sum += Math.hypot(wp.getX() + 0.5 - px, wp.getZ() + 0.5 - pz);
+            px = wp.getX() + 0.5;
+            pz = wp.getZ() + 0.5;
+        }
+        return sum + Math.hypot(t.getX() + 0.5 - px, t.getZ() + 0.5 - pz);
+    }
+
+    /** The missile launched from here, while it is still flying; null otherwise. */
+    public MissileEntity missile(ServerWorld world) {
+        if (lastMissile == null) return null;
+        Entity e = world.getEntity(lastMissile);
+        return e instanceof MissileEntity m && m.isAlive() ? m : null;
+    }
+
+    /** Network id of the last missile launched from here, while it is still flying; -1 otherwise. */
+    public int missileEntityId(ServerWorld world) {
+        MissileEntity m = missile(world);
+        return m != null ? m.getId() : -1;
+    }
+
+    public Text describe() {
+        MissileTier t = loaded();
+        String payload = t == null ? "empty" : t.displayName;
+        String tgt = target == null ? "not set" : target.getX() + " " + target.getY() + " " + target.getZ();
+        String rt = route.isEmpty() ? "direct" : route.size() + " waypoints";
+        String fl = t == null ? "-" : fueled() ? "full" : fueling > 0 ? fuelPercent() + "%" : "EMPTY (needs a Fuel Tank)";
+        return Text.literal("Launch Pad | Payload: " + payload + " | Fuel: " + fl + " | Target: " + tgt + " | Route: " + rt)
+                .formatted(Formatting.AQUA);
+    }
+
+    public void setTarget(BlockPos t) {
+        target = t.toImmutable();
+        markDirty();
+    }
+
+    public boolean startCountdown(ServerWorld world) {
+        if (status() != PadInfo.READY) return false;
+        countdown = COUNTDOWN_TICKS;
+        forceChunk(world, true);
+        setHatches(world, true);
+        markDirty();
+        Fx.soundAround(world, center(), ModSounds.ALARM, 160, 1.0f, 1.0f);
+        return true;
+    }
+
+    /** Starts the countdown after a delay (scheduled launches and salvos). */
+    public boolean schedule(ServerWorld world, int delayTicks) {
+        if (delayTicks <= 0) return startCountdown(world);
+        if (status() != PadInfo.READY) return false;
+        scheduled = delayTicks;
+        forceChunk(world, true);
+        markDirty();
+        return true;
+    }
+
+    public void abortCountdown(ServerWorld world) {
+        if (countdown < 0 && scheduled <= 0) return;
+        boolean wasCounting = countdown >= 0;
+        countdown = -1;
+        scheduled = 0;
+        forceChunk(world, false);
+        setHatches(world, false);
+        markDirty();
+        if (wasCounting) {
+            Fx.titleAround(world, center(), 96, Text.literal("ABORTED").formatted(Formatting.GOLD, Formatting.BOLD),
+                    Text.literal("Launch sequence cancelled").formatted(Formatting.GRAY), 0, 30, 10);
+        }
+    }
+
+    public void shutdown(ServerWorld world) {
+        countdown = -1;
+        scheduled = 0;
+        postLaunch = 0;
+        forceChunk(world, false);
+    }
+
+    private void forceChunk(ServerWorld world, boolean on) {
+        if (on == chunkForced) return;
+        chunkForced = on;
+        world.setChunkForced(getPos().getX() >> 4, getPos().getZ() >> 4, on);
+    }
+
+    private Vec3d center() {
+        return new Vec3d(getPos().getX() + 0.5, getPos().getY() + 0.5, getPos().getZ() + 0.5);
+    }
+
+    @Override
+    protected void writeData(WriteView view) {
+        super.writeData(view);
+        view.putInt("tier", tier);
+        view.putInt("countdown", countdown);
+        view.putInt("postLaunch", postLaunch);
+        view.putInt("scheduled", scheduled);
+        view.putInt("fuel", fuel);
+        view.putInt("fueling", fueling);
+        view.putInt("fuelingTotal", fuelingTotal);
+        view.putInt("hatchesOpen", hatchesOpen ? 1 : 0);
+        view.putInt("chunkForced", chunkForced ? 1 : 0);
+        if (target != null) view.put("target", BlockPos.CODEC, target);
+        view.put("route", BlockPos.CODEC.listOf(), new ArrayList<>(route));
+        if (lastMissile != null) view.put("lastMissile", Codec.STRING, lastMissile.toString());
+    }
+
+    @Override
+    protected void readData(ReadView view) {
+        super.readData(view);
+        tier = view.getInt("tier", -1);
+        countdown = view.getInt("countdown", -1);
+        postLaunch = view.getInt("postLaunch", 0);
+        scheduled = view.getInt("scheduled", 0);
+        fuel = view.getInt("fuel", 0);
+        fueling = view.getInt("fueling", 0);
+        fuelingTotal = Math.max(1, view.getInt("fuelingTotal", 1));
+        hatchesOpen = view.getInt("hatchesOpen", 0) == 1;
+        chunkForced = view.getInt("chunkForced", 0) == 1;
+        target = view.read("target", BlockPos.CODEC).orElse(null);
+        route.clear();
+        view.read("route", BlockPos.CODEC.listOf()).ifPresent(route::addAll);
+        lastMissile = view.read("lastMissile", Codec.STRING).map(s -> {
+            try {
+                return UUID.fromString(s);
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+        }).orElse(null);
+    }
+
+    public static void serverTick(World world, BlockPos pos, BlockState state, LaunchPadBlockEntity be) {
+        if (world instanceof ServerWorld sw) be.tickServer(sw);
+    }
+
+    private void tickServer(ServerWorld world) {
+        tickFuel(world);
+        if (scheduled > 0) {
+            scheduled--;
+            if (scheduled % 20 == 0 && scheduled > 0 && scheduled <= 200) {
+                Fx.soundAround(world, center(), ModSounds.COUNTDOWN_BEEP, 48, 0.5f, 0.8f);
+            }
+            if (scheduled == 0) {
+                if (status() == PadInfo.READY) {
+                    countdown = COUNTDOWN_TICKS;
+                    setHatches(world, true);
+                    Fx.soundAround(world, center(), ModSounds.ALARM, 160, 1.0f, 1.0f);
+                } else {
+                    forceChunk(world, false);
+                }
+            }
+            markDirty();
+        }
+        if (countdown >= 0) {
+            MissileTier t = loaded();
+            if (t == null || target == null) {
+                countdown = -1;
+                forceChunk(world, false);
+                setHatches(world, false);
+                markDirty();
+                return;
+            }
+            Vec3d c = center();
+            if (countdown % 20 == 0 && countdown > 0) announce(world, countdown / 20, t);
+            if (countdown <= 70) steam(world, c, 1.0f - countdown / 70.0f);
+            if (countdown == 70) Fx.soundAround(world, c, ModSounds.STEAM_HISS, 64, 1.0f, 1.0f);
+            if (countdown == 30) Fx.soundAround(world, c, ModSounds.ENGINE_SPOOL, 220, 1.0f, enginePitch(t));
+            if (countdown <= 60 && countdown % 10 == 0) hurtNearby(world, 4.0, 2.0f, false);
+            if (countdown == 0) {
+                launch(world, t);
+                countdown = -1;
+            } else {
+                countdown--;
+            }
+            markDirty();
+        }
+        if (postLaunch > 0) {
+            exhaust(world, POST_LAUNCH_TICKS - postLaunch);
+            postLaunch--;
+            if (postLaunch == POST_LAUNCH_TICKS - 70) setHatches(world, false);
+            if (postLaunch == 0) forceChunk(world, false);
+            markDirty();
+        }
+    }
+
+    private static float enginePitch(MissileTier t) {
+        return switch (t) {
+            case TITAN -> 0.78f;
+            case TEMPEST, PERFORATOR, NAPALM -> 0.92f;
+            case CRUISE -> 1.25f;
+            default -> 1.08f;
+        };
+    }
+
+    // ------------------------------------------------------------------ fuel
+
+    private void tickFuel(ServerWorld world) {
+        MissileTier t = loaded();
+        if (t == null || countdown >= 0 || postLaunch > 0) return;
+        if (fueling > 0) {
+            fueling--;
+            Vec3d c = center();
+            if (fueling % 40 == 0) Fx.soundAround(world, c, ModSounds.FUEL_PUMP, 24, 0.7f, 1.0f);
+            if (fueling % 4 == 0) {
+                Random r = world.getRandom();
+                Fx.particles(world, ParticleTypes.CLOUD, c.x + r.nextGaussian() * 0.4, c.y + 1.0 + r.nextDouble() * t.segments, c.z + r.nextGaussian() * 0.4,
+                        0, 0, 0.02, 0, 1.0, 48, false);
+            }
+            if (fueling == 0) {
+                fuel = t.fuel;
+                Fx.soundAround(world, c, SoundEvents.BLOCK_IRON_TRAPDOOR_CLOSE, 24, 0.8f, 0.7f);
+            }
+            markDirty();
+            return;
+        }
+        if (fueled() || world.getTime() % 40 != Math.floorMod(getPos().hashCode(), 40)) return;
+        int need = t.fuel - fuel;
+        FuelTankBlockEntity tank = findTank(world, need);
+        if (tank != null && tank.take(need)) {
+            fuelingTotal = Math.max(20, t.fuelTicks);
+            fueling = fuelingTotal;
+            markDirty();
+        }
+    }
+
+    private FuelTankBlockEntity findTank(ServerWorld world, int need) {
+        BlockPos p = getPos();
+        for (BlockPos q : BlockPos.iterate(p.add(-TANK_REACH, -1, -TANK_REACH), p.add(TANK_REACH, 2, TANK_REACH))) {
+            if (world.getBlockEntity(q) instanceof FuelTankBlockEntity tank && tank.fuel() >= need) return tank;
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ silo
+
+    /** Opens / closes the Silo Hatches stacked over the pad (any height up to SILO_DEPTH blocks). */
+    private void setHatches(ServerWorld world, boolean open) {
+        if (open == hatchesOpen) return;
+        hatchesOpen = open;
+        BlockPos p = getPos();
+        boolean any = false;
+        BlockPos.Mutable q = new BlockPos.Mutable();
+        for (int dy = 1; dy <= SILO_DEPTH; dy++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    q.set(p.getX() + dx, p.getY() + dy, p.getZ() + dz);
+                    BlockState s = world.getBlockState(q);
+                    if (s.isOf(ModBlocks.SILO_HATCH) && s.get(TrapdoorBlock.OPEN) != open) {
+                        world.setBlockState(q, s.with(TrapdoorBlock.OPEN, open), Block.NOTIFY_ALL);
+                        if (!any) Fx.soundAround(world, Vec3d.ofCenter(q), ModSounds.HATCH_OPEN, 96, 1.0f, open ? 1.0f : 0.85f);
+                        any = true;
+                    }
+                }
+            }
+        }
+        markDirty();
+    }
+
+    // ------------------------------------------------------------------ countdown & launch
+
+    private void announce(ServerWorld world, int seconds, MissileTier t) {
+        Formatting color = seconds >= 4 ? Formatting.YELLOW : seconds >= 2 ? Formatting.GOLD : Formatting.RED;
+        Fx.titleAround(world, center(), 96, Text.literal(String.valueOf(seconds)).formatted(color, Formatting.BOLD),
+                Text.literal("LAUNCH SEQUENCE - " + t.displayName.toUpperCase()).formatted(Formatting.GRAY), 0, 22, 4);
+        Fx.soundAround(world, center(), seconds == 1 ? ModSounds.COUNTDOWN_FINAL : ModSounds.COUNTDOWN_BEEP, 72, 1.0f, 1.0f);
+    }
+
+    /** Steam venting from the flame trench during the last seconds of the countdown. */
+    private void steam(ServerWorld world, Vec3d c, float f) {
+        Random r = world.getRandom();
+        int n = 1 + (int) (f * 4);
+        for (int i = 0; i < n; i++) {
+            double a = r.nextDouble() * Math.PI * 2;
+            double rad = 1.0 + r.nextDouble() * 1.4;
+            Fx.particles(world, ModParticles.SMOKE_LIGHT, c.x + Math.cos(a) * rad, c.y, c.z + Math.sin(a) * rad, 0,
+                    Math.cos(a) * 0.5, 0.3 + r.nextDouble() * 0.5, Math.sin(a) * 0.5, 0.15 + f * 0.2, 160, false);
+        }
+        Fx.particles(world, ParticleTypes.WHITE_SMOKE, c.x, c.y + 0.2, c.z, (int) (4 + 10 * f), 1.4, 0.2, 1.4, 0.04, 128, false);
+    }
+
+    private void hurtNearby(ServerWorld world, double radius, float amount, boolean fire) {
+        Box box = new Box(getPos()).expand(radius, 3.0, radius);
+        DamageSource source = world.getDamageSources().create(ModDamage.STEAM);
+        for (LivingEntity e : world.getEntitiesByClass(LivingEntity.class, box, LivingEntity::isAlive)) {
+            e.damage(world, source, amount);
+            if (fire) e.setOnFireFor(3.0f);
+        }
+    }
+
+    private void launch(ServerWorld world, MissileTier t) {
+        BlockPos pos = getPos();
+        for (int i = 1; i <= t.segments; i++) {
+            BlockPos p = pos.up(i);
+            if (world.getBlockState(p).isOf(ModBlocks.MISSILE_SEGMENT)) {
+                world.setBlockState(p, Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL);
+            }
+        }
+        MissileEntity missile = new MissileEntity(ModEntities.typeOf(t), world);
+        missile.prepare(new Vec3d(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5), target, route, pos);
+        world.spawnEntity(missile);
+        lastMissile = missile.getUuid();
+
+        tier = -1;
+        fuel = 0;
+        postLaunch = POST_LAUNCH_TICKS;
+        markDirty();
+
+        Vec3d c = center().add(0, 0.6, 0);
+        Random r = world.getRandom();
+        float pitch = enginePitch(t);
+        Fx.soundAround(world, c, ModSounds.LAUNCH_IGNITION, 420, 1.0f, pitch);
+        Fx.soundAround(world, c, ModSounds.LIFTOFF_ROAR, 520, 1.0f, pitch);
+        Fx.soundAround(world, c, SoundEvents.ENTITY_FIREWORK_ROCKET_LAUNCH, 64, 1.0f, 0.5f);
+        // Fireball rolling out of the flame trench in every direction.
+        int big = t == MissileTier.TITAN ? 150 : t.big() ? 115 : 90;
+        for (int i = 0; i < big; i++) {
+            double a = r.nextDouble() * Math.PI * 2;
+            double sp = 0.4 + r.nextDouble() * 0.9;
+            Fx.particles(world, ModParticles.FLAME_BIG, c.x, c.y, c.z, 0, Math.cos(a) * sp, 0.05 + r.nextDouble() * 0.25,
+                    Math.sin(a) * sp, 1.0, 320, true);
+        }
+        for (int i = 0; i < 40; i++) {
+            Fx.particles(world, ModParticles.FLAME_BIG, c.x, c.y, c.z, 0, r.nextGaussian() * 0.15, 0.5 + r.nextDouble() * 0.9,
+                    r.nextGaussian() * 0.15, 1.0, 320, true);
+        }
+        for (int i = 0; i < 40; i++) {
+            double a = r.nextDouble() * Math.PI * 2;
+            Fx.particles(world, ModParticles.SMOKE_LIGHT, c.x, c.y, c.z, 0, Math.cos(a), 0.08, Math.sin(a), 0.6 + r.nextDouble() * 0.6, 320, true);
+        }
+        Fx.particles(world, ParticleTypes.FLAME, c.x, c.y, c.z, 200, 1.5, 0.3, 1.5, 0.3, 256, true);
+        Fx.particles(world, ParticleTypes.LAVA, c.x, c.y, c.z, 40, 1.5, 0.2, 1.5, 0.0, 256, true);
+        Fx.particles(world, ParticleTypes.EXPLOSION, c.x, c.y, c.z, 8, 1.5, 0.3, 1.5, 0.0, 256, true);
+        Fx.titleAround(world, c, 96, Text.literal("LIFTOFF").formatted(Formatting.RED, Formatting.BOLD),
+                Text.literal(t.displayName).formatted(Formatting.GRAY), 0, 30, 10);
+        Fx.shakeAround(world, c, 64, t == MissileTier.TITAN ? 1.2f : 0.9f, 50);
+        hurtNearby(world, 6.0, 4.0f, true);
+    }
+
+    /** Huge billowing launch cloud that spreads across the ground and slowly fades. */
+    private void exhaust(ServerWorld world, int age) {
+        Random r = world.getRandom();
+        Vec3d c = center().add(0, 0.3, 0);
+        double f = 1.0 - age / (double) POST_LAUNCH_TICKS;
+        if (age < 40) {
+            for (int i = 0; i < 4; i++) {
+                double a = r.nextDouble() * Math.PI * 2;
+                Fx.particles(world, ModParticles.FLAME_BIG, c.x, c.y, c.z, 0, Math.cos(a) * 0.6, 0.15, Math.sin(a) * 0.6, 1.0, 200, false);
+            }
+        }
+        if (age % 2 == 0) {
+            double a = r.nextDouble() * Math.PI * 2;
+            Fx.particles(world, ModParticles.SMOKE_LIGHT, c.x + Math.cos(a), c.y, c.z + Math.sin(a), 0,
+                    Math.cos(a), 0.05 + r.nextDouble() * 0.08, Math.sin(a), 0.4 + r.nextDouble() * 0.5 * f, 240, false);
+        }
+        if (age < 60 && age % 10 == 0) hurtNearby(world, 6.5, 3.0f, true);
+    }
+}

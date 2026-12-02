@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DBD",
+    "BMB",
+    "DQD"
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "B": "ballisticops:circuit_board",
+    "M": "ballisticops:radar_mk2",
+    "Q": "minecraft:quartz_block"
+  },
+  "result": {
+    "id": "ballisticops:radar_mk3",
+    "count": 1
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IGI",
+    "DCD",
+    "OOO"
+  ],
+  "key": {
+    "I": "minecraft:iron_block",
+    "G": "ballisticops:guidance_chip",
+    "D": "minecraft:dispenser",
+    "C": "ballisticops:circuit_board",
+    "O": "minecraft:obsidian"
+  },
+  "result": {
+    "id": "ballisticops:interceptor_launcher",
+    "count": 1
+  }
+}

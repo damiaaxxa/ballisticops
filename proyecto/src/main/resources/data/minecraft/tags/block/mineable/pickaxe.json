@@ -1,0 +1,24 @@
+{
+  "replace": false,
+  "values": [
+    "ballisticops:laptop",
+    "ballisticops:launch_pad_frame",
+    "ballisticops:launch_pad_core",
+    "ballisticops:missile_segment",
+    "ballisticops:scorched_stone",
+    "ballisticops:hot_scorched_stone",
+    "ballisticops:reinforced_concrete",
+    "ballisticops:assembly_table",
+    "ballisticops:siren",
+    "ballisticops:interceptor_launcher",
+    "ballisticops:radar_mk1",
+    "ballisticops:radar_mk2",
+    "ballisticops:radar_mk3",
+    "ballisticops:radar_mk4",
+    "ballisticops:radar_mk5",
+    "ballisticops:fuel_tank",
+    "ballisticops:radar_jammer",
+    "ballisticops:silo_hatch",
+    "ballisticops:blast_door"
+  ]
+}

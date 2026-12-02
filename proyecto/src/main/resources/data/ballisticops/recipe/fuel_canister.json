@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ICI",
+    "IPI",
+    "III"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "C": "minecraft:copper_ingot",
+    "P": "ballisticops:propellant_grain"
+  },
+  "result": {
+    "id": "ballisticops:fuel_canister",
+    "count": 2
+  }
+}

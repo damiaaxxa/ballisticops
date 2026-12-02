@@ -1,0 +1,6 @@
+{
+  "parent": "ballisticops:block/radar_template",
+  "textures": {
+    "dish": "ballisticops:block/radar_dish_mk2"
+  }
+}

@@ -1,0 +1,77 @@
+package com.ballisticops.registry;
+
+import com.ballisticops.BallisticOps;
+import com.ballisticops.missile.BombletEntity;
+import com.ballisticops.missile.InterceptorEntity;
+import com.ballisticops.missile.MissileEntity;
+import com.ballisticops.missile.MissileTier;
+import com.ballisticops.missile.SpentStageEntity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.SpawnGroup;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.registry.RegistryKeys;
+
+public final class ModEntities {
+    public static final EntityType<MissileEntity> STRIKER = missile("missile_striker", MissileTier.STRIKER, 1.0f);
+    public static final EntityType<MissileEntity> TEMPEST = missile("missile_tempest", MissileTier.TEMPEST, 1.0f);
+    public static final EntityType<MissileEntity> TITAN = missile("missile_titan", MissileTier.TITAN, 1.5f);
+    public static final EntityType<MissileEntity> CLUSTER = missile("missile_cluster", MissileTier.CLUSTER, 1.0f);
+    public static final EntityType<MissileEntity> PERFORATOR = missile("missile_perforator", MissileTier.PERFORATOR, 1.0f);
+    public static final EntityType<MissileEntity> NAPALM = missile("missile_napalm", MissileTier.NAPALM, 1.0f);
+    public static final EntityType<MissileEntity> CRUISE = missile("missile_cruise", MissileTier.CRUISE, 1.0f);
+
+    public static final EntityType<SpentStageEntity> SPENT_STAGE = register("spent_stage",
+            EntityType.Builder.<SpentStageEntity>create(SpentStageEntity::new, SpawnGroup.MISC)
+                    .dimensions(1.0f, 1.0f).maxTrackingRange(16).trackingTickInterval(2).makeFireImmune());
+
+    public static final EntityType<InterceptorEntity> INTERCEPTOR = register("interceptor",
+            EntityType.Builder.<InterceptorEntity>create(InterceptorEntity::new, SpawnGroup.MISC)
+                    .dimensions(0.5f, 0.5f).maxTrackingRange(16).trackingTickInterval(1).makeFireImmune());
+
+    public static final EntityType<BombletEntity> BOMBLET = register("bomblet",
+            EntityType.Builder.<BombletEntity>create(BombletEntity::new, SpawnGroup.MISC)
+                    .dimensions(0.35f, 0.35f).maxTrackingRange(12).trackingTickInterval(1).makeFireImmune());
+
+    private ModEntities() {
+    }
+
+    private static EntityType<MissileEntity> missile(String name, MissileTier tier, float width) {
+        return register(name, EntityType.Builder.<MissileEntity>create(MissileEntity::new, SpawnGroup.MISC)
+                .dimensions(width, tier.segments)
+                .maxTrackingRange(20)
+                .trackingTickInterval(1)
+                .makeFireImmune());
+    }
+
+    private static <T extends net.minecraft.entity.Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
+        RegistryKey<EntityType<?>> key = RegistryKey.of(RegistryKeys.ENTITY_TYPE, BallisticOps.id(name));
+        return Registry.register(Registries.ENTITY_TYPE, key, builder.build(key));
+    }
+
+    public static EntityType<MissileEntity> typeOf(MissileTier tier) {
+        return switch (tier) {
+            case STRIKER -> STRIKER;
+            case TEMPEST -> TEMPEST;
+            case TITAN -> TITAN;
+            case CLUSTER -> CLUSTER;
+            case PERFORATOR -> PERFORATOR;
+            case NAPALM -> NAPALM;
+            case CRUISE -> CRUISE;
+        };
+    }
+
+    public static MissileTier tierOf(EntityType<?> type) {
+        if (type == TITAN) return MissileTier.TITAN;
+        if (type == TEMPEST) return MissileTier.TEMPEST;
+        if (type == CLUSTER) return MissileTier.CLUSTER;
+        if (type == PERFORATOR) return MissileTier.PERFORATOR;
+        if (type == NAPALM) return MissileTier.NAPALM;
+        if (type == CRUISE) return MissileTier.CRUISE;
+        return MissileTier.STRIKER;
+    }
+
+    public static void init() {
+    }
+}

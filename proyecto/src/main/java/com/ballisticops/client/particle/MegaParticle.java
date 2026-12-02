@@ -1,0 +1,235 @@
+package com.ballisticops.client.particle;
+
+import com.ballisticops.client.ClientWind;
+import net.minecraft.client.particle.AnimatedParticle;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.ParticleFactory;
+import net.minecraft.client.particle.SpriteProvider;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.particle.SimpleParticleType;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.random.Random;
+import net.minecraft.world.LightType;
+
+/**
+ * Big, long-lived billboard particles: thick smoke you can't see through that slowly dissolves,
+ * dust clouds, fireballs, water spray, glowing shrapnel, the blast wave, falling ash, contrails and
+ * the oversized versions used for missiles far away. Minecraft-style pixel textures, just bigger.
+ * Smoke-like particles drift with the wind; rain makes smoke clear faster.
+ */
+public class MegaParticle extends AnimatedParticle {
+    public enum Style {
+        SMOKE_DARK, SMOKE_LIGHT, DUST_CLOUD, FLAME_BIG, SPLASH, SPARK, SHOCKWAVE, FALLOUT, CONTRAIL, FAR_GLOW, FAR_TRAIL
+    }
+
+    private final Style style;
+    private final float baseScale;
+    private final float growth;
+    private final float startAlpha;
+    private final int fadeIn;
+    private final float holdFraction;
+    private final float windDrift;
+    private final boolean glow;
+
+    protected MegaParticle(ClientWorld world, double x, double y, double z, double vx, double vy, double vz,
+                           SpriteProvider sprites, Style style, Random random) {
+        super(world, x, y, z, sprites, 0.0f);
+        this.style = style;
+        this.velocityX = vx;
+        this.velocityY = vy;
+        this.velocityZ = vz;
+        float s;
+        float drift = 0.0f;
+        boolean lit = false;
+        switch (style) {
+            case SMOKE_DARK -> {
+                float g = 0.13f + random.nextFloat() * 0.14f;
+                this.setColor(g, g * 0.97f, g * 0.94f);
+                s = 1.6f + random.nextFloat() * 1.6f;
+                this.maxAge = 300 + random.nextInt(400);
+                this.gravityStrength = -0.006f;
+                this.velocityMultiplier = 0.955f;
+                this.startAlpha = 0.92f;
+                this.fadeIn = 6;
+                this.holdFraction = 0.35f;
+                this.growth = 1.4f;
+                drift = 0.05f;
+            }
+            case SMOKE_LIGHT -> {
+                float g = 0.72f + random.nextFloat() * 0.18f;
+                this.setColor(g, g, g * 0.98f);
+                s = 1.0f + random.nextFloat() * 1.3f;
+                this.maxAge = 160 + random.nextInt(220);
+                this.gravityStrength = -0.004f;
+                this.velocityMultiplier = 0.95f;
+                this.startAlpha = 0.75f;
+                this.fadeIn = 5;
+                this.holdFraction = 0.3f;
+                this.growth = 1.2f;
+                drift = 0.05f;
+            }
+            case DUST_CLOUD -> {
+                float g = 0.85f + random.nextFloat() * 0.15f;
+                this.setColor(0.62f * g, 0.53f * g, 0.42f * g);
+                s = 1.2f + random.nextFloat() * 1.3f;
+                this.maxAge = 100 + random.nextInt(140);
+                this.gravityStrength = 0.004f;
+                this.velocityMultiplier = 0.9f;
+                this.startAlpha = 0.8f;
+                this.fadeIn = 3;
+                this.holdFraction = 0.25f;
+                this.growth = 1.0f;
+                drift = 0.03f;
+            }
+            case FLAME_BIG -> {
+                this.setColor(1.0f, 0.85f + random.nextFloat() * 0.15f, 0.7f + random.nextFloat() * 0.3f);
+                s = 0.6f + random.nextFloat() * 0.9f;
+                this.maxAge = 14 + random.nextInt(18);
+                this.gravityStrength = -0.02f;
+                this.velocityMultiplier = 0.9f;
+                this.startAlpha = 0.95f;
+                this.fadeIn = 1;
+                this.holdFraction = 0.4f;
+                this.growth = 0.6f;
+                lit = true;
+            }
+            case SPARK -> {
+                this.setColor(1.0f, 0.72f + random.nextFloat() * 0.2f, 0.25f + random.nextFloat() * 0.2f);
+                s = 0.07f + random.nextFloat() * 0.07f;
+                this.maxAge = 25 + random.nextInt(35);
+                this.gravityStrength = 0.9f;
+                this.velocityMultiplier = 0.975f;
+                this.startAlpha = 1.0f;
+                this.fadeIn = 1;
+                this.holdFraction = 0.6f;
+                this.growth = -0.4f;
+                lit = true;
+            }
+            case SHOCKWAVE -> {
+                float g = 0.88f + random.nextFloat() * 0.1f;
+                this.setColor(g, g, g);
+                s = 1.6f + random.nextFloat() * 1.6f;
+                this.maxAge = 14 + random.nextInt(10);
+                this.gravityStrength = 0.0f;
+                this.velocityMultiplier = 0.88f;
+                this.startAlpha = 0.55f;
+                this.fadeIn = 1;
+                this.holdFraction = 0.2f;
+                this.growth = 1.5f;
+            }
+            case FALLOUT -> {
+                float g = 0.32f + random.nextFloat() * 0.25f;
+                this.setColor(g, g * 0.98f, g * 0.95f);
+                s = 0.07f + random.nextFloat() * 0.08f;
+                this.maxAge = 220 + random.nextInt(140);
+                this.gravityStrength = 0.012f;
+                this.velocityMultiplier = 0.99f;
+                this.startAlpha = 0.9f;
+                this.fadeIn = 4;
+                this.holdFraction = 0.75f;
+                this.growth = 0.0f;
+                drift = 0.12f;
+            }
+            case CONTRAIL -> {
+                float g = 0.86f + random.nextFloat() * 0.1f;
+                this.setColor(g, g, g);
+                s = 1.0f + random.nextFloat() * 0.8f;
+                this.maxAge = 500 + random.nextInt(300);
+                this.gravityStrength = -0.0008f;
+                this.velocityMultiplier = 0.96f;
+                this.startAlpha = 0.5f;
+                this.fadeIn = 4;
+                this.holdFraction = 0.25f;
+                this.growth = 3.0f;
+                drift = 0.05f;
+            }
+            case FAR_GLOW -> {
+                this.setColor(1.0f, 0.9f, 0.65f);
+                s = 3.5f + random.nextFloat();
+                this.maxAge = 3;
+                this.gravityStrength = 0.0f;
+                this.velocityMultiplier = 1.0f;
+                this.startAlpha = 1.0f;
+                this.fadeIn = 1;
+                this.holdFraction = 0.6f;
+                this.growth = 0.0f;
+                lit = true;
+            }
+            case FAR_TRAIL -> {
+                float g = 0.84f + random.nextFloat() * 0.1f;
+                this.setColor(g, g, g);
+                s = 4.0f + random.nextFloat() * 2.0f;
+                this.maxAge = 400 + random.nextInt(200);
+                this.gravityStrength = -0.0005f;
+                this.velocityMultiplier = 0.97f;
+                this.startAlpha = 0.45f;
+                this.fadeIn = 4;
+                this.holdFraction = 0.3f;
+                this.growth = 1.5f;
+                drift = 0.05f;
+            }
+            default -> {
+                this.setColor(0.6f + random.nextFloat() * 0.15f, 0.8f + random.nextFloat() * 0.1f, 1.0f);
+                s = 0.25f + random.nextFloat() * 0.35f;
+                this.maxAge = 30 + random.nextInt(30);
+                this.gravityStrength = 1.5f;
+                this.velocityMultiplier = 0.98f;
+                this.startAlpha = 0.9f;
+                this.fadeIn = 1;
+                this.holdFraction = 0.6f;
+                this.growth = 0.4f;
+            }
+        }
+        if (drift > 0 && world.isRaining() && style != Style.FALLOUT) this.maxAge = (int) (this.maxAge * 0.7f);
+        this.windDrift = drift;
+        this.glow = lit;
+        this.baseScale = s;
+        this.scale = s;
+        this.setAlpha(fadeIn > 1 ? 0.0f : startAlpha);
+        this.setSprite(sprites.getSprite(random));
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (windDrift > 0) {
+            this.velocityX += ClientWind.x * windDrift;
+            this.velocityZ += ClientWind.z * windDrift;
+        }
+        float life = this.maxAge <= 0 ? 1.0f : (float) this.age / (float) this.maxAge;
+        float a = startAlpha;
+        if (this.age < fadeIn) a *= (float) this.age / (float) fadeIn;
+        if (life > holdFraction) a *= 1.0f - (life - holdFraction) / (1.0f - holdFraction);
+        this.setAlpha(MathHelper.clamp(a, 0.0f, 1.0f));
+        this.scale = Math.max(0.01f, baseScale * (1.0f + growth * life));
+        if (style == Style.SPARK) this.setColor(1.0f, Math.max(0.25f, 0.85f - life * 0.6f), Math.max(0.1f, 0.4f - life * 0.4f));
+    }
+
+    @Override
+    public int getBrightness(float tint) {
+        if (glow) return 0xF000F0;
+        BlockPos p = BlockPos.ofFloored(this.x, this.y, this.z);
+        // Far away (unloaded) or above the world: lit by the sky.
+        if (!this.world.isChunkLoaded(p.getX() >> 4, p.getZ() >> 4) || p.getY() >= this.world.getTopYInclusive()) return 15 << 20;
+        int sky = this.world.getLightLevel(LightType.SKY, p);
+        int block = this.world.getLightLevel(LightType.BLOCK, p);
+        return sky << 20 | block << 4;
+    }
+
+    public static class Factory implements ParticleFactory<SimpleParticleType> {
+        private final SpriteProvider sprites;
+        private final Style style;
+
+        public Factory(SpriteProvider sprites, Style style) {
+            this.sprites = sprites;
+            this.style = style;
+        }
+
+        @Override
+        public Particle createParticle(SimpleParticleType type, ClientWorld world, double x, double y, double z,
+                                       double vx, double vy, double vz, Random random) {
+            return new MegaParticle(world, x, y, z, vx, vy, vz, sprites, style, random);
+        }
+    }
+}

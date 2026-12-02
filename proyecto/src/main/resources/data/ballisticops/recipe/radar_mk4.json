@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "EGE",
+    "GMG",
+    "EAE"
+  ],
+  "key": {
+    "E": "minecraft:emerald",
+    "G": "ballisticops:guidance_chip",
+    "M": "ballisticops:radar_mk3",
+    "A": "minecraft:amethyst_block"
+  },
+  "result": {
+    "id": "ballisticops:radar_mk4",
+    "count": 1
+  }
+}

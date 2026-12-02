@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "active=false": {
+      "model": "ballisticops:block/radar_jammer"
+    },
+    "active=true": {
+      "model": "ballisticops:block/radar_jammer_on"
+    }
+  }
+}

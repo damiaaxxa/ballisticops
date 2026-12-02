@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CIC",
+    "ICI",
+    "CIC"
+  ],
+  "key": {
+    "C": "minecraft:gray_concrete",
+    "I": "minecraft:iron_bars"
+  },
+  "result": {
+    "id": "ballisticops:reinforced_concrete",
+    "count": 6
+  }
+}

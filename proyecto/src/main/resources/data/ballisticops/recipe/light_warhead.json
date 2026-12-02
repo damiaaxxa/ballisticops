@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "HGH",
+    "GFG",
+    "HGH"
+  ],
+  "key": {
+    "H": "ballisticops:he_charge",
+    "G": "minecraft:gunpowder",
+    "F": "minecraft:fire_charge"
+  },
+  "result": {
+    "id": "ballisticops:light_warhead",
+    "count": 1
+  }
+}

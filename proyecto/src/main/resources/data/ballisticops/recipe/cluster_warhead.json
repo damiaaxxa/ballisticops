@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NHN",
+    "HLH",
+    "NHN"
+  ],
+  "key": {
+    "N": "minecraft:iron_nugget",
+    "H": "ballisticops:he_charge",
+    "L": "ballisticops:light_warhead"
+  },
+  "result": {
+    "id": "ballisticops:cluster_warhead",
+    "count": 1
+  }
+}

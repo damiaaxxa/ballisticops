@@ -7,8 +7,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip source
-        run: unzip -o codigo.zip -d proyecto
+      - name: Source (folder "proyecto", or codigo.zip as before)
+        run: |
+          if [ ! -f proyecto/build.gradle ]; then unzip -o codigo.zip -d proyecto; fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

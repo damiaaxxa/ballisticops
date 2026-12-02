@@ -1,0 +1,220 @@
+{
+  "variants": {
+    "kind=1,seg=0": {
+      "model": "ballisticops:block/missile_striker_0"
+    },
+    "kind=1,seg=1": {
+      "model": "ballisticops:block/missile_striker_1"
+    },
+    "kind=1,seg=2": {
+      "model": "ballisticops:block/missile_striker_1"
+    },
+    "kind=1,seg=3": {
+      "model": "ballisticops:block/missile_striker_1"
+    },
+    "kind=1,seg=4": {
+      "model": "ballisticops:block/missile_striker_1"
+    },
+    "kind=1,seg=5": {
+      "model": "ballisticops:block/missile_striker_1"
+    },
+    "kind=1,seg=6": {
+      "model": "ballisticops:block/missile_striker_1"
+    },
+    "kind=1,seg=7": {
+      "model": "ballisticops:block/missile_striker_1"
+    },
+    "kind=2,seg=0": {
+      "model": "ballisticops:block/missile_tempest_0"
+    },
+    "kind=2,seg=1": {
+      "model": "ballisticops:block/missile_tempest_1"
+    },
+    "kind=2,seg=2": {
+      "model": "ballisticops:block/missile_tempest_2"
+    },
+    "kind=2,seg=3": {
+      "model": "ballisticops:block/missile_tempest_3"
+    },
+    "kind=2,seg=4": {
+      "model": "ballisticops:block/missile_tempest_3"
+    },
+    "kind=2,seg=5": {
+      "model": "ballisticops:block/missile_tempest_3"
+    },
+    "kind=2,seg=6": {
+      "model": "ballisticops:block/missile_tempest_3"
+    },
+    "kind=2,seg=7": {
+      "model": "ballisticops:block/missile_tempest_3"
+    },
+    "kind=3,seg=0": {
+      "model": "ballisticops:block/missile_titan_0"
+    },
+    "kind=3,seg=1": {
+      "model": "ballisticops:block/missile_titan_1"
+    },
+    "kind=3,seg=2": {
+      "model": "ballisticops:block/missile_titan_2"
+    },
+    "kind=3,seg=3": {
+      "model": "ballisticops:block/missile_titan_3"
+    },
+    "kind=3,seg=4": {
+      "model": "ballisticops:block/missile_titan_4"
+    },
+    "kind=3,seg=5": {
+      "model": "ballisticops:block/missile_titan_5"
+    },
+    "kind=3,seg=6": {
+      "model": "ballisticops:block/missile_titan_6"
+    },
+    "kind=3,seg=7": {
+      "model": "ballisticops:block/missile_titan_7"
+    },
+    "kind=4,seg=0": {
+      "model": "ballisticops:block/missile_cluster_0"
+    },
+    "kind=4,seg=1": {
+      "model": "ballisticops:block/missile_cluster_1"
+    },
+    "kind=4,seg=2": {
+      "model": "ballisticops:block/missile_cluster_1"
+    },
+    "kind=4,seg=3": {
+      "model": "ballisticops:block/missile_cluster_1"
+    },
+    "kind=4,seg=4": {
+      "model": "ballisticops:block/missile_cluster_1"
+    },
+    "kind=4,seg=5": {
+      "model": "ballisticops:block/missile_cluster_1"
+    },
+    "kind=4,seg=6": {
+      "model": "ballisticops:block/missile_cluster_1"
+    },
+    "kind=4,seg=7": {
+      "model": "ballisticops:block/missile_cluster_1"
+    },
+    "kind=5,seg=0": {
+      "model": "ballisticops:block/missile_perforator_0"
+    },
+    "kind=5,seg=1": {
+      "model": "ballisticops:block/missile_perforator_1"
+    },
+    "kind=5,seg=2": {
+      "model": "ballisticops:block/missile_perforator_2"
+    },
+    "kind=5,seg=3": {
+      "model": "ballisticops:block/missile_perforator_2"
+    },
+    "kind=5,seg=4": {
+      "model": "ballisticops:block/missile_perforator_2"
+    },
+    "kind=5,seg=5": {
+      "model": "ballisticops:block/missile_perforator_2"
+    },
+    "kind=5,seg=6": {
+      "model": "ballisticops:block/missile_perforator_2"
+    },
+    "kind=5,seg=7": {
+      "model": "ballisticops:block/missile_perforator_2"
+    },
+    "kind=6,seg=0": {
+      "model": "ballisticops:block/missile_napalm_0"
+    },
+    "kind=6,seg=1": {
+      "model": "ballisticops:block/missile_napalm_1"
+    },
+    "kind=6,seg=2": {
+      "model": "ballisticops:block/missile_napalm_2"
+    },
+    "kind=6,seg=3": {
+      "model": "ballisticops:block/missile_napalm_2"
+    },
+    "kind=6,seg=4": {
+      "model": "ballisticops:block/missile_napalm_2"
+    },
+    "kind=6,seg=5": {
+      "model": "ballisticops:block/missile_napalm_2"
+    },
+    "kind=6,seg=6": {
+      "model": "ballisticops:block/missile_napalm_2"
+    },
+    "kind=6,seg=7": {
+      "model": "ballisticops:block/missile_napalm_2"
+    },
+    "kind=7,seg=0": {
+      "model": "ballisticops:block/missile_interceptor_0"
+    },
+    "kind=7,seg=1": {
+      "model": "ballisticops:block/missile_interceptor_0"
+    },
+    "kind=7,seg=2": {
+      "model": "ballisticops:block/missile_interceptor_0"
+    },
+    "kind=7,seg=3": {
+      "model": "ballisticops:block/missile_interceptor_0"
+    },
+    "kind=7,seg=4": {
+      "model": "ballisticops:block/missile_interceptor_0"
+    },
+    "kind=7,seg=5": {
+      "model": "ballisticops:block/missile_interceptor_0"
+    },
+    "kind=7,seg=6": {
+      "model": "ballisticops:block/missile_interceptor_0"
+    },
+    "kind=7,seg=7": {
+      "model": "ballisticops:block/missile_interceptor_0"
+    },
+    "kind=8,seg=0": {
+      "model": "ballisticops:block/missile_bomblet_0"
+    },
+    "kind=8,seg=1": {
+      "model": "ballisticops:block/missile_bomblet_0"
+    },
+    "kind=8,seg=2": {
+      "model": "ballisticops:block/missile_bomblet_0"
+    },
+    "kind=8,seg=3": {
+      "model": "ballisticops:block/missile_bomblet_0"
+    },
+    "kind=8,seg=4": {
+      "model": "ballisticops:block/missile_bomblet_0"
+    },
+    "kind=8,seg=5": {
+      "model": "ballisticops:block/missile_bomblet_0"
+    },
+    "kind=8,seg=6": {
+      "model": "ballisticops:block/missile_bomblet_0"
+    },
+    "kind=8,seg=7": {
+      "model": "ballisticops:block/missile_bomblet_0"
+    },
+    "kind=9,seg=0": {
+      "model": "ballisticops:block/missile_cruise_0"
+    },
+    "kind=9,seg=1": {
+      "model": "ballisticops:block/missile_cruise_1"
+    },
+    "kind=9,seg=2": {
+      "model": "ballisticops:block/missile_cruise_2"
+    },
+    "kind=9,seg=3": {
+      "model": "ballisticops:block/missile_cruise_2"
+    },
+    "kind=9,seg=4": {
+      "model": "ballisticops:block/missile_cruise_2"
+    },
+    "kind=9,seg=5": {
+      "model": "ballisticops:block/missile_cruise_2"
+    },
+    "kind=9,seg=6": {
+      "model": "ballisticops:block/missile_cruise_2"
+    },
+    "kind=9,seg=7": {
+      "model": "ballisticops:block/missile_cruise_2"
+    }
+  }
+}

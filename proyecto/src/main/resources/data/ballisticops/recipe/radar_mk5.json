@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "NGN",
+    "GMG",
+    "NGN"
+  ],
+  "key": {
+    "N": "minecraft:netherite_ingot",
+    "G": "ballisticops:guidance_chip",
+    "M": "ballisticops:radar_mk4"
+  },
+  "result": {
+    "id": "ballisticops:radar_mk5",
+    "count": 1
+  }
+}

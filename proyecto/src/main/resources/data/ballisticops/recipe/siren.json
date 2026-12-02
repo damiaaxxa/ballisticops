@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IBI",
+    "NRN",
+    " I "
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "B": "minecraft:bell",
+    "N": "minecraft:note_block",
+    "R": "minecraft:redstone_block"
+  },
+  "result": {
+    "id": "ballisticops:siren",
+    "count": 1
+  }
+}

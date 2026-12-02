@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "ingredient": "ballisticops:propellant_mix",
+  "result": {
+    "id": "ballisticops:propellant_grain"
+  },
+  "experience": 0.3,
+  "cookingtime": 200
+}

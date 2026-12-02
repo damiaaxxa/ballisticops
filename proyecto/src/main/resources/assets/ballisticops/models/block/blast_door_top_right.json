@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/door_top_right",
+  "textures": {
+    "bottom": "ballisticops:block/blast_door_bottom",
+    "top": "ballisticops:block/blast_door_top"
+  }
+}

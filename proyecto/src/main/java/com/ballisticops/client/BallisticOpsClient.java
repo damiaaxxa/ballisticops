@@ -1,0 +1,114 @@
+package com.ballisticops.client;
+
+import com.ballisticops.BallisticOps;
+import com.ballisticops.client.particle.MegaParticle;
+import com.ballisticops.missile.BombletEntity;
+import com.ballisticops.missile.InterceptorEntity;
+import com.ballisticops.missile.MissileEntity;
+import com.ballisticops.missile.SpentStageEntity;
+import com.ballisticops.network.EarPayload;
+import com.ballisticops.network.MissileTrackPayload;
+import com.ballisticops.network.ReconPayload;
+import com.ballisticops.network.WarningPayload;
+import com.ballisticops.network.WindPayload;
+import com.ballisticops.network.FlashPayload;
+import com.ballisticops.network.LaptopDataPayload;
+import com.ballisticops.network.RadarDataPayload;
+import com.ballisticops.network.ShakePayload;
+import com.ballisticops.registry.ModEntities;
+import com.ballisticops.registry.ModParticles;
+import com.ballisticops.registry.ModScreenHandlers;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ingame.HandledScreens;
+
+public class BallisticOpsClient implements ClientModInitializer {
+    @Override
+    public void onInitializeClient() {
+        EntityRendererRegistry.register(ModEntities.STRIKER, ctx -> new ProjectileRenderer<MissileEntity>(ctx));
+        EntityRendererRegistry.register(ModEntities.TEMPEST, ctx -> new ProjectileRenderer<MissileEntity>(ctx));
+        EntityRendererRegistry.register(ModEntities.TITAN, ctx -> new ProjectileRenderer<MissileEntity>(ctx));
+        EntityRendererRegistry.register(ModEntities.CLUSTER, ctx -> new ProjectileRenderer<MissileEntity>(ctx));
+        EntityRendererRegistry.register(ModEntities.PERFORATOR, ctx -> new ProjectileRenderer<MissileEntity>(ctx));
+        EntityRendererRegistry.register(ModEntities.NAPALM, ctx -> new ProjectileRenderer<MissileEntity>(ctx));
+        EntityRendererRegistry.register(ModEntities.CRUISE, ctx -> new ProjectileRenderer<MissileEntity>(ctx));
+        EntityRendererRegistry.register(ModEntities.SPENT_STAGE, ctx -> new ProjectileRenderer<SpentStageEntity>(ctx));
+        EntityRendererRegistry.register(ModEntities.INTERCEPTOR, ctx -> new ProjectileRenderer<InterceptorEntity>(ctx));
+        EntityRendererRegistry.register(ModEntities.BOMBLET, ctx -> new ProjectileRenderer<BombletEntity>(ctx));
+
+        ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
+        particles.register(ModParticles.SMOKE_DARK, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.SMOKE_DARK));
+        particles.register(ModParticles.SMOKE_LIGHT, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.SMOKE_LIGHT));
+        particles.register(ModParticles.DUST_CLOUD, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.DUST_CLOUD));
+        particles.register(ModParticles.FLAME_BIG, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.FLAME_BIG));
+        particles.register(ModParticles.SPLASH, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.SPLASH));
+        particles.register(ModParticles.SPARK, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.SPARK));
+        particles.register(ModParticles.SHOCKWAVE, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.SHOCKWAVE));
+        particles.register(ModParticles.FALLOUT, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.FALLOUT));
+        particles.register(ModParticles.CONTRAIL, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.CONTRAIL));
+        particles.register(ModParticles.FAR_GLOW, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.FAR_GLOW));
+        particles.register(ModParticles.FAR_TRAIL, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.FAR_TRAIL));
+
+        HandledScreens.register(ModScreenHandlers.ASSEMBLY, AssemblyScreen::new);
+
+        ClientPlayNetworking.registerGlobalReceiver(LaptopDataPayload.ID, (payload, context) -> context.client().execute(() -> {
+            MinecraftClient client = context.client();
+            if (client.currentScreen instanceof LaptopScreen screen && screen.getLaptopPos().equals(payload.laptop())) {
+                screen.update(payload);
+            } else if (payload.open()) {
+                client.setScreen(new LaptopScreen(payload));
+            }
+        }));
+        ClientPlayNetworking.registerGlobalReceiver(RadarDataPayload.ID, (payload, context) -> context.client().execute(() -> {
+            MinecraftClient client = context.client();
+            if (client.currentScreen instanceof RadarScreen screen && screen.getRadarPos().equals(payload.pos())) {
+                screen.update(payload);
+            } else if (payload.open()) {
+                client.setScreen(new RadarScreen(payload));
+            }
+        }));
+        ClientPlayNetworking.registerGlobalReceiver(ShakePayload.ID,
+                (payload, context) -> context.client().execute(() -> CameraShake.add(payload.intensity(), payload.duration())));
+        ClientPlayNetworking.registerGlobalReceiver(FlashPayload.ID,
+                (payload, context) -> context.client().execute(() -> FlashOverlay.trigger(payload.intensity(), payload.hold(), payload.fade())));
+        ClientPlayNetworking.registerGlobalReceiver(MissileTrackPayload.ID,
+                (payload, context) -> context.client().execute(() -> FarMissiles.update(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(WarningPayload.ID,
+                (payload, context) -> context.client().execute(() -> WarningHud.show(payload.eta(), payload.label())));
+        ClientPlayNetworking.registerGlobalReceiver(WindPayload.ID,
+                (payload, context) -> context.client().execute(() -> ClientWind.set(payload.x(), payload.z())));
+        ClientPlayNetworking.registerGlobalReceiver(EarPayload.ID,
+                (payload, context) -> context.client().execute(() -> Deafen.trigger(payload.strength(), payload.ticks())));
+        ClientPlayNetworking.registerGlobalReceiver(ReconPayload.ID, (payload, context) -> context.client().execute(() -> {
+            if (context.client().currentScreen instanceof LaptopScreen screen) screen.onRecon(payload);
+        }));
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            CameraShake.tick(client);
+            CameraController.tick(client);
+            FlashOverlay.tick(client);
+            MapCache.tick(client);
+            ClientMissileFx.tick(client);
+            Deafen.tick(client);
+            WarningHud.tick(client);
+        });
+
+        HudElementRegistry.addLast(BallisticOps.id("overlay"), (context, tickCounter) -> {
+            CameraController.renderHud(context);
+            WarningHud.render(context);
+            FlashOverlay.render(context);
+        });
+
+        ClientEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            if (entity instanceof MissileEntity missile) {
+                MinecraftClient.getInstance().getSoundManager().play(new MissileFlightSound(missile));
+            }
+        });
+    }
+}

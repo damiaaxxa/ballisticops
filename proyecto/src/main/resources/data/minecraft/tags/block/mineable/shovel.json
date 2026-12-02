@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "ballisticops:scorched_dirt",
+    "ballisticops:hot_scorched_dirt",
+    "ballisticops:ash_layer"
+  ]
+}

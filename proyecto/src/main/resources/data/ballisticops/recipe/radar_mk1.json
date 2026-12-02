@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CSC",
+    "RBR",
+    "III"
+  ],
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "S": "minecraft:spyglass",
+    "R": "minecraft:redstone",
+    "B": "ballisticops:circuit_board",
+    "I": "minecraft:iron_ingot"
+  },
+  "result": {
+    "id": "ballisticops:radar_mk1",
+    "count": 1
+  }
+}

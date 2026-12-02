@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GRG",
+    "CWC",
+    "GRG"
+  ],
+  "key": {
+    "G": "minecraft:gold_nugget",
+    "R": "minecraft:redstone",
+    "C": "minecraft:copper_ingot",
+    "W": "ballisticops:silicon_wafer"
+  },
+  "result": {
+    "id": "ballisticops:circuit_board",
+    "count": 2
+  }
+}

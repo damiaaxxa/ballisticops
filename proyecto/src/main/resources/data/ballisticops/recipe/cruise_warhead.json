@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IHI",
+    "HCH",
+    "IHI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "H": "ballisticops:he_charge",
+    "C": "ballisticops:circuit_board"
+  },
+  "result": {
+    "id": "ballisticops:cruise_warhead",
+    "count": 1
+  }
+}

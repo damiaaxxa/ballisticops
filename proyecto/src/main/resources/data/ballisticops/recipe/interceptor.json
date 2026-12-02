@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ICI",
+    "IGI",
+    "IEI"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "C": "ballisticops:circuit_board",
+    "G": "minecraft:gunpowder",
+    "E": "ballisticops:rocket_engine"
+  },
+  "result": {
+    "id": "ballisticops:interceptor",
+    "count": 2
+  }
+}

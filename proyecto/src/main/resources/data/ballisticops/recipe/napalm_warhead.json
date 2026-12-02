@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BMB",
+    "MHM",
+    "BLB"
+  ],
+  "key": {
+    "B": "minecraft:blaze_powder",
+    "M": "minecraft:magma_cream",
+    "H": "ballisticops:heavy_warhead",
+    "L": "minecraft:lava_bucket"
+  },
+  "result": {
+    "id": "ballisticops:napalm_warhead",
+    "count": 1
+  }
+}

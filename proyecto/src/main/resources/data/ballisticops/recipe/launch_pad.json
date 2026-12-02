@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ICI",
+    "OBO",
+    "IOI"
+  ],
+  "key": {
+    "I": "minecraft:iron_block",
+    "C": "ballisticops:circuit_board",
+    "O": "minecraft:obsidian",
+    "B": "minecraft:blast_furnace"
+  },
+  "result": {
+    "id": "ballisticops:launch_pad",
+    "count": 1
+  }
+}
