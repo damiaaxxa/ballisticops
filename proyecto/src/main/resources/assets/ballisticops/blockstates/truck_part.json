@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "part=0": {
+      "model": "ballisticops:block/truck_olive"
+    },
+    "part=1": {
+      "model": "ballisticops:block/truck_dark"
+    },
+    "part=2": {
+      "model": "ballisticops:block/truck_tire"
+    },
+    "part=3": {
+      "model": "ballisticops:block/truck_glass"
+    },
+    "part=4": {
+      "model": "ballisticops:block/truck_canister"
+    },
+    "part=5": {
+      "model": "ballisticops:block/truck_light"
+    },
+    "part=6": {
+      "model": "ballisticops:block/truck_wheel"
+    },
+    "part=7": {
+      "model": "ballisticops:block/truck_tube"
+    }
+  }
+}

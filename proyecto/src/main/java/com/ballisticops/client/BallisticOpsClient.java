@@ -48,6 +48,7 @@ public class BallisticOpsClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.SPENT_STAGE, ctx -> new ProjectileRenderer<SpentStageEntity>(ctx));
         EntityRendererRegistry.register(ModEntities.INTERCEPTOR, ctx -> new ProjectileRenderer<InterceptorEntity>(ctx));
         EntityRendererRegistry.register(ModEntities.BOMBLET, ctx -> new ProjectileRenderer<BombletEntity>(ctx));
+        EntityRendererRegistry.register(ModEntities.LAUNCHER_TRUCK, TruckRenderer::new);
 
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.SMOKE_DARK, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.SMOKE_DARK));
@@ -81,6 +82,14 @@ public class BallisticOpsClient implements ClientModInitializer {
                 screen.update(payload);
             } else if (payload.open()) {
                 client.setScreen(new RadarScreen(payload));
+            }
+        }));
+        ClientPlayNetworking.registerGlobalReceiver(com.ballisticops.network.TruckDataPayload.ID, (payload, context) -> context.client().execute(() -> {
+            MinecraftClient client = context.client();
+            if (client.currentScreen instanceof TruckScreen screen && screen.entityId() == payload.entityId()) {
+                screen.update(payload);
+            } else if (payload.open()) {
+                client.setScreen(new TruckScreen(payload));
             }
         }));
         ClientPlayNetworking.registerGlobalReceiver(ShakePayload.ID,

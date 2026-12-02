@@ -45,6 +45,10 @@ public final class ModBlocks {
     public static final Block MISSILE_SEGMENT = register("missile_segment", MissileSegmentBlock::new,
             AbstractBlock.Settings.create().mapColor(MapColor.WHITE).strength(3.0f, 50.0f)
                     .sounds(BlockSoundGroup.METAL).nonOpaque().dropsNothing());
+    /** Model holder for the launcher truck renderer (never placed in the world). */
+    public static final Block TRUCK_PART = register("truck_part", com.ballisticops.block.TruckPartBlock::new,
+            AbstractBlock.Settings.create().mapColor(MapColor.DARK_GREEN).strength(3.0f, 50.0f)
+                    .sounds(BlockSoundGroup.METAL).nonOpaque().noCollision().dropsNothing());
 
     public static final Block SCORCHED_STONE = register("scorched_stone", Block::new,
             AbstractBlock.Settings.create().mapColor(MapColor.BLACK).strength(1.8f, 6.0f)

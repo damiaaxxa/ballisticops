@@ -22,6 +22,8 @@ public final class ModNetworking {
         PayloadTypeRegistry.playC2S().register(LaptopActionPayload.ID, LaptopActionPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(RadarActionPayload.ID, RadarActionPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(ClientInfoPayload.ID, ClientInfoPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(TruckActionPayload.ID, TruckActionPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(TruckDataPayload.ID, TruckDataPayload.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(LaptopActionPayload.ID,
                 (payload, context) -> context.server().execute(() -> LaptopService.handle(payload, context.player())));
@@ -29,6 +31,11 @@ public final class ModNetworking {
                 (payload, context) -> context.server().execute(() -> RadarService.handle(payload, context.player())));
         ServerPlayNetworking.registerGlobalReceiver(ClientInfoPayload.ID,
                 (payload, context) -> context.server().execute(() -> SoundCompat.set(context.player(), payload.soundPhysics())));
+        ServerPlayNetworking.registerGlobalReceiver(TruckActionPayload.ID, (payload, context) -> context.server().execute(() -> {
+            if (context.player().getEntityWorld().getEntityById(payload.entityId()) instanceof com.ballisticops.vehicle.LauncherTruckEntity truck) {
+                truck.handle(context.player(), payload.action(), payload.x(), payload.z());
+            }
+        }));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> SoundCompat.forget(handler.player.getUuid()));
     }
 }

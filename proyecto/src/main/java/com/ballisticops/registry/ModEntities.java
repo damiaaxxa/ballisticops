@@ -34,6 +34,10 @@ public final class ModEntities {
             EntityType.Builder.<InterceptorEntity>create(InterceptorEntity::new, SpawnGroup.MISC)
                     .dimensions(0.5f, 0.5f).maxTrackingRange(16).trackingTickInterval(1).makeFireImmune());
 
+    public static final EntityType<com.ballisticops.vehicle.LauncherTruckEntity> LAUNCHER_TRUCK = register("launcher_truck",
+            EntityType.Builder.<com.ballisticops.vehicle.LauncherTruckEntity>create(com.ballisticops.vehicle.LauncherTruckEntity::new, SpawnGroup.MISC)
+                    .dimensions(3.0f, 2.6f).maxTrackingRange(10).trackingTickInterval(1).makeFireImmune());
+
     public static final EntityType<BombletEntity> BOMBLET = register("bomblet",
             EntityType.Builder.<BombletEntity>create(BombletEntity::new, SpawnGroup.MISC)
                     .dimensions(0.35f, 0.35f).maxTrackingRange(12).trackingTickInterval(1).makeFireImmune());

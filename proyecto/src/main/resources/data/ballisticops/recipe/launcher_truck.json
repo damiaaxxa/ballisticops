@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "  G",
+    "IBI",
+    "WCW"
+  ],
+  "key": {
+    "G": "minecraft:glass_pane",
+    "I": "minecraft:iron_block",
+    "B": "minecraft:piston",
+    "W": "minecraft:black_concrete",
+    "C": "ballisticops:circuit_board"
+  },
+  "result": {
+    "id": "ballisticops:launcher_truck",
+    "count": 1
+  }
+}

@@ -100,6 +100,8 @@ public final class ModItems {
     public static final Item MISSILE_PERFORATOR = missile("missile_perforator", MissileTier.PERFORATOR, Rarity.RARE);
     public static final Item MISSILE_NAPALM = missile("missile_napalm", MissileTier.NAPALM, Rarity.RARE);
     public static final Item MISSILE_CRUISE = missile("missile_cruise", MissileTier.CRUISE, Rarity.RARE);
+    public static final Item LAUNCHER_TRUCK = register("launcher_truck", com.ballisticops.item.LauncherTruckItem::new,
+            new Item.Settings().maxCount(1).rarity(Rarity.RARE));
     public static final Item MISSILE_TACTICAL = missile("missile_tactical", MissileTier.TACTICAL, Rarity.RARE);
     public static final Item MISSILE_ICBM = missile("missile_icbm", MissileTier.ICBM, Rarity.EPIC);
     public static final Item MISSILE_THERMOBARIC = missile("missile_thermobaric", MissileTier.THERMOBARIC, Rarity.RARE);
@@ -151,6 +153,7 @@ public final class ModItems {
                     // 1) Command & launch
                     entries.add(LAPTOP);
                     entries.add(LAUNCH_PAD);
+                    entries.add(LAUNCHER_TRUCK);
                     entries.add(FUEL_TANK);
                     entries.add(SILO_HATCH);
                     entries.add(ASSEMBLY_TABLE);

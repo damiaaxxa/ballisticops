@@ -128,5 +128,8 @@
   "item.ballisticops.tactical_warhead": "Ojiva táctica",
   "item.ballisticops.strategic_warhead": "Ojiva estratégica",
   "item.ballisticops.fuel_air_warhead": "Ojiva termobárica (aire-combustible)",
-  "item.ballisticops.ramjet_warhead": "Ojiva de estatorreactor"
+  "item.ballisticops.ramjet_warhead": "Ojiva de estatorreactor",
+  "item.ballisticops.launcher_truck": "Camión lanzamisiles",
+  "entity.ballisticops.launcher_truck": "Camión lanzamisiles",
+  "block.ballisticops.truck_part": "Launcher Truck"
 }

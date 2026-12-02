@@ -1,0 +1,215 @@
+{
+ "parent": "block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "tire": "ballisticops:block/truck/tire",
+  "side": "ballisticops:block/truck/wheel_side",
+  "particle": "ballisticops:block/truck/tire"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    4.5
+   ],
+   "to": [
+    16,
+    16,
+    11.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#tire"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#tire"
+    },
+    "up": {
+     "uv": [
+      0,
+      4.5,
+      16,
+      11.5
+     ],
+     "texture": "#tire"
+    },
+    "down": {
+     "uv": [
+      0,
+      4.5,
+      16,
+      11.5
+     ],
+     "texture": "#tire"
+    },
+    "east": {
+     "uv": [
+      4.5,
+      0,
+      11.5,
+      16
+     ],
+     "texture": "#side"
+    },
+    "west": {
+     "uv": [
+      4.5,
+      0,
+      11.5,
+      16
+     ],
+     "texture": "#side"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    4.5,
+    0
+   ],
+   "to": [
+    16,
+    11.5,
+    16
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      4.5,
+      16,
+      11.5
+     ],
+     "texture": "#tire"
+    },
+    "south": {
+     "uv": [
+      0,
+      4.5,
+      16,
+      11.5
+     ],
+     "texture": "#tire"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#tire"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#tire"
+    },
+    "east": {
+     "uv": [
+      0,
+      4.5,
+      16,
+      11.5
+     ],
+     "texture": "#side"
+    },
+    "west": {
+     "uv": [
+      0,
+      4.5,
+      16,
+      11.5
+     ],
+     "texture": "#side"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    2.0,
+    2.0
+   ],
+   "to": [
+    16,
+    14.0,
+    14.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      2.0,
+      16,
+      14.0
+     ],
+     "texture": "#tire"
+    },
+    "south": {
+     "uv": [
+      0,
+      2.0,
+      16,
+      14.0
+     ],
+     "texture": "#tire"
+    },
+    "up": {
+     "uv": [
+      0,
+      2.0,
+      16,
+      14.0
+     ],
+     "texture": "#tire"
+    },
+    "down": {
+     "uv": [
+      0,
+      2.0,
+      16,
+      14.0
+     ],
+     "texture": "#tire"
+    },
+    "east": {
+     "uv": [
+      2.0,
+      2.0,
+      14.0,
+      14.0
+     ],
+     "texture": "#side"
+    },
+    "west": {
+     "uv": [
+      2.0,
+      2.0,
+      14.0,
+      14.0
+     ],
+     "texture": "#side"
+    }
+   }
+  }
+ ]
+}

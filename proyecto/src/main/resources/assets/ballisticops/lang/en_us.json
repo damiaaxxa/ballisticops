@@ -128,5 +128,8 @@
   "item.ballisticops.tactical_warhead": "Tactical Warhead",
   "item.ballisticops.strategic_warhead": "Strategic Warhead",
   "item.ballisticops.fuel_air_warhead": "Fuel-Air (Thermobaric) Warhead",
-  "item.ballisticops.ramjet_warhead": "Ramjet Warhead"
+  "item.ballisticops.ramjet_warhead": "Ramjet Warhead",
+  "item.ballisticops.launcher_truck": "Missile Launcher Truck",
+  "entity.ballisticops.launcher_truck": "Missile Launcher Truck",
+  "block.ballisticops.truck_part": "Launcher Truck"
 }

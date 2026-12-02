@@ -1,0 +1,215 @@
+{
+ "parent": "block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "c": "ballisticops:block/truck/canister",
+  "cap": "ballisticops:block/truck/cap",
+  "particle": "ballisticops:block/truck/canister"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    4.5
+   ],
+   "to": [
+    16,
+    16,
+    11.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c"
+    },
+    "east": {
+     "uv": [
+      4.5,
+      0,
+      11.5,
+      16
+     ],
+     "texture": "#c"
+    },
+    "west": {
+     "uv": [
+      4.5,
+      0,
+      11.5,
+      16
+     ],
+     "texture": "#c"
+    },
+    "up": {
+     "uv": [
+      0,
+      4.5,
+      16,
+      11.5
+     ],
+     "texture": "#cap"
+    },
+    "down": {
+     "uv": [
+      0,
+      4.5,
+      16,
+      11.5
+     ],
+     "texture": "#cap"
+    }
+   }
+  },
+  {
+   "from": [
+    4.5,
+    0,
+    0
+   ],
+   "to": [
+    11.5,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.5,
+      0,
+      11.5,
+      16
+     ],
+     "texture": "#c"
+    },
+    "south": {
+     "uv": [
+      4.5,
+      0,
+      11.5,
+      16
+     ],
+     "texture": "#c"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#c"
+    },
+    "up": {
+     "uv": [
+      4.5,
+      0,
+      11.5,
+      16
+     ],
+     "texture": "#cap"
+    },
+    "down": {
+     "uv": [
+      4.5,
+      0,
+      11.5,
+      16
+     ],
+     "texture": "#cap"
+    }
+   }
+  },
+  {
+   "from": [
+    2.0,
+    0,
+    2.0
+   ],
+   "to": [
+    14.0,
+    16,
+    14.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2.0,
+      0,
+      14.0,
+      16
+     ],
+     "texture": "#c"
+    },
+    "south": {
+     "uv": [
+      2.0,
+      0,
+      14.0,
+      16
+     ],
+     "texture": "#c"
+    },
+    "east": {
+     "uv": [
+      2.0,
+      0,
+      14.0,
+      16
+     ],
+     "texture": "#c"
+    },
+    "west": {
+     "uv": [
+      2.0,
+      0,
+      14.0,
+      16
+     ],
+     "texture": "#c"
+    },
+    "up": {
+     "uv": [
+      2.0,
+      2.0,
+      14.0,
+      14.0
+     ],
+     "texture": "#cap"
+    },
+    "down": {
+     "uv": [
+      2.0,
+      2.0,
+      14.0,
+      14.0
+     ],
+     "texture": "#cap"
+    }
+   }
+  }
+ ]
+}
