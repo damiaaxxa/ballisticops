@@ -288,6 +288,14 @@ public class LauncherTruckEntity extends Entity {
     }
 
     @Override
+    public Vec3d updatePassengerForDismount(LivingEntity passenger) {
+        // Step out next to the driver's door, on the ground.
+        Vec3d side = toWorld(new Vec3d(-2.3, 0.0, 3.4));
+        int y = this.getEntityWorld().getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, MathHelper.floor(side.x), MathHelper.floor(side.z));
+        return new Vec3d(side.x, Math.max(y, getY()), side.z);
+    }
+
+    @Override
     public LivingEntity getControllingPassenger() {
         // The server drives the truck from the driver's key presses (see tick), so nobody "controls" it client side.
         return null;

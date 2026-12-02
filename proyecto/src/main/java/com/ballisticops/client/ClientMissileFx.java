@@ -58,6 +58,7 @@ public final class ClientMissileFx {
         Vec3d vel = Vec3d.ZERO;
         double mach;
         boolean wasSupersonic;
+        int supersonicTicks;
         boolean boomed;
         int boomAt = -1;
         int vaporTicks;
@@ -240,7 +241,8 @@ public final class ClientMissileFx {
             double cosMu = Math.sqrt(Math.max(0.0, 1.0 - 1.0 / (t.mach * t.mach)));
             inside = cosBehind > cosMu;
         }
-        boolean supersonic = t.mach > 1.0;
+        t.supersonicTicks = t.mach > 1.0 ? t.supersonicTicks + 1 : 0;
+        boolean supersonic = t.supersonicTicks >= 3;
         if (supersonic && !t.wasSupersonic) {
             // Breaking the sound barrier: vapour cone now, a boom for everybody close or behind it.
             t.vaporTicks = 24;
