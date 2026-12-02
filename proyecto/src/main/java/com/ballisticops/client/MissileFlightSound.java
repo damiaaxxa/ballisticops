@@ -1,42 +1,40 @@
 package com.ballisticops.client;
 
-import com.ballisticops.missile.MissileEntity;
-import com.ballisticops.missile.MissileTier;
-import com.ballisticops.registry.ModSounds;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.MovingSoundInstance;
 import net.minecraft.client.sound.SoundInstance;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.math.MathHelper;
 
 /**
- * Looping engine roar that follows the missile and stays audible up to ~450 blocks.
- * Doppler: the pitch rises while it comes toward you and drops as it flies away.
- * Cruise missiles use a jet-engine whine instead of the rocket roar; a dead engine goes silent.
+ * One looping layer of a flying missile's sound (0.4).
+ * The sound is not tied to the entity: it follows the missile through {@link ClientMissileFx.Track},
+ * which also works when the missile is far beyond render distance, so it never cuts off when the
+ * missile flies past. Position, Doppler pitch and loudness are worked out by ClientMissileFx every tick:
+ * - the position is where the missile WAS when the sound you hear now left it (speed of sound delay),
+ * - two layers: the close crackling roar and the deep far-away rumble, cross-faded by distance,
+ * - louder behind the missile (exhaust side) than in front of it,
+ * - a supersonic missile is silent until its shock cone reaches you.
  */
 public class MissileFlightSound extends MovingSoundInstance {
-    private static final double SPEED_OF_SOUND = 17.0;
-    private final MissileEntity missile;
+    private final ClientMissileFx.Track track;
+    private final boolean farLayer;
     private final float basePitch;
-    private double lastDist = -1;
-    private float doppler = 1.0f;
-    private float engine = 1.0f;
+    private int fadeOut;
 
-    public MissileFlightSound(MissileEntity missile) {
-        super(missile.getTier() == MissileTier.CRUISE ? ModSounds.JET_LOOP.value() : ModSounds.ROCKET_LOOP.value(),
-                SoundCategory.BLOCKS, SoundInstance.createRandom());
-        this.missile = missile;
+    public MissileFlightSound(SoundEvent sound, ClientMissileFx.Track track, boolean farLayer, float basePitch) {
+        super(sound, SoundCategory.BLOCKS, SoundInstance.createRandom());
+        this.track = track;
+        this.farLayer = farLayer;
+        this.basePitch = basePitch;
         this.repeat = true;
         this.repeatDelay = 0;
         this.attenuationType = SoundInstance.AttenuationType.NONE;
-        MissileTier tier = missile.getTier();
-        this.basePitch = tier == MissileTier.TITAN ? 0.75f : tier.big() ? 0.88f : 1.0f;
+        this.volume = 0.01f;
         this.pitch = basePitch;
-        this.volume = 0.05f;
-        this.x = missile.getX();
-        this.y = missile.getY();
-        this.z = missile.getZ();
+        this.x = track.soundPos.x;
+        this.y = track.soundPos.y;
+        this.z = track.soundPos.z;
     }
 
     @Override
@@ -46,24 +44,16 @@ public class MissileFlightSound extends MovingSoundInstance {
 
     @Override
     public void tick() {
-        if (missile.isRemoved()) {
-            this.setDone();
+        if (track.gone) {
+            // Impact or out of range: let the last bit of sound die away instead of cutting it.
+            this.volume *= 0.72f;
+            if (++fadeOut > 12 || this.volume < 0.005f) this.setDone();
             return;
         }
-        this.x = missile.getX();
-        this.y = missile.getY();
-        this.z = missile.getZ();
-        PlayerEntity player = MinecraftClient.getInstance().player;
-        double d = player == null ? 0 : Math.sqrt(player.squaredDistanceTo(x, y, z));
-        if (lastDist >= 0) {
-            double vr = d - lastDist;
-            float target = (float) MathHelper.clamp(SPEED_OF_SOUND / (SPEED_OF_SOUND + vr), 0.65, 1.45);
-            doppler += (target - doppler) * 0.25f;
-        }
-        lastDist = d;
-        boolean on = (missile.flags() & MissileEntity.FLAG_ENGINE) != 0 && (missile.flags() & MissileEntity.FLAG_WATER) == 0;
-        engine += ((on ? 1.0f : 0.0f) - engine) * 0.15f;
-        this.volume = (float) Math.pow(MathHelper.clamp(1.0 - d / 450.0, 0.0, 1.0), 1.7) * engine;
-        this.pitch = basePitch * doppler;
+        this.x = track.soundPos.x;
+        this.y = track.soundPos.y;
+        this.z = track.soundPos.z;
+        this.pitch = MathHelper.clamp(basePitch * track.doppler, 0.5f, 2.0f);
+        this.volume = MathHelper.clamp(farLayer ? track.volFar : track.volNear, 0.0f, 1.0f);
     }
 }

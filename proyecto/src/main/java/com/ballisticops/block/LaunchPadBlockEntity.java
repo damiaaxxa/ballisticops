@@ -157,7 +157,8 @@ public class LaunchPadBlockEntity extends BlockEntity {
         forceChunk(world, true);
         setHatches(world, true);
         markDirty();
-        Fx.soundAround(world, center(), ModSounds.ALARM, 160, 1.0f, 1.0f);
+        // Realistic launch control: relays and contactors closing, power coming up. No sirens or beeps.
+        Fx.soundAround(world, center(), ModSounds.PAD_RELAY, 48, 0.9f, 1.0f);
         return true;
     }
 
@@ -180,8 +181,11 @@ public class LaunchPadBlockEntity extends BlockEntity {
         setHatches(world, false);
         markDirty();
         if (wasCounting) {
-            Fx.titleAround(world, center(), 96, Text.literal("ABORTED").formatted(Formatting.GOLD, Formatting.BOLD),
-                    Text.literal("Launch sequence cancelled").formatted(Formatting.GRAY), 0, 30, 10);
+            Vec3d c = center();
+            Text text = Text.literal("Launch sequence aborted").formatted(Formatting.GOLD);
+            for (net.minecraft.server.network.ServerPlayerEntity p : world.getPlayers()) {
+                if (p.squaredDistanceTo(c.x, c.y, c.z) < 48 * 48) Fx.actionBar(p, text);
+            }
         }
     }
 
@@ -251,14 +255,11 @@ public class LaunchPadBlockEntity extends BlockEntity {
         tickFuel(world);
         if (scheduled > 0) {
             scheduled--;
-            if (scheduled % 20 == 0 && scheduled > 0 && scheduled <= 200) {
-                Fx.soundAround(world, center(), ModSounds.COUNTDOWN_BEEP, 48, 0.5f, 0.8f);
-            }
             if (scheduled == 0) {
                 if (status() == PadInfo.READY) {
                     countdown = COUNTDOWN_TICKS;
                     setHatches(world, true);
-                    Fx.soundAround(world, center(), ModSounds.ALARM, 160, 1.0f, 1.0f);
+                    Fx.soundAround(world, center(), ModSounds.PAD_RELAY, 48, 0.9f, 1.0f);
                 } else {
                     forceChunk(world, false);
                 }
@@ -276,8 +277,10 @@ public class LaunchPadBlockEntity extends BlockEntity {
             }
             Vec3d c = center();
             if (countdown % 20 == 0 && countdown > 0) announce(world, countdown / 20, t);
+            // Umbilicals retract, valves vent the tanks, the turbopumps spool up.
+            if (countdown == 90) Fx.soundAround(world, c, ModSounds.HYDRAULICS, 64, 0.9f, 1.0f);
             if (countdown <= 70) steam(world, c, 1.0f - countdown / 70.0f);
-            if (countdown == 70) Fx.soundAround(world, c, ModSounds.STEAM_HISS, 64, 1.0f, 1.0f);
+            if (countdown == 70) Fx.soundAround(world, c, ModSounds.VAPOR_VENT, 72, 1.0f, 1.0f);
             if (countdown == 30) Fx.soundAround(world, c, ModSounds.ENGINE_SPOOL, 220, 1.0f, enginePitch(t));
             if (countdown <= 60 && countdown % 10 == 0) hurtNearby(world, 4.0, 2.0f, false);
             if (countdown == 0) {
@@ -372,11 +375,13 @@ public class LaunchPadBlockEntity extends BlockEntity {
 
     // ------------------------------------------------------------------ countdown & launch
 
+    /** A quiet "T-5" in the action bar for people standing at the pad. No titles, no beeps (0.4). */
     private void announce(ServerWorld world, int seconds, MissileTier t) {
-        Formatting color = seconds >= 4 ? Formatting.YELLOW : seconds >= 2 ? Formatting.GOLD : Formatting.RED;
-        Fx.titleAround(world, center(), 96, Text.literal(String.valueOf(seconds)).formatted(color, Formatting.BOLD),
-                Text.literal("LAUNCH SEQUENCE - " + t.displayName.toUpperCase()).formatted(Formatting.GRAY), 0, 22, 4);
-        Fx.soundAround(world, center(), seconds == 1 ? ModSounds.COUNTDOWN_FINAL : ModSounds.COUNTDOWN_BEEP, 72, 1.0f, 1.0f);
+        Vec3d c = center();
+        Text text = Text.literal("T-" + seconds + "  " + t.shortName).formatted(Formatting.GRAY);
+        for (net.minecraft.server.network.ServerPlayerEntity p : world.getPlayers()) {
+            if (p.squaredDistanceTo(c.x, c.y, c.z) < 24 * 24) Fx.actionBar(p, text);
+        }
     }
 
     /** Steam venting from the flame trench during the last seconds of the countdown. */
@@ -424,7 +429,6 @@ public class LaunchPadBlockEntity extends BlockEntity {
         float pitch = enginePitch(t);
         Fx.soundAround(world, c, ModSounds.LAUNCH_IGNITION, 420, 1.0f, pitch);
         Fx.soundAround(world, c, ModSounds.LIFTOFF_ROAR, 520, 1.0f, pitch);
-        Fx.soundAround(world, c, SoundEvents.ENTITY_FIREWORK_ROCKET_LAUNCH, 64, 1.0f, 0.5f);
         // Fireball rolling out of the flame trench in every direction.
         int big = t == MissileTier.TITAN ? 150 : t.big() ? 115 : 90;
         for (int i = 0; i < big; i++) {
@@ -444,8 +448,13 @@ public class LaunchPadBlockEntity extends BlockEntity {
         Fx.particles(world, ParticleTypes.FLAME, c.x, c.y, c.z, 200, 1.5, 0.3, 1.5, 0.3, 256, true);
         Fx.particles(world, ParticleTypes.LAVA, c.x, c.y, c.z, 40, 1.5, 0.2, 1.5, 0.0, 256, true);
         Fx.particles(world, ParticleTypes.EXPLOSION, c.x, c.y, c.z, 8, 1.5, 0.3, 1.5, 0.0, 256, true);
-        Fx.titleAround(world, c, 96, Text.literal("LIFTOFF").formatted(Formatting.RED, Formatting.BOLD),
-                Text.literal(t.displayName).formatted(Formatting.GRAY), 0, 30, 10);
+        // Ground debris and dust blasted out of the flame trench.
+        for (int i = 0; i < 36; i++) {
+            double a = r.nextDouble() * Math.PI * 2;
+            double sp = 0.5 + r.nextDouble() * 0.7;
+            Fx.particles(world, ModParticles.DUST_CLOUD, c.x, c.y - 0.2, c.z, 0, Math.cos(a) * sp, 0.04 + r.nextDouble() * 0.06,
+                    Math.sin(a) * sp, 1.0, 320, true);
+        }
         Fx.shakeAround(world, c, 64, t == MissileTier.TITAN ? 1.2f : 0.9f, 50);
         hurtNearby(world, 6.0, 4.0f, true);
     }

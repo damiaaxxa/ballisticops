@@ -15,6 +15,8 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemGroup;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.TallBlockItem;
+import net.minecraft.item.equipment.EquipmentAsset;
+import net.minecraft.item.equipment.EquipmentAssetKeys;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKey;
@@ -30,9 +32,11 @@ public final class ModItems {
             new Item.Settings().maxCount(1).rarity(Rarity.UNCOMMON));
     public static final Item SIGNAL_LINKER = register("signal_linker", SignalLinkerItem::new,
             new Item.Settings().maxCount(1));
+    /** Worn like a helmet layer: lenses over the eyes and a strap around the head (0.4). */
+    public static final RegistryKey<EquipmentAsset> GOGGLES_ASSET = RegistryKey.of(EquipmentAssetKeys.REGISTRY_KEY, BallisticOps.id("signal_goggles"));
     public static final Item SIGNAL_GOGGLES = register("signal_goggles", Item::new,
             new Item.Settings().maxCount(1)
-                    .component(DataComponentTypes.EQUIPPABLE, EquippableComponent.builder(EquipmentSlot.HEAD).build()));
+                    .component(DataComponentTypes.EQUIPPABLE, EquippableComponent.builder(EquipmentSlot.HEAD).model(GOGGLES_ASSET).build()));
 
     public static final Item ASSEMBLY_TABLE = blockItem("assembly_table", ModBlocks.ASSEMBLY_TABLE, Rarity.UNCOMMON);
     public static final Item RADAR_MK1 = blockItem("radar_mk1", ModBlocks.RADAR_MK1, Rarity.COMMON);

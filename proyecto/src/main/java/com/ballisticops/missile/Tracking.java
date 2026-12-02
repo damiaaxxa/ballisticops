@@ -22,7 +22,7 @@ import java.util.Map;
  *   on-screen "INCOMING - TAKE COVER" warning.
  */
 public final class Tracking {
-    private static final double NEAR = 128.0;
+    private static final double NEAR = 48.0;
     private static final double FAR = 4096.0;
     private static final Map<RegistryKey<World>, Int2LongOpenHashMap> DETECTED = new HashMap<>();
 

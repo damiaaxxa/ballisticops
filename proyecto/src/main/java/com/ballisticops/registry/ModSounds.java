@@ -51,6 +51,13 @@ public final class ModSounds {
     public static final RegistryEntry.Reference<SoundEvent> JAMMER_HUM = register("jammer_hum");
     public static final RegistryEntry.Reference<SoundEvent> FUEL_PUMP = register("fuel_pump");
     public static final RegistryEntry.Reference<SoundEvent> HATCH_OPEN = register("hatch_open");
+    // 0.4: realistic flight / launch sounds
+    public static final RegistryEntry.Reference<SoundEvent> ROCKET_FAR = register("rocket_far");
+    public static final RegistryEntry.Reference<SoundEvent> SONIC_BOOM = register("sonic_boom");
+    public static final RegistryEntry.Reference<SoundEvent> FLYBY_WHOOSH = register("flyby_whoosh");
+    public static final RegistryEntry.Reference<SoundEvent> PAD_RELAY = register("pad_relay");
+    public static final RegistryEntry.Reference<SoundEvent> HYDRAULICS = register("hydraulics");
+    public static final RegistryEntry.Reference<SoundEvent> VAPOR_VENT = register("vapor_vent");
 
     private ModSounds() {
     }

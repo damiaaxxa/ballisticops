@@ -19,9 +19,11 @@ import com.ballisticops.registry.ModEntities;
 import com.ballisticops.registry.ModParticles;
 import com.ballisticops.registry.ModScreenHandlers;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.loader.api.FabricLoader;
+import com.ballisticops.network.ClientInfoPayload;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -31,6 +33,7 @@ import net.minecraft.client.gui.screen.ingame.HandledScreens;
 public class BallisticOpsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        BallisticOpsConfig.load();
         EntityRendererRegistry.register(ModEntities.STRIKER, ctx -> new ProjectileRenderer<MissileEntity>(ctx));
         EntityRendererRegistry.register(ModEntities.TEMPEST, ctx -> new ProjectileRenderer<MissileEntity>(ctx));
         EntityRendererRegistry.register(ModEntities.TITAN, ctx -> new ProjectileRenderer<MissileEntity>(ctx));
@@ -54,6 +57,9 @@ public class BallisticOpsClient implements ClientModInitializer {
         particles.register(ModParticles.CONTRAIL, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.CONTRAIL));
         particles.register(ModParticles.FAR_GLOW, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.FAR_GLOW));
         particles.register(ModParticles.FAR_TRAIL, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.FAR_TRAIL));
+        particles.register(ModParticles.TRAIL, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.TRAIL));
+        particles.register(ModParticles.MACH_DIAMOND, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.MACH_DIAMOND));
+        particles.register(ModParticles.VAPOR, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.VAPOR));
 
         HandledScreens.register(ModScreenHandlers.ASSEMBLY, AssemblyScreen::new);
 
@@ -105,9 +111,11 @@ public class BallisticOpsClient implements ClientModInitializer {
             FlashOverlay.render(context);
         });
 
-        ClientEntityEvents.ENTITY_LOAD.register((entity, world) -> {
-            if (entity instanceof MissileEntity missile) {
-                MinecraftClient.getInstance().getSoundManager().play(new MissileFlightSound(missile));
+        // Flight sounds are started by ClientMissileFx (they follow the missile even beyond render distance).
+        // Tell the server whether Sound Physics Remastered is installed, so it can place long-range sounds for it.
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            if (ClientPlayNetworking.canSend(ClientInfoPayload.ID)) {
+                ClientPlayNetworking.send(new ClientInfoPayload(FabricLoader.getInstance().isModLoaded("sound_physics_remastered")));
             }
         });
     }

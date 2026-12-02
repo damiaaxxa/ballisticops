@@ -19,6 +19,10 @@ public final class ModParticles {
     public static final SimpleParticleType CONTRAIL = register("contrail");
     public static final SimpleParticleType FAR_GLOW = register("far_glow");
     public static final SimpleParticleType FAR_TRAIL = register("far_trail");
+    /** 0.4: dense exhaust trail, shock diamonds in the plume, vapour cone when breaking the sound barrier. */
+    public static final SimpleParticleType TRAIL = register("trail");
+    public static final SimpleParticleType MACH_DIAMOND = register("mach_diamond");
+    public static final SimpleParticleType VAPOR = register("vapor");
 
     private ModParticles() {
     }

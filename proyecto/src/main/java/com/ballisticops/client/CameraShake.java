@@ -20,6 +20,8 @@ public final class CameraShake {
     }
 
     public static void add(float intensity, int duration) {
+        intensity *= BallisticOpsConfig.shake();
+        if (intensity <= 0.0f) return;
         float current = total > 0 ? strength * remaining / (float) total : 0.0f;
         if (intensity >= current) {
             strength = Math.min(4.0f, intensity + current * 0.3f);

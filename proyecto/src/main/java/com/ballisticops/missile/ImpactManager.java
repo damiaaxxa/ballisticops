@@ -60,6 +60,8 @@ public final class ImpactManager {
     }
 
     private static final Map<RegistryKey<World>, List<Job>> JOBS = new HashMap<>();
+    /** Damage of one cluster bomblet at point blank (falls off over 5.5 blocks). */
+    public static final float BOMBLET_DAMAGE = 18.5f;
 
     private ImpactManager() {
     }
@@ -163,7 +165,7 @@ public final class ImpactManager {
             Fx.particles(world, new BlockStateParticleEffect(ParticleTypes.DUST_PILLAR, ground), c.x, c.y + 0.5, c.z, 400, s * 0.6, 0.6, s * 0.6, 0.4, range, true);
             Fx.particles(world, new BlockStateParticleEffect(ParticleTypes.BLOCK, ground), c.x, c.y + 1, c.z, 300, s * 0.45, 2.0, s * 0.45, 0.8, range, true);
             Fx.particles(world, ParticleTypes.LAVA, c.x, c.y + 1, c.z, 60, s * 0.3, 1.0, s * 0.3, 0, range, true);
-            spawnDebris(world, center, tier, r);
+            if (com.ballisticops.ServerConfig.blockDamage()) spawnDebris(world, center, tier, r);
         } else if (mode == Mode.UNDERWATER) {
             double top = waterLevel + 1.0;
             for (int i = 0; i < 140; i++) {
@@ -188,13 +190,14 @@ public final class ImpactManager {
 
         damageEntities(world, c, tier, mode);
         playerEffects(world, c, tier, mode);
-        add(world, new CraterJob(world, center, tier, waterLevel, underground, pad));
+        boolean blocks = com.ballisticops.ServerConfig.blockDamage();
+        if (blocks) add(world, new CraterJob(world, center, tier, waterLevel, underground, pad));
         Vec3d smokeOrigin = mode == Mode.UNDERGROUND ? (vent != null ? vent : new Vec3d(c.x, surfaceY + 1.0, c.z)) : c;
         add(world, new SmokeJob(world, smokeOrigin, tier, mode, waterLevel));
         add(world, new ShockwaveJob(world, mode == Mode.UNDERGROUND ? smokeOrigin : c, tier, mode, waterLevel));
         double glass = mode == Mode.UNDERGROUND ? tier.r2 : Math.min(160.0, Math.max(tier.r3 * 1.5, 12.0));
-        add(world, new GlassJob(world, c, glass));
-        if (tier.kind == MissileTier.Kind.NAPALM && mode != Mode.UNDERWATER) add(world, new NapalmJob(world, center, tier));
+        if (blocks) add(world, new GlassJob(world, c, glass));
+        if (blocks && tier.kind == MissileTier.Kind.NAPALM && mode != Mode.UNDERWATER) add(world, new NapalmJob(world, center, tier));
         BallisticOps.LOGGER.info("{} detonated at {} ({})", tier.displayName, center.toShortString(), mode);
     }
 
@@ -504,7 +507,11 @@ public final class ImpactManager {
             double f = 1.0 - d / radius;
             double k = cover(world, blast, new Vec3d(e.getX(), e.getEyeY(), e.getZ()), e);
             if (e instanceof LivingEntity) {
-                e.damage(world, source, (float) (13.0 * Math.pow(f, 1.2) * k));
+                // Every bomblet is its own blast: don't let the hurt cooldown swallow the next ones.
+                // Tuned so someone in full (unenchanted) diamond armour in the middle of the strike is left
+                // with about 3 hearts; without armour it is deadly.
+                e.timeUntilRegen = 0;
+                e.damage(world, source, (float) (BOMBLET_DAMAGE * Math.pow(f, 1.2) * k));
                 if (d < 2.0 && !wet) e.setOnFireFor(2.0f);
             }
             double hx = e.getX() - p.x;
@@ -512,7 +519,7 @@ public final class ImpactManager {
             double hl = Math.max(0.3, Math.sqrt(hx * hx + hz * hz));
             e.addVelocity(hx / hl * 0.5 * f * k, 0.25 * f * k, hz / hl * 0.5 * f * k);
         }
-        if (!wet) {
+        if (!wet && com.ballisticops.ServerConfig.blockDamage()) {
             for (BlockPos q : BlockPos.iterate(bp.add(-2, -2, -2), bp.add(2, 2, 2))) {
                 if (Vec3d.ofCenter(q).squaredDistanceTo(p) > 2.6 || r.nextFloat() > 0.6f) continue;
                 BlockState s = world.getBlockState(q);

@@ -61,7 +61,8 @@
     "subtitle": "subtitles.ballisticops.rocket_loop",
     "sounds": [
       {
-        "name": "ballisticops:rocket_loop"
+        "name": "ballisticops:rocket_loop",
+        "stream": false
       }
     ]
   },
@@ -359,6 +360,55 @@
     "sounds": [
       {
         "name": "ballisticops:hatch_open"
+      }
+    ]
+  },
+  "rocket_far": {
+    "subtitle": "subtitles.ballisticops.rocket_far",
+    "sounds": [
+      {
+        "name": "ballisticops:rocket_far",
+        "stream": false
+      }
+    ]
+  },
+  "sonic_boom": {
+    "subtitle": "subtitles.ballisticops.sonic_boom",
+    "sounds": [
+      {
+        "name": "ballisticops:sonic_boom"
+      }
+    ]
+  },
+  "flyby_whoosh": {
+    "subtitle": "subtitles.ballisticops.flyby_whoosh",
+    "sounds": [
+      {
+        "name": "ballisticops:flyby_whoosh"
+      }
+    ]
+  },
+  "pad_relay": {
+    "subtitle": "subtitles.ballisticops.pad_relay",
+    "sounds": [
+      {
+        "name": "ballisticops:pad_relay"
+      }
+    ]
+  },
+  "hydraulics": {
+    "subtitle": "subtitles.ballisticops.hydraulics",
+    "sounds": [
+      {
+        "name": "ballisticops:hydraulics"
+      }
+    ]
+  },
+  "vapor_vent": {
+    "subtitle": "subtitles.ballisticops.vapor_vent",
+    "sounds": [
+      {
+        "name": "ballisticops:vapor_vent"
       }
     ]
   }

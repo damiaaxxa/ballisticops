@@ -58,6 +58,15 @@ public final class Fx {
         Vec3d head = new Vec3d(player.getX(), player.getEyeY(), player.getZ());
         Vec3d d = source.subtract(head);
         double len = d.length();
+        if (SoundCompat.hasPhysics(player) && len > 2.0) {
+            // Sound Physics Remastered on that client: play it where it really happens, with the volume that gives the
+            // same loudness through vanilla linear attenuation (loudness = 1 - distance / (16 * volume)).
+            float v = MathHelper.clamp(volume, 0.0f, 0.95f);
+            double plain = 16.0 * (1.0 - v);
+            float vol = len < plain ? (float) (v / (1.0 - len / 16.0)) : (float) (len / (16.0 * (1.0 - v)));
+            soundTo(player, sound, source.x, source.y, source.z, Math.max(0.01f, vol), pitch);
+            return;
+        }
         Vec3d at = len > 2.0 ? head.add(d.multiply(2.0 / len)) : source;
         soundTo(player, sound, at.x, at.y, at.z, MathHelper.clamp(volume, 0.0f, 1.0f), pitch);
     }

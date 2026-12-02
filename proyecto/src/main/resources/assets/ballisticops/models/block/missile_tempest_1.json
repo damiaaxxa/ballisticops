@@ -1,323 +1,167 @@
 {
-  "parent": "block/block",
-  "ambientocclusion": false,
-  "textures": {
-    "white": "ballisticops:block/missile_white",
-    "red": "ballisticops:block/missile_red",
-    "olive": "ballisticops:block/missile_olive",
-    "dark": "ballisticops:block/missile_dark",
-    "fin": "ballisticops:block/missile_fin",
-    "nozzle": "ballisticops:block/missile_nozzle",
-    "hazard": "ballisticops:block/missile_hazard",
-    "label": "ballisticops:block/missile_label",
-    "olive_label": "ballisticops:block/missile_olive_label",
-    "gunmetal": "ballisticops:block/missile_gunmetal",
-    "black": "ballisticops:block/missile_black",
-    "steel": "ballisticops:block/missile_steel",
-    "orange": "ballisticops:block/missile_orange",
-    "napalm_label": "ballisticops:block/missile_napalm_label",
-    "particle": "ballisticops:block/missile_white"
-  },
-  "elements": [
-    {
-      "from": [
-        3.0,
-        0,
-        4.0
-      ],
-      "to": [
-        13.0,
-        12,
-        12.0
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            3.0,
-            4,
-            13.0,
-            16
-          ],
-          "texture": "#white"
-        },
-        "south": {
-          "uv": [
-            3.0,
-            4,
-            13.0,
-            16
-          ],
-          "texture": "#white"
-        },
-        "east": {
-          "uv": [
-            4.0,
-            4,
-            12.0,
-            16
-          ],
-          "texture": "#white"
-        },
-        "west": {
-          "uv": [
-            4.0,
-            4,
-            12.0,
-            16
-          ],
-          "texture": "#white"
-        }
-      }
+ "parent": "block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "s1ns": "ballisticops:block/missile/tempest_1_ns",
+  "s1ew": "ballisticops:block/missile/tempest_1_ew",
+  "cap": "ballisticops:block/missile/tempest_cap",
+  "nozzle": "ballisticops:block/missile/nozzle",
+  "nozside": "ballisticops:block/missile/nozzle_side",
+  "particle": "ballisticops:block/missile/tempest_1_ns",
+  "tipcap": "ballisticops:block/missile/tempest_tipcap",
+  "fin0": "ballisticops:block/missile/tempest_fin0",
+  "fin1": "ballisticops:block/missile/tempest_fin1"
+ },
+ "elements": [
+  {
+   "from": [
+    6.0,
+    0,
+    3.0
+   ],
+   "to": [
+    10.0,
+    16,
+    13.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      6.0,
+      0,
+      10.0,
+      16
+     ],
+     "texture": "#s1ns"
     },
-    {
-      "from": [
-        4.0,
-        0,
-        3.0
-      ],
-      "to": [
-        12.0,
-        12,
-        13.0
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            4.0,
-            4,
-            12.0,
-            16
-          ],
-          "texture": "#white"
-        },
-        "south": {
-          "uv": [
-            4.0,
-            4,
-            12.0,
-            16
-          ],
-          "texture": "#white"
-        },
-        "east": {
-          "uv": [
-            3.0,
-            4,
-            13.0,
-            16
-          ],
-          "texture": "#white"
-        },
-        "west": {
-          "uv": [
-            3.0,
-            4,
-            13.0,
-            16
-          ],
-          "texture": "#white"
-        }
-      }
+    "south": {
+     "uv": [
+      6.0,
+      0,
+      10.0,
+      16
+     ],
+     "texture": "#s1ns"
     },
-    {
-      "from": [
-        3.0,
-        12,
-        4.0
-      ],
-      "to": [
-        13.0,
-        14,
-        12.0
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            3.0,
-            2,
-            13.0,
-            4
-          ],
-          "texture": "#hazard"
-        },
-        "south": {
-          "uv": [
-            3.0,
-            2,
-            13.0,
-            4
-          ],
-          "texture": "#hazard"
-        },
-        "east": {
-          "uv": [
-            4.0,
-            2,
-            12.0,
-            4
-          ],
-          "texture": "#hazard"
-        },
-        "west": {
-          "uv": [
-            4.0,
-            2,
-            12.0,
-            4
-          ],
-          "texture": "#hazard"
-        }
-      }
+    "east": {
+     "uv": [
+      3.0,
+      0,
+      13.0,
+      16
+     ],
+     "texture": "#s1ew"
     },
-    {
-      "from": [
-        4.0,
-        12,
-        3.0
-      ],
-      "to": [
-        12.0,
-        14,
-        13.0
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            4.0,
-            2,
-            12.0,
-            4
-          ],
-          "texture": "#hazard"
-        },
-        "south": {
-          "uv": [
-            4.0,
-            2,
-            12.0,
-            4
-          ],
-          "texture": "#hazard"
-        },
-        "east": {
-          "uv": [
-            3.0,
-            2,
-            13.0,
-            4
-          ],
-          "texture": "#hazard"
-        },
-        "west": {
-          "uv": [
-            3.0,
-            2,
-            13.0,
-            4
-          ],
-          "texture": "#hazard"
-        }
-      }
-    },
-    {
-      "from": [
-        3.0,
-        14,
-        4.0
-      ],
-      "to": [
-        13.0,
-        16,
-        12.0
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            3.0,
-            0,
-            13.0,
-            2
-          ],
-          "texture": "#white"
-        },
-        "south": {
-          "uv": [
-            3.0,
-            0,
-            13.0,
-            2
-          ],
-          "texture": "#white"
-        },
-        "east": {
-          "uv": [
-            4.0,
-            0,
-            12.0,
-            2
-          ],
-          "texture": "#white"
-        },
-        "west": {
-          "uv": [
-            4.0,
-            0,
-            12.0,
-            2
-          ],
-          "texture": "#white"
-        }
-      }
-    },
-    {
-      "from": [
-        4.0,
-        14,
-        3.0
-      ],
-      "to": [
-        12.0,
-        16,
-        13.0
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            4.0,
-            0,
-            12.0,
-            2
-          ],
-          "texture": "#white"
-        },
-        "south": {
-          "uv": [
-            4.0,
-            0,
-            12.0,
-            2
-          ],
-          "texture": "#white"
-        },
-        "east": {
-          "uv": [
-            3.0,
-            0,
-            13.0,
-            2
-          ],
-          "texture": "#white"
-        },
-        "west": {
-          "uv": [
-            3.0,
-            0,
-            13.0,
-            2
-          ],
-          "texture": "#white"
-        }
-      }
+    "west": {
+     "uv": [
+      3.0,
+      0,
+      13.0,
+      16
+     ],
+     "texture": "#s1ew"
     }
-  ]
+   }
+  },
+  {
+   "from": [
+    4.5,
+    0,
+    4.5
+   ],
+   "to": [
+    11.5,
+    16,
+    11.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.5,
+      0,
+      11.5,
+      16
+     ],
+     "texture": "#s1ns"
+    },
+    "south": {
+     "uv": [
+      4.5,
+      0,
+      11.5,
+      16
+     ],
+     "texture": "#s1ns"
+    },
+    "east": {
+     "uv": [
+      4.5,
+      0,
+      11.5,
+      16
+     ],
+     "texture": "#s1ew"
+    },
+    "west": {
+     "uv": [
+      4.5,
+      0,
+      11.5,
+      16
+     ],
+     "texture": "#s1ew"
+    }
+   }
+  },
+  {
+   "from": [
+    3.0,
+    0,
+    6.0
+   ],
+   "to": [
+    13.0,
+    16,
+    10.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      3.0,
+      0,
+      13.0,
+      16
+     ],
+     "texture": "#s1ns"
+    },
+    "south": {
+     "uv": [
+      3.0,
+      0,
+      13.0,
+      16
+     ],
+     "texture": "#s1ns"
+    },
+    "east": {
+     "uv": [
+      6.0,
+      0,
+      10.0,
+      16
+     ],
+     "texture": "#s1ew"
+    },
+    "west": {
+     "uv": [
+      6.0,
+      0,
+      10.0,
+      16
+     ],
+     "texture": "#s1ew"
+    }
+   }
+  }
+ ]
 }

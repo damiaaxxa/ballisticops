@@ -110,5 +110,11 @@
   "subtitles.ballisticops.jet_loop": "Silba un motor a reacción",
   "subtitles.ballisticops.jammer_hum": "Zumba el inhibidor",
   "subtitles.ballisticops.fuel_pump": "Bombea combustible",
-  "subtitles.ballisticops.hatch_open": "Se mueve la compuerta del silo"
+  "subtitles.ballisticops.hatch_open": "Se mueve la compuerta del silo",
+  "subtitles.ballisticops.rocket_far": "Retumbe lejano de cohete",
+  "subtitles.ballisticops.sonic_boom": "Estampido sónico",
+  "subtitles.ballisticops.flyby_whoosh": "Misil pasa rasgando el aire",
+  "subtitles.ballisticops.pad_relay": "Relés de lanzamiento",
+  "subtitles.ballisticops.hydraulics": "Hidráulicos",
+  "subtitles.ballisticops.vapor_vent": "Válvula descarga vapor"
 }

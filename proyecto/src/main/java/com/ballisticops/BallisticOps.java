@@ -27,6 +27,7 @@ public class BallisticOps implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        ServerConfig.load();
         ModSounds.init();
         ModParticles.init();
         ModComponents.init();
@@ -42,6 +43,6 @@ public class BallisticOps implements ModInitializer {
             ImpactManager.clear();
             com.ballisticops.block.Jamming.clear();
         });
-        LOGGER.info("Ballistic Ops 0.3 beta loaded");
+        LOGGER.info("Ballistic Ops 0.4 beta loaded");
     }
 }

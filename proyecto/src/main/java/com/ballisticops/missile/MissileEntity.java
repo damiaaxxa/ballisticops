@@ -57,6 +57,8 @@ public class MissileEntity extends Entity implements RenderedProjectile {
     public static final int FLAG_TERMINAL = 2;
     public static final int FLAG_WATER = 4;
     public static final int FLAG_FAILED = 8;
+    /** Radius (blocks) of the area covered by the cluster submunitions. */
+    public static final double CLUSTER_FOOTPRINT = 9.0;
 
     private static final TrackedData<Integer> SEG_START = DataTracker.registerData(MissileEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Integer> FLAGS = DataTracker.registerData(MissileEntity.class, TrackedDataHandlerRegistry.INTEGER);
@@ -399,7 +401,7 @@ public class MissileEntity extends Entity implements RenderedProjectile {
         updateTracked(tier, nextPos, nextNose, newSpeed);
         if (flightTicks % 2 == 0) Tracking.broadcast(world, this);
         if (flightTicks % 10 == 0) Tracking.warn(world, this);
-        if (terminal && tier.supersonic) sonicCrack(world, nextNose);
+        // (0.4) The sonic boom is now heard on each client when the missile's shock cone reaches the player.
         if (inWater && flightTicks % 2 == 0) {
             Fx.particles(world, ParticleTypes.BUBBLE, nextPos.x, nextPos.y, nextPos.z, 8, 0.4, 0.4, 0.4, 0.05, 160, false);
         }
@@ -601,7 +603,7 @@ public class MissileEntity extends Entity implements RenderedProjectile {
         Fx.shakeAround(world, e, 64, 0.6f, 25);
         // Bore the entry hole right away so the missile visibly goes INTO the ground.
         BlockPos hole = BlockPos.ofFloored(e);
-        for (BlockPos q : BlockPos.iterate(hole.add(-1, -1, -1), hole.add(1, 0, 1))) {
+        if (com.ballisticops.ServerConfig.blockDamage()) for (BlockPos q : BlockPos.iterate(hole.add(-1, -1, -1), hole.add(1, 0, 1))) {
             BlockState qs = world.getBlockState(q);
             if (!qs.isAir() && qs.getHardness(world, q) >= 0 && qs.getHardness(world, q) < 30 && !qs.hasBlockEntity()) {
                 world.setBlockState(q, Blocks.AIR.getDefaultState(), net.minecraft.block.Block.NOTIFY_LISTENERS);
@@ -621,7 +623,7 @@ public class MissileEntity extends Entity implements RenderedProjectile {
         }
         penetrationLeft -= 0.8 * penetrationCost(world, np, s);
         // Bore a narrow shaft behind the warhead.
-        for (BlockPos q : BlockPos.iterate(np.add(-1, -1, -1), np.add(1, 1, 1))) {
+        if (com.ballisticops.ServerConfig.blockDamage()) for (BlockPos q : BlockPos.iterate(np.add(-1, -1, -1), np.add(1, 1, 1))) {
             if (q.getManhattanDistance(np) > 1) continue;
             BlockState qs = world.getBlockState(q);
             if (!qs.isAir() && qs.getHardness(world, q) >= 0 && qs.getHardness(world, q) < 30 && !qs.hasBlockEntity()) {
@@ -663,11 +665,34 @@ public class MissileEntity extends Entity implements RenderedProjectile {
 
     private void burst(ServerWorld world, Vec3d at, Vec3d vel, MissileTier tier) {
         Random r = world.getRandom();
-        for (int i = 0; i < tier.special; i++) {
+        // Real cluster warheads spread their submunitions in an even footprint around the aim point.
+        // Each bomblet gets the exact throw it needs (its own gravity and drag are simulated) to land on a
+        // point of a sunflower pattern, so the centre of the strike always gets about the same punishment.
+        int n = tier.special;
+        double radius = CLUSTER_FOOTPRINT;
+        double golden = Math.PI * (3.0 - Math.sqrt(5.0));
+        double rot = r.nextDouble() * Math.PI * 2.0;
+        Vec3d centre = aim != null ? aim : at;
+        for (int i = 0; i < n; i++) {
+            double rr = Math.max(0.0, radius * Math.sqrt((i + 0.5) / n) + r.nextGaussian() * 0.6);
+            double a = i * golden + rot + r.nextGaussian() * 0.08;
+            double tx = centre.x + Math.cos(a) * rr;
+            double tz = centre.z + Math.sin(a) * rr;
+            int ground = world.getTopY(Heightmap.Type.MOTION_BLOCKING, MathHelper.floor(tx), MathHelper.floor(tz));
+            double vy0 = Math.min(0.0, vel.y * 0.25) + r.nextDouble() * 0.08;
+            double y = at.y;
+            double vy = vy0;
+            int ticks = 0;
+            while (y > ground && ticks < 190) {
+                vy = (vy - 0.05) * 0.99;
+                y += vy;
+                ticks++;
+            }
+            ticks = Math.max(1, ticks);
+            double reach = 0.99 * (1.0 - Math.pow(0.99, ticks)) / 0.01;
             BombletEntity b = new BombletEntity(ModEntities.BOMBLET, world);
-            Vec3d v = vel.multiply(0.35).add(r.nextGaussian() * 0.32, 0.05 + r.nextDouble() * 0.15, r.nextGaussian() * 0.32);
             b.setPosition(at.x, at.y, at.z);
-            b.setVelocity(v);
+            b.setVelocity(new Vec3d((tx - at.x) / reach, vy0, (tz - at.z) / reach));
             world.spawnEntity(b);
         }
         ImpactManager.clusterBurst(world, at);

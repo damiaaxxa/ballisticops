@@ -3,7 +3,7 @@
   "id": "ballisticops",
   "version": "${version}",
   "name": "Ballistic Ops",
-  "description": "Assemble and fuel missiles, launch from pads or silos, program routes and salvos on a laptop, defend with radars, jammers, interceptors and bunkers, and watch realistic craters form. Beta 0.3.",
+  "description": "Assemble and fuel missiles, launch from pads or silos, program routes and salvos on a laptop, defend with radars, jammers, interceptors and bunkers, and watch realistic craters form. Beta 0.4.",
   "authors": [
     "Ballistic Ops Team"
   ],
@@ -26,5 +26,8 @@
   },
   "mixins": [
     "ballisticops.mixins.json"
-  ]
+  ],
+  "recommends": {
+    "sound_physics_remastered": "*"
+  }
 }

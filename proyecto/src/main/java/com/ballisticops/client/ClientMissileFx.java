@@ -3,55 +3,180 @@ package com.ballisticops.client;
 import com.ballisticops.missile.MissileEntity;
 import com.ballisticops.missile.MissileTier;
 import com.ballisticops.registry.ModParticles;
+import com.ballisticops.registry.ModSounds;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.particle.ParticleTypes;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.random.Random;
 
+import java.util.Iterator;
+
 /**
- * Missile trails drawn on the client: engine flame, smoke, a long persistent contrail that drifts
- * with the wind, vapor rings when crossing the cloud layer, and the far-away version (a bright dot
- * with a fat trail) for missiles beyond render distance. Also starts the "incoming" roar.
+ * Everything a missile looks and sounds like on the client:
+ * - engine flame with shock diamonds, a dense exhaust trail that swells and drifts with the wind,
+ *   vapour rings through the cloud layer, and the far-away version (glow + fat trail);
+ * - the flight sound (two layers, speed-of-sound delay, Doppler, louder behind the missile);
+ * - breaking the sound barrier: vapour cone, and a sonic boom when the shock cone reaches you
+ *   (a supersonic missile is silent until then);
+ * - the "tearing" whoosh when one passes close, and the terminal "incoming" roar.
  */
 public final class ClientMissileFx {
     private static final double[] CLOUD_LAYERS = {192.0, 260.0};
+    /** Real speed of sound, blocks per tick (343 m/s). Used for the delay of what you hear. */
+    public static final double SOUND_SPEED = 17.0;
+    /** Speed (blocks/tick) at which a missile counts as Mach 1 in game scale. */
+    public static final double MACH1 = 2.4;
+    /** Doppler is exaggerated a little (game missiles are slower than real ones) so a pass sounds like the real thing. */
+    private static final double DOPPLER_C = 9.0;
+    private static final int HISTORY = 96;
+
     private static final IntOpenHashSet INCOMING_PLAYED = new IntOpenHashSet();
+    private static final Int2ObjectOpenHashMap<Track> TRACKS = new Int2ObjectOpenHashMap<>();
     private static final Random RNG = Random.create();
     private static ClientWorld lastWorld;
 
     private ClientMissileFx() {
     }
 
+    /** Client-side state of one missile, shared with its looping sounds. */
+    public static final class Track {
+        final int id;
+        final MissileTier tier;
+        private final Vec3d[] hist = new Vec3d[HISTORY];
+        private int head = -1;
+        private int count;
+        int missing;
+        int flags = MissileEntity.FLAG_ENGINE;
+        double speed;
+        Vec3d dir = new Vec3d(0, 1, 0);
+        Vec3d vel = Vec3d.ZERO;
+        double mach;
+        boolean wasSupersonic;
+        boolean boomed;
+        int boomAt = -1;
+        int vaporTicks;
+        double lastHeardDist = -1;
+        double lastTrueDist = -1;
+        boolean approaching;
+        boolean whooshed;
+        float engine = 0.0f;
+        float silence = 1.0f;
+        // read by the sound instances
+        public volatile boolean gone;
+        public Vec3d soundPos;
+        public float doppler = 1.0f;
+        public float volNear;
+        public float volFar;
+
+        Track(int id, MissileTier tier, Vec3d pos) {
+            this.id = id;
+            this.tier = tier;
+            this.soundPos = pos;
+            push(pos);
+        }
+
+        void push(Vec3d p) {
+            head = (head + 1) % HISTORY;
+            hist[head] = p;
+            if (count < HISTORY) count++;
+        }
+
+        /** Position k ticks ago (k = 0 is now). */
+        Vec3d at(int k) {
+            k = Math.min(k, count - 1);
+            return hist[Math.floorMod(head - k, HISTORY)];
+        }
+
+        Vec3d now() {
+            return at(0);
+        }
+    }
+
     public static void tick(MinecraftClient c) {
         ClientWorld w = c.world;
         if (w == null || c.player == null) {
             lastWorld = null;
+            stopAll();
             return;
         }
         if (w != lastWorld) {
             lastWorld = w;
             INCOMING_PLAYED.clear();
             FarMissiles.clear();
+            stopAll();
         }
         if (c.isPaused()) return;
+        Vec3d ear = new Vec3d(c.player.getX(), c.player.getEyeY(), c.player.getZ());
+
+        IntOpenHashSet seen = new IntOpenHashSet();
         for (Entity e : w.getEntities()) {
             if (e instanceof MissileEntity m && !m.isRemoved()) {
-                trail(m);
-                maybeIncoming(c, m.getId(), new Vec3d(m.getX(), m.getY(), m.getZ()), m.flags(), m.eta());
+                seen.add(m.getId());
+                Track t = track(c, m.getId(), m.getTier(), new Vec3d(m.getX(), m.getY(), m.getZ()));
+                t.flags = m.flags();
+                update(c, t, ear);
+                trail(m, t);
+                maybeIncoming(c, m.getId(), t.now(), m.flags(), m.eta());
             }
         }
         FarMissiles.tick();
         for (Int2ObjectMap.Entry<FarMissiles.Entry> en : FarMissiles.all().int2ObjectEntrySet()) {
             int id = en.getIntKey();
-            if (w.getEntityById(id) != null) continue;
+            if (seen.contains(id) || w.getEntityById(id) != null) continue;
             FarMissiles.Entry f = en.getValue();
-            far(c, f, FarMissiles.position(id));
-            maybeIncoming(c, id, FarMissiles.position(id), f.flags, f.eta - f.age);
+            Vec3d p = FarMissiles.position(id);
+            if (p == null) continue;
+            MissileTier tier = MissileTier.byIndex(f.tier);
+            if (tier == null) tier = MissileTier.STRIKER;
+            seen.add(id);
+            Track t = track(c, id, tier, p);
+            t.flags = f.flags;
+            update(c, t, ear);
+            far(f, p);
+            maybeIncoming(c, id, p, f.flags, f.eta - f.age);
         }
+        // Missiles we have lost (impact, out of range): end their sounds gracefully.
+        Iterator<Int2ObjectMap.Entry<Track>> it = TRACKS.int2ObjectEntrySet().iterator();
+        while (it.hasNext()) {
+            Track t = it.next().getValue();
+            if (seen.contains(t.id)) {
+                t.missing = 0;
+                continue;
+            }
+            if (++t.missing > 3) {
+                t.gone = true;
+                it.remove();
+            }
+        }
+    }
+
+    private static void stopAll() {
+        for (Track t : TRACKS.values()) t.gone = true;
+        TRACKS.clear();
+    }
+
+    private static Track track(MinecraftClient c, int id, MissileTier tier, Vec3d pos) {
+        Track t = TRACKS.get(id);
+        if (t == null) {
+            t = new Track(id, tier, pos);
+            TRACKS.put(id, t);
+            float base = tier == MissileTier.TITAN ? 0.78f : tier.big() ? 0.9f : 1.0f;
+            if (tier.profile == MissileTier.Profile.CRUISE) {
+                c.getSoundManager().play(new MissileFlightSound(ModSounds.JET_LOOP.value(), t, false, 1.0f));
+            } else {
+                c.getSoundManager().play(new MissileFlightSound(ModSounds.ROCKET_LOOP.value(), t, false, base));
+            }
+            c.getSoundManager().play(new MissileFlightSound(ModSounds.ROCKET_FAR.value(), t, true, base));
+            return t;
+        }
+        t.push(pos);
+        return t;
     }
 
     /** Where the missile is right now on this client (entity, or far-tracking), or null. */
@@ -63,6 +188,143 @@ public final class ClientMissileFx {
         return FarMissiles.position(id);
     }
 
+    // ------------------------------------------------------------------ sound & shock waves
+
+    private static void update(MinecraftClient c, Track t, Vec3d ear) {
+        Vec3d now = t.now();
+        Vec3d prev = t.at(1);
+        Vec3d step = now.subtract(prev);
+        double sp = step.length();
+        if (t.count > 1) {
+            t.speed += (sp - t.speed) * 0.5;
+            t.vel = step;
+            if (sp > 0.05) t.dir = step.multiply(1.0 / sp);
+        }
+        boolean engineOn = (t.flags & MissileEntity.FLAG_ENGINE) != 0 && (t.flags & MissileEntity.FLAG_WATER) == 0;
+        t.engine += ((engineOn ? 1.0f : 0.0f) - t.engine) * 0.12f;
+
+        // What you hear now left the missile some ticks ago (speed of sound).
+        Vec3d heard = now;
+        for (int k = 1; k < t.count; k++) {
+            Vec3d p = t.at(k);
+            if (p.distanceTo(ear) <= SOUND_SPEED * k) {
+                heard = p;
+                break;
+            }
+            heard = p;
+        }
+        t.soundPos = heard;
+        double d = heard.distanceTo(ear);
+        if (t.lastHeardDist >= 0) {
+            double vr = d - t.lastHeardDist;
+            float target = (float) MathHelper.clamp(DOPPLER_C / (DOPPLER_C + vr), 0.55, 1.8);
+            t.doppler += (target - t.doppler) * 0.3f;
+        }
+        t.lastHeardDist = d;
+
+        // Mach number (game scale) and the shock cone trailing behind a supersonic missile.
+        t.mach = t.speed / MACH1;
+        double trueDist = now.distanceTo(ear);
+        boolean inside = true;
+        if (t.mach > 1.0) {
+            Vec3d toEar = ear.subtract(now);
+            double len = toEar.length();
+            double cosBehind = len < 1.0E-3 ? 1.0 : -toEar.dotProduct(t.dir) / len;
+            double cosMu = Math.sqrt(Math.max(0.0, 1.0 - 1.0 / (t.mach * t.mach)));
+            inside = cosBehind > cosMu;
+        }
+        boolean supersonic = t.mach > 1.0;
+        if (supersonic && !t.wasSupersonic) {
+            // Breaking the sound barrier: vapour cone now, a boom for everybody close or behind it.
+            t.vaporTicks = 24;
+            if (!t.boomed && (inside || trueDist < 260)) scheduleBoom(t, trueDist);
+        }
+        if (supersonic && inside && !t.boomed && trueDist < 900) scheduleBoom(t, 0);
+        t.wasSupersonic = supersonic;
+        if (t.boomAt >= 0 && --t.boomAt <= 0) {
+            t.boomAt = -1;
+            boom(c, t, trueDist);
+        }
+        if (t.vaporTicks > 0) {
+            t.vaporTicks--;
+            vaporCone(t);
+        }
+        // Silent approach: in front of a supersonic missile nothing has reached you yet.
+        float silenceTarget = supersonic && !inside && !t.boomed ? 0.06f : 1.0f;
+        t.silence += (silenceTarget - t.silence) * (silenceTarget > t.silence ? 0.5f : 0.2f);
+
+        // Louder behind the missile (the exhaust side) than in front of it.
+        Vec3d fromMissile = ear.subtract(heard);
+        double fl = fromMissile.length();
+        double rear = fl < 1.0E-3 ? 1.0 : -fromMissile.dotProduct(t.dir) / fl;
+        float directivity = (float) (0.58 + 0.42 * (0.5 + 0.5 * rear));
+
+        double reach = t.tier == MissileTier.TITAN ? 1.35 : t.tier.big() ? 1.15 : 1.0;
+        double near = Math.pow(MathHelper.clamp(1.0 - d / (300.0 * reach), 0.0, 1.0), 1.5);
+        double farBody = 0.35 + 0.65 * smooth(30.0, 160.0, d);
+        double far = farBody * Math.pow(MathHelper.clamp(1.0 - d / (1100.0 * reach), 0.0, 1.0), 1.3) * 0.9;
+        float common = t.engine * t.silence * directivity;
+        t.volNear = (float) (near * common);
+        t.volFar = (float) (far * common);
+
+        // The tearing whoosh when it goes past close by (after its closest approach).
+        if (t.lastTrueDist >= 0) {
+            boolean approaching = trueDist < t.lastTrueDist;
+            if (t.approaching && !approaching && !t.whooshed && trueDist < 56 && engineOn && t.speed > 0.8) {
+                t.whooshed = true;
+                float vol = (float) MathHelper.clamp(1.15 - trueDist / 56.0, 0.25, 1.0) * t.silence;
+                c.getSoundManager().play(new OneShotSound(ModSounds.FLYBY_WHOOSH.value(), now, vol,
+                        0.9f + RNG.nextFloat() * 0.15f));
+            }
+            t.approaching = approaching;
+        }
+        t.lastTrueDist = trueDist;
+    }
+
+    private static double smooth(double a, double b, double x) {
+        double t = MathHelper.clamp((x - a) / (b - a), 0.0, 1.0);
+        return t * t * (3 - 2 * t);
+    }
+
+    private static void scheduleBoom(Track t, double dist) {
+        t.boomed = true;
+        t.boomAt = Math.max(1, (int) (dist / SOUND_SPEED));
+    }
+
+    private static void boom(MinecraftClient c, Track t, double d) {
+        if (d > 1100) return;
+        float vol = (float) MathHelper.clamp(1.12 - d / 900.0, 0.18, 1.0);
+        float pitch = (t.tier == MissileTier.TITAN ? 0.82f : 0.95f) + RNG.nextFloat() * 0.1f;
+        Vec3d from = t.now();
+        c.getSoundManager().play(new OneShotSound(ModSounds.SONIC_BOOM.value(), from, vol, pitch));
+        if (d < 320) CameraShake.add((float) (0.45 * (1.0 - d / 320.0)), 14);
+    }
+
+    /** Condensation collar around the body while the missile goes through Mach 1. */
+    private static void vaporCone(Track t) {
+        Vec3d pos = t.now();
+        Vec3d dir = t.dir;
+        Vec3d side = Math.abs(dir.y) < 0.9 ? dir.crossProduct(new Vec3d(0, 1, 0)).normalize() : dir.crossProduct(new Vec3d(1, 0, 0)).normalize();
+        Vec3d up = dir.crossProduct(side).normalize();
+        int len = Math.max(1, t.tier.segments);
+        // the collar sits around the widest part, a bit behind the nose, flaring backwards
+        for (int ring = 0; ring < 3; ring++) {
+            double along = len * 0.55 - ring * 0.6;
+            double radius = 0.55 + ring * 0.35 + (t.tier == MissileTier.TITAN ? 0.4 : 0.0);
+            int n = 10 + ring * 3;
+            double off = RNG.nextDouble() * Math.PI * 2;
+            for (int i = 0; i < n; i++) {
+                double a = off + i * Math.PI * 2 / n;
+                Vec3d radial = side.multiply(Math.cos(a)).add(up.multiply(Math.sin(a)));
+                Vec3d p = pos.add(dir.multiply(along)).add(radial.multiply(radius));
+                Vec3d v = t.vel.multiply(0.82).add(radial.multiply(0.06));
+                ClientFx.spawn(ModParticles.VAPOR, p.x, p.y, p.z, v.x, v.y, v.z);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ incoming roar
+
     private static void maybeIncoming(MinecraftClient c, int id, Vec3d pos, int flags, int eta) {
         if (pos == null || INCOMING_PLAYED.contains(id)) return;
         if ((flags & MissileEntity.FLAG_TERMINAL) == 0 || eta < 0 || eta > 100) return;
@@ -71,7 +333,9 @@ public final class ClientMissileFx {
         c.getSoundManager().play(new IncomingSound(id, pos));
     }
 
-    private static void trail(MissileEntity m) {
+    // ------------------------------------------------------------------ visuals
+
+    private static void trail(MissileEntity m, Track t) {
         MissileTier tier = m.getTier();
         int flags = m.flags();
         Vec3d pos = new Vec3d(m.getX(), m.getY(), m.getZ());
@@ -90,6 +354,8 @@ public final class ClientMissileFx {
         }
         boolean cruise = tier.profile == MissileTier.Profile.CRUISE;
         boolean boost = m.age < tier.liftTicks + 25;
+        double scale = tier == MissileTier.TITAN ? 1.6 : tier.big() ? 1.2 : 1.0;
+        Vec3d vel = pos.subtract(prev);
         for (int i = 0; i < 3; i++) {
             double sp = 0.35 + RNG.nextDouble() * 0.25;
             ClientFx.spawn(ParticleTypes.FLAME, pos.x, pos.y, pos.z, (-dir.x + RNG.nextGaussian() * 0.12) * sp,
@@ -102,18 +368,32 @@ public final class ClientMissileFx {
                         -dir.y * 0.5 + RNG.nextGaussian() * 0.08, -dir.z * 0.5 + RNG.nextGaussian() * 0.08);
             }
         }
+        // Shock diamonds: bright knots in the supersonic exhaust, riding along with the missile.
+        if (!cruise && t.speed > 0.6) {
+            int knots = tier == MissileTier.TITAN ? 5 : 4;
+            for (int i = 1; i <= knots; i++) {
+                if (RNG.nextFloat() < 0.15f) continue;
+                Vec3d p = pos.subtract(dir.multiply((0.3 + 0.62 * i) * scale));
+                ClientFx.spawn(ModParticles.MACH_DIAMOND, p.x, p.y, p.z, vel.x, vel.y, vel.z);
+            }
+        }
         if (boost) {
             ClientFx.burst(ModParticles.SMOKE_LIGHT, pos.x, pos.y - 0.5, pos.z, 2, 0.6, 0.3, 0.6, 0.06);
             ClientFx.burst(ParticleTypes.LAVA, pos.x, pos.y, pos.z, 1, 0.3, 0.1, 0.3, 0.0);
         }
-        // Long-lasting contrail, filled in between the last and the current position.
+        // Dense exhaust trail, filled in along the whole distance covered this tick (no gaps or "beads").
+        MinecraftClient c = MinecraftClient.getInstance();
+        double camDist = c.player == null ? 0 : Math.sqrt(c.player.squaredDistanceTo(pos));
+        double spacing = (cruise ? 1.4 : 0.5) * (camDist > 160 ? 2.2 : camDist > 80 ? 1.4 : 1.0) * BallisticOpsConfig.trailSpacing();
         double len = pos.distanceTo(prev);
-        int puffs = cruise ? 1 : Math.max(1, Math.min(4, (int) Math.ceil(len / 1.6)));
+        int puffs = MathHelper.clamp((int) Math.ceil(len / spacing), 1, 16);
+        Vec3d nozzle = dir.multiply(-(0.9 + 0.5 * scale));
         for (int i = 0; i < puffs; i++) {
-            double t = puffs == 1 ? 0.0 : i / (double) puffs;
-            Vec3d p = prev.lerp(pos, t).subtract(dir.multiply(1.0));
-            ClientFx.spawn(cruise ? ModParticles.SMOKE_LIGHT : ModParticles.CONTRAIL, p.x, p.y, p.z,
-                    RNG.nextGaussian() * 0.01, 0.005, RNG.nextGaussian() * 0.01);
+            double f = (i + RNG.nextDouble()) / puffs;
+            Vec3d p = prev.lerp(pos, f).add(nozzle);
+            double j = 0.06 * scale;
+            ClientFx.spawn(ModParticles.TRAIL, p.x + RNG.nextGaussian() * j, p.y + RNG.nextGaussian() * j, p.z + RNG.nextGaussian() * j,
+                    -dir.x * 0.04 + RNG.nextGaussian() * 0.006, -dir.y * 0.04 + 0.003, -dir.z * 0.04 + RNG.nextGaussian() * 0.006);
         }
         for (double layer : CLOUD_LAYERS) {
             if ((prev.y < layer) != (pos.y < layer)) vaporRing(pos, layer);
@@ -129,14 +409,13 @@ public final class ClientMissileFx {
         }
     }
 
-    private static void far(MinecraftClient c, FarMissiles.Entry f, Vec3d pos) {
-        if (pos == null) return;
+    private static void far(FarMissiles.Entry f, Vec3d pos) {
         boolean engine = (f.flags & MissileEntity.FLAG_ENGINE) != 0;
         if ((f.flags & MissileEntity.FLAG_WATER) != 0) return;
         if (engine) ClientFx.spawn(ModParticles.FAR_GLOW, pos.x, pos.y, pos.z, 0, 0, 0);
         Vec3d from = f.lastDrawn == null ? pos : f.lastDrawn;
         double len = from.distanceTo(pos);
-        int n = Math.max(1, Math.min(4, (int) Math.ceil(len / 3.0)));
+        int n = Math.max(1, Math.min(6, (int) Math.ceil(len / 2.2)));
         for (int i = 0; i < n; i++) {
             Vec3d p = from.lerp(pos, (i + 1) / (double) n);
             ClientFx.spawn(engine ? ModParticles.FAR_TRAIL : ModParticles.SMOKE_DARK, p.x, p.y, p.z, 0, 0.003, 0);

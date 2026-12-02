@@ -20,7 +20,8 @@ import net.minecraft.world.LightType;
  */
 public class MegaParticle extends AnimatedParticle {
     public enum Style {
-        SMOKE_DARK, SMOKE_LIGHT, DUST_CLOUD, FLAME_BIG, SPLASH, SPARK, SHOCKWAVE, FALLOUT, CONTRAIL, FAR_GLOW, FAR_TRAIL
+        SMOKE_DARK, SMOKE_LIGHT, DUST_CLOUD, FLAME_BIG, SPLASH, SPARK, SHOCKWAVE, FALLOUT, CONTRAIL, FAR_GLOW, FAR_TRAIL,
+        TRAIL, MACH_DIAMOND, VAPOR
     }
 
     private final Style style;
@@ -159,7 +160,7 @@ public class MegaParticle extends AnimatedParticle {
             case FAR_TRAIL -> {
                 float g = 0.84f + random.nextFloat() * 0.1f;
                 this.setColor(g, g, g);
-                s = 4.0f + random.nextFloat() * 2.0f;
+                s = 2.6f + random.nextFloat() * 1.0f;
                 this.maxAge = 400 + random.nextInt(200);
                 this.gravityStrength = -0.0005f;
                 this.velocityMultiplier = 0.97f;
@@ -168,6 +169,46 @@ public class MegaParticle extends AnimatedParticle {
                 this.holdFraction = 0.3f;
                 this.growth = 1.5f;
                 drift = 0.05f;
+            }
+            case TRAIL -> {
+                // Dense exhaust trail: starts as a thin, nearly opaque line right behind the flame and
+                // slowly swells into a wide, soft plume that drifts with the wind (like a real rocket).
+                float g = 0.80f + random.nextFloat() * 0.12f;
+                this.setColor(g, g, g * 0.985f);
+                s = 0.30f + random.nextFloat() * 0.16f;
+                this.maxAge = 260 + random.nextInt(200);
+                this.gravityStrength = -0.0006f;
+                this.velocityMultiplier = 0.94f;
+                this.startAlpha = 0.92f;
+                this.fadeIn = 1;
+                this.holdFraction = 0.12f;
+                this.growth = 6.5f;
+                drift = 0.05f;
+            }
+            case MACH_DIAMOND -> {
+                this.setColor(1.0f, 0.86f + random.nextFloat() * 0.1f, 0.62f + random.nextFloat() * 0.15f);
+                s = 0.42f;
+                this.maxAge = 2;
+                this.gravityStrength = 0.0f;
+                this.velocityMultiplier = 1.0f;
+                this.startAlpha = 0.85f;
+                this.fadeIn = 1;
+                this.holdFraction = 0.9f;
+                this.growth = 0.0f;
+                lit = true;
+            }
+            case VAPOR -> {
+                // Condensation collar when the missile goes through the sound barrier.
+                float g = 0.93f + random.nextFloat() * 0.06f;
+                this.setColor(g, g, g);
+                s = 0.45f + random.nextFloat() * 0.35f;
+                this.maxAge = 10 + random.nextInt(10);
+                this.gravityStrength = 0.0f;
+                this.velocityMultiplier = 0.86f;
+                this.startAlpha = 0.75f;
+                this.fadeIn = 1;
+                this.holdFraction = 0.25f;
+                this.growth = 1.6f;
             }
             default -> {
                 this.setColor(0.6f + random.nextFloat() * 0.15f, 0.8f + random.nextFloat() * 0.1f, 1.0f);
@@ -204,11 +245,16 @@ public class MegaParticle extends AnimatedParticle {
         this.setAlpha(MathHelper.clamp(a, 0.0f, 1.0f));
         this.scale = Math.max(0.01f, baseScale * (1.0f + growth * life));
         if (style == Style.SPARK) this.setColor(1.0f, Math.max(0.25f, 0.85f - life * 0.6f), Math.max(0.1f, 0.4f - life * 0.4f));
+        if (style == Style.TRAIL && this.age <= 4) {
+            // Lit orange by the engine flame for the first instants, then plain smoke.
+            float k = this.age / 4.0f;
+            this.setColor(1.0f - 0.14f * k, 0.66f + 0.2f * k, 0.38f + 0.47f * k);
+        }
     }
 
     @Override
     public int getBrightness(float tint) {
-        if (glow) return 0xF000F0;
+        if (glow || (style == Style.TRAIL && this.age <= 3)) return 0xF000F0;
         BlockPos p = BlockPos.ofFloored(this.x, this.y, this.z);
         // Far away (unloaded) or above the world: lit by the sky.
         if (!this.world.isChunkLoaded(p.getX() >> 4, p.getZ() >> 4) || p.getY() >= this.world.getTopYInclusive()) return 15 << 20;

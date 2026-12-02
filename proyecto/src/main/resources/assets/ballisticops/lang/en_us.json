@@ -110,5 +110,11 @@
   "subtitles.ballisticops.jet_loop": "Jet engine whines",
   "subtitles.ballisticops.jammer_hum": "Jammer hums",
   "subtitles.ballisticops.fuel_pump": "Fuel pumps",
-  "subtitles.ballisticops.hatch_open": "Silo hatch moves"
+  "subtitles.ballisticops.hatch_open": "Silo hatch moves",
+  "subtitles.ballisticops.rocket_far": "Distant rocket rumbles",
+  "subtitles.ballisticops.sonic_boom": "Sonic boom",
+  "subtitles.ballisticops.flyby_whoosh": "Missile tears past",
+  "subtitles.ballisticops.pad_relay": "Launch relays click",
+  "subtitles.ballisticops.hydraulics": "Hydraulics whine",
+  "subtitles.ballisticops.vapor_vent": "Valve vents vapor"
 }

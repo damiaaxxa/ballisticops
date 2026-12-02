@@ -26,7 +26,7 @@ public enum MissileTier {
             new Flight(3, 8000, 5.0, 0.03f, Profile.BALLISTIC, 3, 8, 800, true)),
     CLUSTER("Cluster Missile", "CLU", 2, 2.4, 0.05, 0.06, 30, Kind.CLUSTER,
             false, 3, 2, 5, 1, 8, 1, 0, 0.02f, false,
-            40f, 0.6f, 120, 0, 0, 0.6f, 0.3f, 1, 14, 4,
+            40f, 0.6f, 120, 0, 0, 0.6f, 0.3f, 1, 24, 4,
             new Flight(4, 1800, 4.0, 0.02f, Profile.BALLISTIC, 0, 2, 200, false)),
     PERFORATOR("Perforator Missile", "PRF", 3, 2.6, 0.045, 0.055, 35, Kind.PERFORATOR,
             true, 9, 9, 13, 2, 26, 4, 0, 0.02f, false,
