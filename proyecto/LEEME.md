@@ -1,8 +1,20 @@
-# Ballistic Ops 0.4.1 beta — Fabric 1.21.11
+# Ballistic Ops 0.5 beta (en desarrollo) — Fabric 1.21.11
 
 Se compila solo en GitHub Actions: cada cambio en la carpeta `proyecto/` del repositorio arranca la
 compilación "Build mod". El .jar sale en Actions -> (la compilación) -> Artifacts -> ballisticops-mod.
 (Si no existe la carpeta `proyecto/`, se usa `codigo.zip` como antes.)
+
+## Novedades 0.5 (en desarrollo)
+
+- **Misiles lisos y redondos**: ahora se dibujan como un cuerpo redondo de verdad (en vuelo, en la plataforma y en el camión), con la punta afilada.
+- **Cada misil con su habilidad propia** (sale en el tooltip):
+  - **MK1 (Scud)** – metralla: esquirlas que dañan a todo lo que esté a la vista hasta ~40 bloques y rompen vidrios y hojas. Estela café sucia (combustible líquido).
+  - **MK2 (Pershing II)** – buscador radar: al bajar fija al mob, jugador o vehículo que se mueva más cerca y lo persigue. Al jugador le sale "MISSILE LOCK".
+  - **MK3 (Peacekeeper)** – MIRV: suelta 6 ojivas que caen brillando en anillo alrededor del objetivo.
+  - **Táctico (Iskander)** – 3 señuelos que confunden a radares e interceptores.
+  - **ICBM (Topol-M)** – pulso electromagnético: apaga radares, antimisiles, sirenas, jammers, laptops y lámparas por 60 s, con estática en la pantalla.
+  - **Crucero (Tomahawk)** – lanzado desde la laptop, da vueltas sobre el objetivo hasta que aprietas ATTACK; con LOCK TARGET lo mandas a otro lado en pleno vuelo. Casi sin estela.
+  - **Supersónico (BrahMos)** – atraviesa paredes y explota dentro del edificio. Estela fina.
 
 ## Novedades 0.4.1
 
