@@ -39,7 +39,7 @@ public class DefenseBlock extends BlockWithEntity {
 
     @Override
     protected BlockRenderType getRenderType(BlockState state) {
-        return BlockRenderType.MODEL;
+        return BlockRenderType.INVISIBLE; // 0.6: drawn by GeckoLib
     }
 
     @Override

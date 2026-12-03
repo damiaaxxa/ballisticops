@@ -11,7 +11,20 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
-public class JammerBlockEntity extends BlockEntity {
+public class JammerBlockEntity extends BlockEntity implements software.bernie.geckolib.animatable.GeoBlockEntity {
+    // 0.6: drawn by GeckoLib
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
+            software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animatable.manager.AnimatableManager.ControllerRegistrar controllers) {
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
     public JammerBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.JAMMER, pos, state);
     }

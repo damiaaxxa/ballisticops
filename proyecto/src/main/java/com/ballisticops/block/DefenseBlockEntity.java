@@ -34,12 +34,45 @@ import java.util.UUID;
  * Without a radar it does nothing; with all its radars off it is on STANDBY, so you can open a safe corridor
  * for your own missiles from the laptop.
  */
-public class DefenseBlockEntity extends BlockEntity {
+public class DefenseBlockEntity extends BlockEntity implements software.bernie.geckolib.animatable.GeoBlockEntity {
+    // 0.6: drawn by GeckoLib
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
+            software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animatable.manager.AnimatableManager.ControllerRegistrar controllers) {
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    @Override
+    public net.minecraft.network.packet.Packet<net.minecraft.network.listener.ClientPlayPacketListener> toUpdatePacket() {
+        return net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket.create(this);
+    }
+
+    @Override
+    public net.minecraft.nbt.NbtCompound toInitialChunkDataNbt(net.minecraft.registry.RegistryWrapper.WrapperLookup registries) {
+        return createNbt(registries);
+    }
+
+    /** Sends the new state to the clients (for the model). */
+    protected void syncClients() {
+        markDirty();
+        if (world != null && !world.isClient()) world.updateListeners(pos, getCachedState(), getCachedState(), 3);
+    }
+
     public static final int MAX_AMMO = 8;
     public static final int SENSOR_RANGE = 48;
     public static final int ENGAGE_RANGE = 192;
 
     private int ammo;
+
+    public int ammo() {
+        return ammo;
+    }
     private int cooldown;
     private final List<BlockPos> radars = new ArrayList<>();
     private final Map<UUID, Long> offered = new HashMap<>();
@@ -74,6 +107,7 @@ public class DefenseBlockEntity extends BlockEntity {
             return;
         }
         ammo += add;
+        syncClients();
         stack.decrementUnlessCreative(add, player);
         markDirty();
         Fx.soundAround(world, Vec3d.ofCenter(getPos()), ModSounds.MISSILE_LOAD, 24, 0.8f, 1.4f);
@@ -153,6 +187,7 @@ public class DefenseBlockEntity extends BlockEntity {
         interceptor.launch(c, best.getUuid(), RadarBlock.hitChanceFor(trackTier.getOrDefault(best.getUuid(), 1)));
         world.spawnEntity(interceptor);
         ammo--;
+        syncClients();
         cooldown = 30;
         engaged.put(best.getUuid(), now + 50);
         markDirty();

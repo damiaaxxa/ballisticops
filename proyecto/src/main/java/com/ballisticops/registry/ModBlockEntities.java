@@ -36,6 +36,10 @@ public final class ModBlockEntities {
             FabricBlockEntityTypeBuilder.create(com.ballisticops.block.BlastHatchBlockEntity::new, ModBlocks.BLAST_HATCH_1, ModBlocks.BLAST_HATCH_2,
                     ModBlocks.BLAST_HATCH_3, ModBlocks.BLAST_HATCH_4, ModBlocks.BLAST_HATCH_5).build());
 
+    public static final BlockEntityType<com.ballisticops.block.AssemblyTableBlockEntity> ASSEMBLY_TABLE = Registry.register(
+            Registries.BLOCK_ENTITY_TYPE, BallisticOps.id("assembly_table"),
+            FabricBlockEntityTypeBuilder.create(com.ballisticops.block.AssemblyTableBlockEntity::new, ModBlocks.ASSEMBLY_TABLE).build());
+
     public static final BlockEntityType<DefenseBlockEntity> DEFENSE = Registry.register(Registries.BLOCK_ENTITY_TYPE,
             BallisticOps.id("interceptor_launcher"),
             FabricBlockEntityTypeBuilder.create(DefenseBlockEntity::new, ModBlocks.INTERCEPTOR_LAUNCHER).build());

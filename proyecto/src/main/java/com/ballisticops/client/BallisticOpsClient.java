@@ -51,8 +51,34 @@ public class BallisticOpsClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.BOMBLET, ctx -> new ProjectileRenderer<BombletEntity>(ctx));
         EntityRendererRegistry.register(ModEntities.LAUNCHER_TRUCK, TruckRenderer::new);
         EntityRendererRegistry.register(ModEntities.GUN_SEAT, net.minecraft.client.render.entity.EmptyEntityRenderer::new);
-        net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(
-                com.ballisticops.registry.ModBlockEntities.LAUNCH_PAD, LaunchPadRenderer::new);
+        // 0.6: every base device is a GeckoLib model
+        registerGeoBlock(com.ballisticops.registry.ModBlockEntities.LAUNCH_PAD, ctx -> new PadRenderer<>());
+        registerGeoBlock(com.ballisticops.registry.ModBlockEntities.LAPTOP, ctx -> new DeviceRenderer<>("laptop", (DeviceRenderer.Data<com.ballisticops.block.LaptopBlockEntity>) null, null));
+        registerGeoBlock(com.ballisticops.registry.ModBlockEntities.FUEL_TANK, ctx -> new DeviceRenderer<>("fuel_tank", (DeviceRenderer.Data<com.ballisticops.block.FuelTankBlockEntity>) null, null));
+        registerGeoBlock(com.ballisticops.registry.ModBlockEntities.ASSEMBLY_TABLE, ctx -> new DeviceRenderer<>("assembly_table", (DeviceRenderer.Data<com.ballisticops.block.AssemblyTableBlockEntity>) null, null));
+        registerGeoBlock(com.ballisticops.registry.ModBlockEntities.SIREN, ctx -> new DeviceRenderer<>("siren",
+                (com.ballisticops.block.SirenBlockEntity be, float pt) -> DeviceAnim.siren(be, pt),
+                (d, b) -> {
+                    b.ifPresent("head", x -> x.setRotY(d[0]));
+                    b.ifPresent("rotor", x -> x.setRotZ(d[1]));
+                    b.ifPresent("lamp", x -> x.skipRender(d[2] < 0.5f));
+                }));
+        registerGeoBlock(com.ballisticops.registry.ModBlockEntities.JAMMER, ctx -> new DeviceRenderer<>("radar_jammer",
+                (com.ballisticops.block.JammerBlockEntity be, float pt) -> DeviceAnim.jammer(be, pt),
+                (d, b) -> {
+                    b.ifPresent("array", x -> x.setRotY(d[0]));
+                    b.ifPresent("lamp_on", x -> x.skipRender(d[1] < 0.5f));
+                    b.ifPresent("lamp_off", x -> x.skipRender(d[1] >= 0.5f));
+                }));
+        registerGeoBlock(com.ballisticops.registry.ModBlockEntities.DEFENSE, ctx -> new DeviceRenderer<>("interceptor_launcher",
+                (com.ballisticops.block.DefenseBlockEntity be, float pt) -> DeviceAnim.launcher(be, pt),
+                (d, b) -> {
+                    b.ifPresent("turret", x -> x.setRotY(d[0]));
+                    for (int k = 0; k < 8; k++) {
+                        boolean loaded = k < d[1];
+                        b.ifPresent("cap_" + k, x -> x.skipRender(!loaded));
+                    }
+                }));
         registerGeoBlock(com.ballisticops.registry.ModBlockEntities.RADAR, ctx -> new RadarRenderer<>());
         // 0.5 air war
         registerGeoBlock(com.ballisticops.registry.ModBlockEntities.FLAK, ctx -> new FlakRenderer<>());

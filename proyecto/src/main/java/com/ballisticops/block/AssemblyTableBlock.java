@@ -16,11 +16,28 @@ import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 
-public class AssemblyTableBlock extends Block {
+public class AssemblyTableBlock extends net.minecraft.block.BlockWithEntity {
     private static final VoxelShape SHAPE = Block.createCuboidShape(0, 0, 0, 16, 16, 16);
+
+    public static final com.mojang.serialization.MapCodec<AssemblyTableBlock> CODEC = createCodec(AssemblyTableBlock::new);
 
     public AssemblyTableBlock(Settings settings) {
         super(settings);
+    }
+
+    @Override
+    protected com.mojang.serialization.MapCodec<? extends net.minecraft.block.BlockWithEntity> getCodec() {
+        return CODEC;
+    }
+
+    @Override
+    public net.minecraft.block.entity.BlockEntity createBlockEntity(BlockPos pos, BlockState state) {
+        return new AssemblyTableBlockEntity(pos, state);
+    }
+
+    @Override
+    protected net.minecraft.block.BlockRenderType getRenderType(BlockState state) {
+        return net.minecraft.block.BlockRenderType.INVISIBLE;
     }
 
     @Override

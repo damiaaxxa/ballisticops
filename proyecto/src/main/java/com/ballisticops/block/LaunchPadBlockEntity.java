@@ -36,7 +36,36 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-public class LaunchPadBlockEntity extends BlockEntity {
+public class LaunchPadBlockEntity extends BlockEntity implements software.bernie.geckolib.animatable.GeoBlockEntity {
+    // 0.6: drawn by GeckoLib
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
+            software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animatable.manager.AnimatableManager.ControllerRegistrar controllers) {
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
+    @Override
+    public net.minecraft.network.packet.Packet<net.minecraft.network.listener.ClientPlayPacketListener> toUpdatePacket() {
+        return net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket.create(this);
+    }
+
+    @Override
+    public net.minecraft.nbt.NbtCompound toInitialChunkDataNbt(net.minecraft.registry.RegistryWrapper.WrapperLookup registries) {
+        return createNbt(registries);
+    }
+
+    /** Sends the new state to the clients (for the model). */
+    protected void syncClients() {
+        markDirty();
+        if (world != null && !world.isClient()) world.updateListeners(pos, getCachedState(), getCachedState(), 3);
+    }
+
     public static final int COUNTDOWN_TICKS = 200; // 0.6: 10 seconds, with the launch control's voice
     public static final int POST_LAUNCH_TICKS = 160;
     public static final int MAX_WAYPOINTS = 8;
@@ -184,6 +213,7 @@ public class LaunchPadBlockEntity extends BlockEntity {
         forceChunk(world, false);
         setHatches(world, false);
         markDirty();
+        syncClients();
         if (wasCounting) {
             com.ballisticops.util.RadarVoice.sayAt(world, center().add(0, 1, 0), 0, com.ballisticops.util.RadarVoice.ABORT, VOICE_RANGE);
             Vec3d c = center();
@@ -233,6 +263,8 @@ public class LaunchPadBlockEntity extends BlockEntity {
         super.readData(view);
         tier = view.getInt("tier", -1);
         countdown = view.getInt("countdown", -1);
+        clientCountdown = countdown;
+        clientSyncTime = world != null ? world.getTime() : -1L;
         postLaunch = view.getInt("postLaunch", 0);
         scheduled = view.getInt("scheduled", 0);
         fuel = view.getInt("fuel", 0);
@@ -276,7 +308,7 @@ public class LaunchPadBlockEntity extends BlockEntity {
                 countdown = -1;
                 forceChunk(world, false);
                 setHatches(world, false);
-                markDirty();
+                syncClients();
                 return;
             }
             Vec3d c = center();
@@ -356,6 +388,17 @@ public class LaunchPadBlockEntity extends BlockEntity {
 
     // ------------------------------------------------------------------ silo
 
+    /** Client: countdown when last synced, and the world time of that sync (for the clamps and the umbilical arm). */
+    public int clientCountdown = -1;
+    public long clientSyncTime = -1L;
+
+    /** Client: ticks left before lift-off, or -1. */
+    public float clientTicksLeft(float partialTick) {
+        if (clientCountdown < 0) return -1.0f;
+        if (world == null || clientSyncTime < 0) return clientCountdown;
+        return Math.max(0.0f, clientCountdown - (world.getTime() - clientSyncTime + partialTick));
+    }
+
     /** The launch control's voice is heard this far from the pad. */
     public static final double VOICE_RANGE = 120.0;
     private boolean siloDoors;
@@ -365,6 +408,7 @@ public class LaunchPadBlockEntity extends BlockEntity {
         // Realistic launch control: relays and contactors closing, power coming up.
         Fx.soundAround(world, center(), ModSounds.PAD_RELAY, 48, 0.9f, 1.0f);
         siloDoors = setHatches(world, true);
+        syncClients();
         com.ballisticops.util.RadarVoice.sayAt(world, center().add(0, 1, 0), 0, com.ballisticops.util.RadarVoice.SEQUENCE, VOICE_RANGE);
     }
 
@@ -484,7 +528,8 @@ public class LaunchPadBlockEntity extends BlockEntity {
         tier = -1;
         fuel = 0;
         postLaunch = POST_LAUNCH_TICKS;
-        markDirty();
+        countdown = -1;
+        syncClients();
 
         Vec3d c = center().add(0, 0.6, 0);
         Random r = world.getRandom();

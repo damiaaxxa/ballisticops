@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "ballisticops:block/laptop"
+    "model": "ballisticops:item/laptop"
   }
 }

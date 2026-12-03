@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "ballisticops:block/interceptor_launcher"
+    "model": "ballisticops:item/interceptor_launcher"
   }
 }

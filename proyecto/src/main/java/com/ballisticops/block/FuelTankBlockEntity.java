@@ -7,7 +7,20 @@ import net.minecraft.storage.ReadView;
 import net.minecraft.storage.WriteView;
 import net.minecraft.util.math.BlockPos;
 
-public class FuelTankBlockEntity extends BlockEntity {
+public class FuelTankBlockEntity extends BlockEntity implements software.bernie.geckolib.animatable.GeoBlockEntity {
+    // 0.6: drawn by GeckoLib
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
+            software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animatable.manager.AnimatableManager.ControllerRegistrar controllers) {
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return geoCache;
+    }
+
     public static final int CAPACITY = 32;
     private int fuel;
 
