@@ -21,6 +21,11 @@ LINES = {
     'n1': ('One.', 'Uno.'),
     'intercepted': ('Missile intercepted.', 'Misil interceptado.'),
     'clear': ('All clear.', 'Fin de la alerta.'),
+    # 0.6 launch pad
+    'seq': ('Launch sequence initiated.', 'Secuencia de lanzamiento iniciada.'),
+    'hatch': ('Silo doors opening.', 'Abriendo compuertas del silo.'),
+    'liftoff': ('Ignition. Liftoff!', 'Ignición. ¡Despegue!'),
+    'abort': ('Launch aborted.', 'Lanzamiento abortado.'),
 }
 
 # (language index, voice type) -> candidates (lang family, code, name, quality, speaker)
