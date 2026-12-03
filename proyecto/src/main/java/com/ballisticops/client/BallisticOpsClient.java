@@ -87,6 +87,10 @@ public class BallisticOpsClient implements ClientModInitializer {
         particles.register(ModParticles.STREAK_TAIL, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.STREAK_TAIL));
         particles.register(ModParticles.TRAIL_BROWN, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.TRAIL_BROWN));
         particles.register(ModParticles.TRAIL_THIN, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.TRAIL_THIN));
+        particles.register(ModParticles.BLAST_SMOKE, sprites -> {
+            ExplosionCloud.sprites = sprites;
+            return new MegaParticle.Factory(sprites, MegaParticle.Style.SMOKE_DARK);
+        });
 
         HandledScreens.register(ModScreenHandlers.ASSEMBLY, AssemblyScreen::new);
 
@@ -118,6 +122,9 @@ public class BallisticOpsClient implements ClientModInitializer {
                 (payload, context) -> context.client().execute(() -> CameraShake.add(payload.intensity(), payload.duration())));
         ClientPlayNetworking.registerGlobalReceiver(FlashPayload.ID,
                 (payload, context) -> context.client().execute(() -> FlashOverlay.trigger(payload.intensity(), payload.hold(), payload.fade())));
+        ClientPlayNetworking.registerGlobalReceiver(com.ballisticops.network.ExplosionCloudPayload.ID,
+                (payload, context) -> context.client().execute(() -> ExplosionCloud.start(payload.x(), payload.y(), payload.z(),
+                        payload.tier(), payload.seed())));
         ClientPlayNetworking.registerGlobalReceiver(com.ballisticops.network.EmpPayload.ID,
                 (payload, context) -> context.client().execute(() -> EmpOverlay.trigger(payload.ticks())));
         ClientPlayNetworking.registerGlobalReceiver(MissileTrackPayload.ID,
@@ -139,6 +146,7 @@ public class BallisticOpsClient implements ClientModInitializer {
             EmpOverlay.tick(client);
             MapCache.tick(client);
             ClientMissileFx.tick(client);
+            ExplosionCloud.tick(client);
             Deafen.tick(client);
             WarningHud.tick(client);
         });

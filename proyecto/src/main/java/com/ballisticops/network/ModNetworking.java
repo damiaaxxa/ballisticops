@@ -26,6 +26,7 @@ public final class ModNetworking {
         PayloadTypeRegistry.playC2S().register(TruckActionPayload.ID, TruckActionPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(TruckDataPayload.ID, TruckDataPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(PlaneControlPayload.ID, PlaneControlPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(ExplosionCloudPayload.ID, ExplosionCloudPayload.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(LaptopActionPayload.ID,
                 (payload, context) -> context.server().execute(() -> LaptopService.handle(payload, context.player())));

@@ -2,6 +2,7 @@ package com.ballisticops.missile;
 
 import com.ballisticops.BallisticOps;
 import com.ballisticops.network.EarPayload;
+import com.ballisticops.network.ExplosionCloudPayload;
 import com.ballisticops.registry.ModBlocks;
 import com.ballisticops.registry.ModDamage;
 import com.ballisticops.registry.ModParticles;
@@ -221,29 +222,25 @@ public final class ImpactManager {
         double s = tier.r1;
 
         if (mode == Mode.AIR) {
+            // 0.5 patch: the smoke cloud (and the mushroom of the big ones) is grown by each client from one packet,
+            // thick enough to swallow the fireball like a real blast.
+            ExplosionCloudPayload cloud = new ExplosionCloudPayload(c.x, c.y, c.z, tier.ordinal(), r.nextLong());
+            for (ServerPlayerEntity viewer : world.getPlayers()) {
+                if (viewer.squaredDistanceTo(c) < 1600.0 * 1600.0) ServerPlayNetworking.send(viewer, cloud);
+            }
             // Blinding fireball: yellow-white, it swells and rises, cools to orange and turns into smoke.
-            int balls = Math.min(150, 26 + tier.r1 * 4);
+            // Kept smaller than before: it burns inside the smoke cloud and is mostly hidden by it.
+            int balls = Math.min(80, 16 + tier.r1 * 2);
             for (int i = 0; i < balls; i++) {
-                Vec3d v = randomDir(r, 0.25).multiply(0.12 + r.nextDouble() * (0.25 + s / 28.0));
+                Vec3d v = randomDir(r, 0.25).multiply(0.08 + r.nextDouble() * (0.15 + s / 45.0));
                 double off = r.nextDouble() * s * 0.25;
                 Vec3d o = randomDir(r, 0.0).multiply(off);
                 Fx.particles(world, ModParticles.FIREBALL, c.x + o.x, c.y + 1.5 + Math.abs(o.y), c.z + o.z, 0, v.x, v.y * 0.6 + 0.12, v.z, 1.0, range, true);
             }
-            int fire = Math.min(110, 20 + tier.r1 * 2);
+            int fire = Math.min(60, 12 + tier.r1);
             for (int i = 0; i < fire; i++) {
                 Vec3d v = randomDir(r, 0.2).multiply(0.3 + r.nextDouble() * (0.3 + s / 40.0));
                 Fx.particles(world, ModParticles.FLAME_BIG, c.x, c.y + 1, c.z, 0, v.x, v.y + 0.15, v.z, 1.0, range, true);
-            }
-            // Smoke lit orange from the fire inside it, fading to grey.
-            int ember = Math.min(110, 24 + tier.r1 * 2);
-            for (int i = 0; i < ember; i++) {
-                Vec3d v = randomDir(r, 0.15).multiply(0.1 + r.nextDouble() * (0.18 + s / 55.0));
-                Fx.particles(world, ModParticles.EMBER_SMOKE, c.x, c.y + 2.0, c.z, 0, v.x, v.y * 0.5 + 0.14, v.z, 1.0, range, true);
-            }
-            int smoke = Math.min(90, 20 + tier.r1);
-            for (int i = 0; i < smoke; i++) {
-                Vec3d v = randomDir(r, 0.1).multiply(0.15 + r.nextDouble() * (0.2 + s / 50.0));
-                Fx.particles(world, ModParticles.SMOKE_DARK, c.x, c.y + 1.5, c.z, 0, v.x, v.y + 0.1, v.z, 1.0, range, true);
             }
             // Burning fragments flung high, each drawing a thin bright trail as it falls back.
             int streaks = Math.min(70, 14 + tier.r1 * 2);

@@ -32,6 +32,8 @@ public final class ModParticles {
     /** 0.5: trails of the different motors (liquid-fuel Scud, ramjet). */
     public static final SimpleParticleType TRAIL_BROWN = register("trail_brown");
     public static final SimpleParticleType TRAIL_THIN = register("trail_thin");
+    /** 0.5 patch: dense explosion-cloud puffs (spawned client side by ExplosionCloud). */
+    public static final SimpleParticleType BLAST_SMOKE = register("blast_smoke");
 
     private ModParticles() {
     }

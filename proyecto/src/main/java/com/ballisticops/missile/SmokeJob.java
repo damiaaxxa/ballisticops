@@ -11,9 +11,8 @@ import net.minecraft.world.Heightmap;
 
 /**
  * After-effects of a detonation.
- * AIR: dust ring racing outward, a thick column of big dark smoke (and a mushroom cap for the big
- *      missiles) that gets thinner over time; each smoke puff lives 15-35 s so the cloud keeps
- *      dissolving slowly after the job ends. Embers and falling ash.
+ * AIR: dust ring racing outward, embers and falling ash. The smoke column and the mushroom are
+ *      grown client side by ExplosionCloud (0.5 patch).
  * UNDERWATER: a geyser of water spray, then mist on the surface.
  * UNDERGROUND: smoke and dust venting from the entry hole.
  */
@@ -73,30 +72,7 @@ public class SmokeJob implements ImpactManager.Job {
             }
         }
 
-        // 2) Thick smoke column, thinning out over time.
-        double puffs = tier.smokeScale * 1.4 * Math.pow(f, 1.3);
-        int column = (int) puffs + (rand.nextDouble() < puffs - Math.floor(puffs) ? 1 : 0);
-        for (int i = 0; i < column; i++) {
-            double x = cx + rand.nextGaussian() * tier.r1 * 0.22;
-            double z = cz + rand.nextGaussian() * tier.r1 * 0.22;
-            // the first seconds the column is still lit orange by the fire at its base
-            boolean lit = t < Math.min(80, smokeTicks * 0.2) && rand.nextFloat() < 0.6f;
-            Fx.particles(w, lit ? ModParticles.EMBER_SMOKE : ModParticles.SMOKE_DARK, x, cy + rand.nextDouble() * 3, z, 0,
-                    rand.nextGaussian() * 0.03, 0.12 + rand.nextDouble() * 0.18, rand.nextGaussian() * 0.03, 1.0, range, true);
-        }
-
-        // 3) Mushroom cap for the bigger missiles.
-        if (tier.capHeight > 0 && f > 0.35 && t % 2 == 0) {
-            double grow = Math.min(1.0, t / 70.0);
-            int cap = (int) Math.ceil(tier.smokeScale * 1.2 * f);
-            for (int i = 0; i < cap; i++) {
-                double a = rand.nextDouble() * Math.PI * 2;
-                double rad = tier.r1 * (0.15 + rand.nextDouble() * 0.55) * grow;
-                double y = cy + tier.capHeight * grow + rand.nextGaussian() * 3;
-                Fx.particles(w, rand.nextFloat() < 0.7f ? ModParticles.SMOKE_DARK : ModParticles.SMOKE_LIGHT,
-                        cx + Math.cos(a) * rad, y, cz + Math.sin(a) * rad, 0, Math.cos(a) * 0.08, 0.02, Math.sin(a) * 0.08, 1.0, range, true);
-            }
-        }
+        // 2) + 3) The smoke column and the mushroom cap are grown on each client (ExplosionCloud, 0.5 patch).
 
         // 4) Embers and fire glow inside the crater.
         if (t < smokeTicks * 0.4 && t % 3 == 0) {
