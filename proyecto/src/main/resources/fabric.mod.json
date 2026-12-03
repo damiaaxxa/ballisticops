@@ -3,7 +3,7 @@
   "id": "ballisticops",
   "version": "${version}",
   "name": "Ballistic Ops",
-  "description": "Assemble and fuel missiles, launch from pads, silos or trucks, fly WWII bombers and drop bombs, program routes and salvos on a laptop, defend with radars, jammers, interceptors, flak and bunkers, and watch realistic craters form. Beta 0.5.",
+  "description": "Missiles, aircraft and air defense for Minecraft. Assemble and fuel missiles and launch them from pads with a cinematic countdown, from silos behind 5x5 blast doors or from trucks; fly WWII bombers and fighters with free flight, bombs and machine guns; guard your base with long-range radars that call out incoming missiles, field radios, sirens, interceptors, jammers and a manned flak gun; and watch realistic craters, smoke and mushroom clouds. Beta 0.6.",
   "authors": [
     "Ballistic Ops Team"
   ],
@@ -30,5 +30,25 @@
   ],
   "recommends": {
     "sound_physics_remastered": "*"
+  },
+  "contact": {
+    "sources": "https://github.com/damiaaxxa/ballisticops",
+    "issues": "https://github.com/damiaaxxa/ballisticops/issues"
+  },
+  "suggests": {
+    "voxy": "*",
+    "sodium": "*",
+    "iris": "*"
+  },
+  "custom": {
+    "modmenu": {
+      "links": {
+        "modmenu.github_releases": "https://github.com/damiaaxxa/ballisticops"
+      }
+    },
+    "credits": [
+      "Radar voices: Piper TTS by rhasspy, voices en_US hfc_male/hfc_female, es_MX ald, es_AR daniela",
+      "GeckoLib by Tslat for the animated models"
+    ]
   }
 }

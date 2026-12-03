@@ -87,6 +87,9 @@ public class RadarBlockEntity extends BlockEntity implements software.bernie.gec
     private long busyUntil;
     private long lastThreat = -100000L;
     private boolean alertRunning;
+    private long nowTick;
+    private final long[] lastSaid = new long[]{-1000, -1000, -1000, -1000, -1000, -1000, -1000, -1000, -1000, -1000, -1000, -1000,
+            -1000, -1000, -1000, -1000};
 
     public RadarBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RADAR, pos, state);
@@ -244,6 +247,7 @@ public class RadarBlockEntity extends BlockEntity implements software.bernie.gec
         LinkFx.tick(world, pos, defenses, ParticleTypes.GLOW);
         if (!enabled) return;
         long now = world.getTime();
+        nowTick = now;
         if (Math.floorMod(now + pos.hashCode(), 10) == 0) scan(world, now);
         if (!jammed && now % 2 == 0) announce(world, now);
     }
@@ -375,6 +379,11 @@ public class RadarBlockEntity extends BlockEntity implements software.bernie.gec
 
     private void enqueue(int line, int id) {
         if (!voiceOn) return;
+        // a salvo is announced once, not once per missile
+        if (line == RadarVoice.DETECTED || line == RadarVoice.LAUNCH || line == RadarVoice.INTERCEPTED || line == RadarVoice.CLEAR) {
+            for (long[] e : queue) if (e[0] == line) return;
+            if (line != RadarVoice.CLEAR && nowTick - lastSaid[line] < 160) return;
+        }
         queue.add(new long[]{line, id});
     }
 
@@ -433,6 +442,7 @@ public class RadarBlockEntity extends BlockEntity implements software.bernie.gec
     }
 
     private void say(ServerWorld world, int line, long now) {
+        if (line >= 0 && line < lastSaid.length) lastSaid[line] = now;
         RadarVoice.say(world, this, line);
         busyUntil = now + RadarVoice.duration(line) + 4;
     }

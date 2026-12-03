@@ -1,10 +1,58 @@
-# Ballistic Ops 0.5 beta (en desarrollo) — Fabric 1.21.11
+# Ballistic Ops 0.6 beta — Fabric 1.21.11
+
+![Ballistic Ops](docs/logo.png)
 
 Se compila solo en GitHub Actions: cada cambio en la carpeta `proyecto/` del repositorio arranca la
 compilación "Build mod". El .jar sale en Actions -> (la compilación) -> Artifacts -> ballisticops-mod.
 (Si no existe la carpeta `proyecto/`, se usa `codigo.zip` como antes.)
 
-## Novedades 0.5 (en desarrollo)
+## Novedades 0.6
+
+### Arreglos y ajustes
+- **Bombas sin doble explosión** (se quitó el eco duplicado y el golpe de impacto hipersónico).
+- **Vehículos siempre en tercera persona** (aviones y camión); al bajarte vuelve tu vista de antes.
+- **Daño a bloques en 6 fases** (archivo `config/ballisticops-server.properties` o comando de admin `/ballisticops damage 0-5`): 0 nada, 1 superficial (vidrios y hojas), 2 leve, 3 medio (con fuego), 4 fuerte, 5 completo.
+- **Rangos en el tooltip** de cada objeto: misiles, bombas, radares (detección, voladores bajos, antimisiles, alerta de lanzamiento), antimisiles, sirenas, radio, jammer, antiaéreo y aviones.
+
+### Aviones
+- **Vuelo libre en todas las direcciones**: loops, toneles, vuelo invertido. El ratón es la palanca; **V** cambia a "apuntar con el ratón" (más fácil). Cámara de persecución que sigue el alabeo.
+- **3 cazas de la Segunda Guerra Mundial** (más rápidos que los bombarderos):
+  - **Caza ligero** (tipo Spitfire): el más ágil, 6 ametralladoras.
+  - **Caza de escolta** (tipo P-51): el más rápido.
+  - **Cazabombardero** (tipo P-47): el más resistente, 8 ametralladoras y 2 bombas de 250 kg bajo las alas.
+  - **Clic izquierdo dispara**: trazadoras, munición limitada, **recalentamiento** (si se pasa se traban unos segundos) y **rearme** aterrizando y quedándote quieto. Mira de colimador y barra de calor en el HUD.
+- **Aviones visibles y audibles desde lejos** (hasta ~3200 bloques), también fuera de la distancia de renderizado y con Voxy.
+
+### Misiles
+- **Estelas como en los videos reales**: jirones irregulares (nunca bolitas redondas) que se juntan en una cinta continua, iluminados de naranja junto al motor, y que con el tiempo se tuercen y retuercen con la turbulencia y el viento.
+- **Lanzamiento cinematográfico** de 10 s: voz del control de lanzamiento ("secuencia de lanzamiento iniciada", 5-4-3-2-1, "ignición, despegue"), vapor, chispas de los ignitores, el suelo tiembla, las **mordazas** sueltan el misil y el **brazo umbilical** de la torre se aparta.
+- **Sonidos nuevos del motor**: rugido con el traqueteo grave y el chisporroteo típico de un cohete, encendido más fuerte, despegue que se aleja con ecos del terreno.
+
+### Radares y defensa
+- **Rangos largos**: MK1 600, MK2 1000, MK3 1500, MK4 2200, MK5 3000 bloques.
+- **Alerta por fases con voz** (en español o inglés según el idioma del juego): "misil detectado", "impacto en 30 / 20 / 10 segundos", 5-4-3-2-1, "misil interceptado", "fin de la alerta". Se oye ~200 bloques alrededor del radar y de sus sirenas.
+- **MK4 y MK5** avisan de **lanzamientos lejanos** (hasta el doble de su rango) con alarma.
+- **Crucero y supersónico** aparecen de repente, cerca, como un punto naranja **sin alarma**.
+- **Ajustes por radar**: ignorar misiles propios, alertar solo si caen cerca de la base, voz y sirenas sí/no.
+- **Mini radar** en el escritorio de la laptop con cada misil como un punto y su rumbo.
+- **Radio de campaña**: clic derecho a un radar para sintonizarlo; llevándola en el inventario oyes sus alertas donde estés.
+- **Sirenas** que se oyen hasta ~640 bloques, cada vez más apagadas con la distancia.
+- **Antimisiles**: solo disparan a lo que un radar enlazado detecta, hasta **1/4 del rango del radar** (150 a 750 bloques), con más acierto según el MK (55 % a 92 %).
+- **Antiaéreo manual**: clic derecho para subirte; apuntas con el ratón y disparas con clic izquierdo. Pantalla de artillero con mira de anillos, brújula, elevación, marcos sobre los aviones, telémetro, **marcador de adelanto (LEAD)**, espoleta automática (R) o manual (rueda) y zoom (clic derecho).
+
+### Escotillas blindadas y silos
+- **Escotillas de 1x1 a 5x5** que se abren con redstone o clic derecho.
+- La de **5x5 sobre una plataforma de lanzamiento** (en cualquier parte del pozo) es la **compuerta del silo**: se parte en dos y se abre sola al lanzar, con 5 s de maquinaria, y se cierra después.
+
+### Modelos 3D (GeckoLib)
+- Plataforma de lanzamiento (anillo, mordazas, torre umbilical), laptop, sirena (gira al sonar), jammer (antena que gira), lanzador de antimisiles (se ven los misiles cargados), tanque de combustible, mesa de ensamblaje, escotillas.
+
+### Identidad y compatibilidad
+- Ícono y logo nuevos, descripción para Mod Menu, manual del juego ampliado (app "Manual" de la laptop).
+- Compatible con **Sodium, Iris, Voxy y Sound Physics Remastered**.
+- Voces del radar: Piper TTS (rhasspy).
+
+## Novedades 0.5
 
 - **Misiles lisos y redondos**: ahora se dibujan como un cuerpo redondo de verdad (en vuelo, en la plataforma y en el camión), con la punta afilada.
 - **Cada misil con su habilidad propia** (sale en el tooltip):
