@@ -34,6 +34,8 @@ public final class ModParticles {
     public static final SimpleParticleType TRAIL_THIN = register("trail_thin");
     /** 0.5 patch: dense explosion-cloud puffs (spawned client side by ExplosionCloud). */
     public static final SimpleParticleType BLAST_SMOKE = register("blast_smoke");
+    /** 0.6: irregular wisps of the rocket trails (sprites only, the particles are made by the client). */
+    public static final SimpleParticleType TRAIL_WISP = register("trail_wisp");
 
     private ModParticles() {
     }

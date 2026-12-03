@@ -419,16 +419,24 @@ public final class ClientMissileFx {
         // thick white exhaust for the big motors and for everybody right after ignition
         boolean thick = !boost && (tier.big() || burst) && !(cruise && tier.maxSpeed < MACH1);
         // 0.5: each motor leaves its own kind of trail
-        net.minecraft.particle.SimpleParticleType kind = thick ? ModParticles.TRAIL_BIG : ModParticles.TRAIL;
-        if (!boost && tier == MissileTier.STRIKER) kind = ModParticles.TRAIL_BROWN;      // liquid fuel (Scud): dirty brown-orange
-        if (!boost && tier == MissileTier.SUPERSONIC) kind = ModParticles.TRAIL_THIN;    // ramjet: only a thin line
+        // 0.6: irregular wisps that merge into one ribbon, lit orange behind the flame, twisted by turbulence
+        com.ballisticops.client.particle.TrailParticle.Kind kind = thick ? com.ballisticops.client.particle.TrailParticle.Kind.BIG
+                : com.ballisticops.client.particle.TrailParticle.Kind.WHITE;
+        if (!boost && tier == MissileTier.STRIKER) kind = com.ballisticops.client.particle.TrailParticle.Kind.BROWN;   // liquid fuel (Scud)
+        if (!boost && tier == MissileTier.SUPERSONIC) kind = com.ballisticops.client.particle.TrailParticle.Kind.THIN; // ramjet: a thin line
         if (!boost && cruise && tier.maxSpeed < MACH1) puffs = 0;                          // turbojet: almost invisible
+        double phase = (m.getId() * 0.6180339887) % 1.0 * 100.0;
+        double glowReach = 2.5 + 1.5 * scale;
         for (int i = 0; i < puffs; i++) {
             double f = (i + RNG.nextDouble()) / puffs;
             Vec3d p = prev.lerp(pos, f).add(nozzle);
-            double j = 0.06 * scale;
-            ClientFx.spawn(kind, p.x + RNG.nextGaussian() * j, p.y + RNG.nextGaussian() * j, p.z + RNG.nextGaussian() * j,
-                    -dir.x * 0.04 + RNG.nextGaussian() * 0.006, -dir.y * 0.04 + 0.003, -dir.z * 0.04 + RNG.nextGaussian() * 0.006);
+            double j = 0.08 * scale;
+            // how long this piece stays in the light of the flame
+            double fromFlame = (1.0 - f) * len;
+            int hot = fromFlame < glowReach ? (int) MathHelper.clamp((glowReach - fromFlame) / Math.max(0.3, len) + 2.0, 2.0, 14.0) : 0;
+            com.ballisticops.client.particle.TrailParticle.spawn(kind, p.x + RNG.nextGaussian() * j, p.y + RNG.nextGaussian() * j,
+                    p.z + RNG.nextGaussian() * j, -dir.x * 0.04 + RNG.nextGaussian() * 0.008, -dir.y * 0.04 + 0.003,
+                    -dir.z * 0.04 + RNG.nextGaussian() * 0.008, scale >= 1.2 ? 1.0 + (scale - 1.0) * 0.5 : 1.0, hot, phase);
         }
         for (double layer : CLOUD_LAYERS) {
             if ((prev.y < layer) != (pos.y < layer)) vaporRing(pos, layer);

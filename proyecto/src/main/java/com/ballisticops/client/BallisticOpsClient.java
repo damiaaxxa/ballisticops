@@ -95,6 +95,10 @@ public class BallisticOpsClient implements ClientModInitializer {
         particles.register(ModParticles.STREAK_TAIL, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.STREAK_TAIL));
         particles.register(ModParticles.TRAIL_BROWN, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.TRAIL_BROWN));
         particles.register(ModParticles.TRAIL_THIN, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.TRAIL_THIN));
+        particles.register(ModParticles.TRAIL_WISP, sprites -> {
+            com.ballisticops.client.particle.TrailParticle.sprites = sprites;
+            return new MegaParticle.Factory(sprites, MegaParticle.Style.TRAIL);
+        });
         particles.register(ModParticles.BLAST_SMOKE, sprites -> {
             ExplosionCloud.sprites = sprites;
             return new MegaParticle.Factory(sprites, MegaParticle.Style.SMOKE_DARK);

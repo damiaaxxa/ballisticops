@@ -59,7 +59,13 @@ public class CloudParticle extends BillboardParticle {
         this.collidesWithWorld = false;
         this.setColor(r0, g0, b0);
         this.setAlpha(0.0f);
+        // 0.6: every puff turned its own way and slowly rolling, so the cloud never looks built from round blobs
+        this.zRotation = (float) (Math.random() * Math.PI * 2.0);
+        this.lastZRotation = this.zRotation;
+        this.spin = (float) ((Math.random() - 0.5) * 0.02);
     }
+
+    private final float spin;
 
     @Override
     public BillboardParticle.RenderType getRenderType() {
@@ -68,6 +74,8 @@ public class CloudParticle extends BillboardParticle {
 
     @Override
     public void tick() {
+        this.lastZRotation = this.zRotation;
+        this.zRotation += spin * (1.0f - (float) this.age / Math.max(1, this.maxAge));
         super.tick();
         if (drift > 0.0f) {
             this.velocityX += ClientWind.x * drift;
