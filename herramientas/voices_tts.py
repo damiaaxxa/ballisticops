@@ -46,6 +46,13 @@ def fetch(fam, code, name, q):
         if not os.path.exists(dst):
             print('download', url, flush=True)
             urllib.request.urlretrieve(url, dst)
+    # some voice configs write the phoneme type as "PhonemeType.ESPEAK"
+    cfg_path = model + '.json'
+    cfg = json.load(open(cfg_path, encoding='utf-8'))
+    pt = cfg.get('phoneme_type')
+    if isinstance(pt, str) and pt.startswith('PhonemeType.'):
+        cfg['phoneme_type'] = pt.split('.', 1)[1].lower()
+        json.dump(cfg, open(cfg_path, 'w', encoding='utf-8'), ensure_ascii=False)
     return model
 
 
@@ -64,21 +71,22 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     used = {}
     for (lang, kind), cands in VOICES.items():
-        model = None
+        done = False
         for fam, code, name, q, spk in cands:
             try:
                 model = fetch(fam, code, name, q)
+                for key, (en, es) in LINES.items():
+                    text = en if lang == 'en' else es
+                    out = os.path.join(OUT, '%s_%s_%s.wav' % (lang, kind, key))
+                    synth(model, text, out, spk)
+                    print('wrote', out, flush=True)
                 used['%s_%s' % (lang, kind)] = '%s-%s-%s' % (code, name, q) + ('' if spk is None else ' speaker %d' % spk)
+                done = True
                 break
             except Exception as e:
-                print('  failed', code, name, q, e, flush=True)
-        if model is None:
+                print('  failed', code, name, q, repr(e), flush=True)
+        if not done:
             raise SystemExit('no voice for %s %s' % (lang, kind))
-        for key, (en, es) in LINES.items():
-            text = en if lang == 'en' else es
-            out = os.path.join(OUT, '%s_%s_%s.wav' % (lang, kind, key))
-            synth(model, text, out, spk)
-            print('wrote', out, flush=True)
     json.dump(used, open(os.path.join(OUT, 'voices_used.json'), 'w'), indent=2)
 
 
