@@ -629,6 +629,139 @@ def radar_sfx():
     radio_squelch()
 
 
+# ====================================================================== 0.6: rocket motors and silo machinery
+
+def _throb(n, seed, f_lo=8.0, f_hi=26.0):
+    """Irregular 'chainsaw' throb of a big motor plume (10-25 Hz), always positive, mean about 1."""
+    r = np.random.default_rng(seed)
+    x = np.abs(bp(r.standard_normal(n), f_lo, f_hi, 2))
+    x = lp(x, f_hi, 2)
+    return x / (np.mean(x) + 1e-12)
+
+
+def rocket_core2(n, seed, crack_rate=2400, crack_gain=0.65, hiss_gain=0.12, growl_gain=0.7):
+    """Rocket motor heard close: broadband roar, a gritty low growl that throbs, dense shock crackle
+    (bunched with the throb) and a tearing sizzle on top."""
+    roar = shaped_noise(n, ROAR, seed)
+    m = 1.0 + lowmod(n, 0.25, 2.5, 0.16, seed + 1) + lowmod(n, 4, 14, 0.06, seed + 2)
+    roar *= np.clip(m, 0.4, 1.8)
+    th = _throb(n, seed + 3)
+    growl = bp(shaped_noise(n, [(30, -6), (70, 0), (150, -2), (300, -10), (800, -30)], seed + 4), 40, 320)
+    growl *= np.clip(0.35 + 0.65 * th, 0.1, 3.0)
+    cr = crackle(n, crack_rate, seed + 5, big=0.06)
+    cr *= np.clip(0.5 + 0.5 * th, 0.15, 2.5) * np.clip(1.0 + lowmod(n, 0.4, 3, 0.3, seed + 6), 0.25, 1.8)
+    hiss = bp(shaped_noise(n, [(500, -20), (2500, 0), (6000, -4), (14000, -18)], seed + 7), 1500, 9000)
+    sizzle = bp(shaped_noise(n, [(2000, -6), (5000, 0), (9000, -6)], seed + 8), 2500, 9000) * np.clip(th - 0.6, 0, 3)
+    x = roar + growl_gain * growl + crack_gain * cr + hiss_gain * hiss + 0.12 * sizzle
+    return softclip(x / 6.0, 0.65)
+
+
+def _ground_echo(x, seed, taps=((0.21, 0.32), (0.43, 0.22), (0.77, 0.16), (1.18, 0.1))):
+    r = np.random.default_rng(seed)
+    y = x.copy()
+    for d_s, g in taps:
+        d = int(d_s * r.uniform(0.9, 1.1) * SR)
+        y[d:] += lp(x[:-d], 1800, 2) * g
+    return y
+
+
+def rocket_loop2():
+    n = int(13.0 * SR)
+    x = rocket_core2(n, 5100)
+    write('rocket_loop', make_loop(x, 1.0))
+
+
+def liftoff_roar2():
+    """The whole lift-off heard from the pad: the plume slams on, the ground shakes, then the missile climbs away
+    and the sound rolls off, with echoes coming back from the land."""
+    n = int(12.0 * SR)
+    t = np.arange(n) / SR
+    x = rocket_core2(n, 5200, crack_rate=2800, crack_gain=0.8, hiss_gain=0.14, growl_gain=0.9)
+    sub = lp(shaped_noise(n, [(15, 0), (30, 2), (60, 0), (120, -10), (300, -30)], 5201), 110, 4)
+    sub *= np.clip(0.6 + 0.4 * _throb(n, 5202, 4, 12), 0.2, 2.0)
+    x = x + 0.6 * sub
+    # climbing away: the highs go first, then everything fades into a far rumble
+    w = np.clip(1.0 - np.exp(-np.maximum(t - 3.0, 0) / 2.5), 0, 0.97)
+    far = lp(x, 700, 2) * 1.4
+    x = (1 - w) * x + w * far
+    e = np.minimum(1.0, (t / 0.3) ** 0.7) * np.where(t < 5.0, 1.0, np.exp(-(t - 5.0) / 3.2))
+    x = _ground_echo(x * e, 5203)
+    write('liftoff_roar', x)
+
+
+def launch_ignition2():
+    """Ignition: igniter crack, the chamber lighting with a heavy thump and a sputter, the roar coming up."""
+    n = int(5.0 * SR)
+    t = np.arange(n) / SR
+    crack = hp(shaped_noise(n, [(100, -20), (2000, 0), (8000, -3), (16000, -10)], 5300), 300) * np.exp(-t / 0.03)
+    thump = lp(shaped_noise(n, [(18, -4), (50, 0), (160, -6), (800, -30)], 5301), 220, 4) * np.exp(-t / 0.3) * 2.6
+    sputter = crackle(n, 90, 5302, hp=300, big=0.3) * np.exp(-t / 0.35) * np.clip(t / 0.04, 0, 1) * 0.8
+    roar = rocket_core2(n, 5303, crack_rate=2600, crack_gain=0.75, hiss_gain=0.14)
+    on = np.clip((t - 0.08) / 0.55, 0, 1) ** 0.8 * np.exp(-np.maximum(t - 2.8, 0) / 1.1)
+    x = 0.55 * crack + 0.6 * thump + 0.5 * sputter + 1.7 * roar * on
+    write('launch_ignition', _ground_echo(x, 5304))
+
+
+def rocket_far2():
+    """A missile motor several hundred blocks away: deep rolling rumble with the odd crackle that still carries."""
+    n = int(15.0 * SR)
+    x = shaped_noise(n, FAR, 5400)
+    x *= np.clip(1.0 + lowmod(n, 0.15, 1.6, 0.35, 5401) + lowmod(n, 2, 6, 0.08, 5402), 0.2, 2.0)
+    pops = lp(crackle(n, 70, 5403, hp=80, big=0.12), 900, 3) * 0.45
+    x = x + pops
+    write('rocket_far', make_loop(softclip(_ground_echo(x, 5404) / 3.2, 1.1), 1.5))
+
+
+def hatch_machine(close=False):
+    """Silo doors on hydraulics: the motor starts with a clunk, pumps whine up, gears chatter, the steel
+    leaves groan as they swing, and the locks bang home at the end (about 5 seconds)."""
+    n = int(5.6 * SR)
+    t = np.arange(n) / SR
+    r = np.random.default_rng(5500 + (1 if close else 0))
+    f0 = 70 + 40 * np.clip(t / 0.8, 0, 1) - (8 * np.clip((t - 4.2) / 0.8, 0, 1))
+    ph = 2 * np.pi * np.cumsum(f0) / SR
+    whine = sum(np.sin(k * ph + r.uniform(0, 6)) / k ** 1.1 for k in range(1, 12)) * 0.22
+    whine = bp(whine, 50, 4000)
+    flow = bp(shaped_noise(n, [(100, -8), (600, 0), (2500, -12)], 5501), 120, 3000) * 0.22
+    # gear chatter
+    chatter = np.zeros(n)
+    tt = 0.5
+    while tt < 4.9:
+        i = int(tt * SR)
+        w = int(0.012 * SR)
+        chatter[i:i + w] += bp(r.standard_normal(w), 1500, 6000) * np.exp(-np.arange(w) / (0.003 * SR)) * r.uniform(0.4, 1.0)
+        tt += r.uniform(0.055, 0.08)
+    # steel groans: slow resonant sweeps
+    groan = np.zeros(n)
+    for k in range(3):
+        t0 = r.uniform(0.9, 3.8)
+        d = r.uniform(0.6, 1.2)
+        m = (t > t0) & (t < t0 + d)
+        tf = (t[m] - t0) / d
+        f = r.uniform(140, 260) * (1 + 0.25 * np.sin(np.pi * tf))
+        g = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * tf) ** 2
+        groan[m] += bp(g + 0.3 * r.standard_normal(m.sum()), 100, 1200) * 0.5
+    e = np.clip((t - 0.15) / 0.3, 0, 1) * np.where(t < 4.9, 1.0, np.exp(-(t - 4.9) / 0.12))
+    x = (whine + flow + 0.5 * chatter + groan) * e
+    # start clunk and the locks at the end
+    for tc, gain in ((0.05, 1.2), (5.0, 1.6), (5.12, 0.9)):
+        k = int(tc * SR)
+        w = int(0.4 * SR)
+        hit = lp(shaped_noise(w, [(30, -4), (90, 0), (400, -8), (2500, -22)], 5510 + k % 91), 1500)
+        ring = sum(np.sin(2 * np.pi * f * np.arange(w) / SR) * a for f, a in ((310, 0.3), (705, 0.2), (1260, 0.1)))
+        x[k:k + w] += (hit + ring) * np.exp(-np.arange(w) / (0.07 * SR)) * gain
+    write('hatch_machine_close' if close else 'hatch_machine', _ground_echo(x, 5520, ((0.12, 0.25), (0.31, 0.15))))
+
+
+def launch_sfx():
+    rocket_loop2()
+    liftoff_roar2()
+    launch_ignition2()
+    rocket_far2()
+    hatch_machine(False)
+    hatch_machine(True)
+
+
 if __name__ == '__main__':
     which = sys.argv[1:] or ['rocket_loop', 'rocket_far', 'liftoff_roar', 'launch_ignition', 'sonic_boom', 'flyby_whoosh',
                              'relay_sequence', 'hydraulics', 'vapor_vent']

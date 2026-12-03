@@ -31,12 +31,17 @@ public final class RadarVoice {
     public static final int N1 = 9;
     public static final int INTERCEPTED = 10;
     public static final int CLEAR = 11;
+    // launch pad
+    public static final int SEQUENCE = 12;
+    public static final int HATCH = 13;
+    public static final int LIFTOFF = 14;
+    public static final int ABORT = 15;
 
     /** How far the voice and the alarm carry. */
     public static final double RANGE = 200.0;
 
     /** Length of each line in ticks, same order as {@link ModSounds#RADAR_LINES}. */
-    private static final int[] DURATION = {31, 66, 38, 33, 66, 18, 15, 12, 12, 16, 33, 22};
+    private static final int[] DURATION = {28, 69, 38, 34, 66, 18, 15, 12, 12, 16, 32, 19, 50, 40, 34, 32};
 
     private RadarVoice() {
     }
@@ -95,6 +100,16 @@ public final class RadarVoice {
                 p.sendMessage(Text.literal("[RADIO] ").formatted(Formatting.GOLD)
                         .append(Text.translatable("radio.ballisticops." + ModSounds.RADAR_LINES[line]).formatted(Formatting.YELLOW)), true);
             }
+        }
+    }
+
+    /** A line said from one place (the launch control of a pad), heard {@code range} blocks around. */
+    public static void sayAt(ServerWorld world, Vec3d at, int voice, int line, double range) {
+        for (ServerPlayerEntity p : world.getPlayers()) {
+            double d = Math.sqrt(p.squaredDistanceTo(at.x, at.y, at.z));
+            if (d >= range) continue;
+            float v = (float) Math.pow(1.0 - d / range, 1.1);
+            if (v > 0.03f) Fx.soundFrom(p, ModSounds.radarLine(lang(p), voice, line), at, v, 1.0f);
         }
     }
 

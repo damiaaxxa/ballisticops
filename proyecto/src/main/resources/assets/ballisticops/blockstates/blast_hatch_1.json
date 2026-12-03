@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "facing=north,open=true": {
+      "model": "ballisticops:block/blast_hatch"
+    },
+    "facing=north,open=false": {
+      "model": "ballisticops:block/blast_hatch"
+    },
+    "facing=south,open=true": {
+      "model": "ballisticops:block/blast_hatch"
+    },
+    "facing=south,open=false": {
+      "model": "ballisticops:block/blast_hatch"
+    },
+    "facing=east,open=true": {
+      "model": "ballisticops:block/blast_hatch"
+    },
+    "facing=east,open=false": {
+      "model": "ballisticops:block/blast_hatch"
+    },
+    "facing=west,open=true": {
+      "model": "ballisticops:block/blast_hatch"
+    },
+    "facing=west,open=false": {
+      "model": "ballisticops:block/blast_hatch"
+    }
+  }
+}

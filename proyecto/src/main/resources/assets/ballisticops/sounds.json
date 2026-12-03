@@ -1160,5 +1160,213 @@
         "name": "ballisticops:radio_squelch"
       }
     ]
+  },
+  "hatch_machine": {
+    "subtitle": "subtitles.ballisticops.hatch_machine",
+    "sounds": [
+      {
+        "name": "ballisticops:hatch_machine"
+      }
+    ]
+  },
+  "hatch_machine_close": {
+    "subtitle": "subtitles.ballisticops.hatch_machine",
+    "sounds": [
+      {
+        "name": "ballisticops:hatch_machine_close"
+      }
+    ]
+  },
+  "radar_en_male_seq": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_male_seq"
+      }
+    ]
+  },
+  "radar_en_male_hatch": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_male_hatch"
+      }
+    ]
+  },
+  "radar_en_male_liftoff": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_male_liftoff"
+      }
+    ]
+  },
+  "radar_en_male_abort": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_male_abort"
+      }
+    ]
+  },
+  "radar_en_female_seq": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_female_seq"
+      }
+    ]
+  },
+  "radar_en_female_hatch": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_female_hatch"
+      }
+    ]
+  },
+  "radar_en_female_liftoff": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_female_liftoff"
+      }
+    ]
+  },
+  "radar_en_female_abort": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_female_abort"
+      }
+    ]
+  },
+  "radar_en_neutral_seq": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_neutral_seq"
+      }
+    ]
+  },
+  "radar_en_neutral_hatch": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_neutral_hatch"
+      }
+    ]
+  },
+  "radar_en_neutral_liftoff": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_neutral_liftoff"
+      }
+    ]
+  },
+  "radar_en_neutral_abort": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_neutral_abort"
+      }
+    ]
+  },
+  "radar_es_male_seq": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_male_seq"
+      }
+    ]
+  },
+  "radar_es_male_hatch": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_male_hatch"
+      }
+    ]
+  },
+  "radar_es_male_liftoff": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_male_liftoff"
+      }
+    ]
+  },
+  "radar_es_male_abort": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_male_abort"
+      }
+    ]
+  },
+  "radar_es_female_seq": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_female_seq"
+      }
+    ]
+  },
+  "radar_es_female_hatch": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_female_hatch"
+      }
+    ]
+  },
+  "radar_es_female_liftoff": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_female_liftoff"
+      }
+    ]
+  },
+  "radar_es_female_abort": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_female_abort"
+      }
+    ]
+  },
+  "radar_es_neutral_seq": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_neutral_seq"
+      }
+    ]
+  },
+  "radar_es_neutral_hatch": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_neutral_hatch"
+      }
+    ]
+  },
+  "radar_es_neutral_liftoff": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_neutral_liftoff"
+      }
+    ]
+  },
+  "radar_es_neutral_abort": {
+    "subtitle": "subtitles.ballisticops.launch_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_neutral_abort"
+      }
+    ]
   }
 }

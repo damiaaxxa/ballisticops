@@ -31,6 +31,11 @@ public final class ModBlockEntities {
             BallisticOps.id("siren"),
             FabricBlockEntityTypeBuilder.create(SirenBlockEntity::new, ModBlocks.SIREN).build());
 
+    public static final BlockEntityType<com.ballisticops.block.BlastHatchBlockEntity> BLAST_HATCH = Registry.register(Registries.BLOCK_ENTITY_TYPE,
+            BallisticOps.id("blast_hatch"),
+            FabricBlockEntityTypeBuilder.create(com.ballisticops.block.BlastHatchBlockEntity::new, ModBlocks.BLAST_HATCH_1, ModBlocks.BLAST_HATCH_2,
+                    ModBlocks.BLAST_HATCH_3, ModBlocks.BLAST_HATCH_4, ModBlocks.BLAST_HATCH_5).build());
+
     public static final BlockEntityType<DefenseBlockEntity> DEFENSE = Registry.register(Registries.BLOCK_ENTITY_TYPE,
             BallisticOps.id("interceptor_launcher"),
             FabricBlockEntityTypeBuilder.create(DefenseBlockEntity::new, ModBlocks.INTERCEPTOR_LAUNCHER).build());

@@ -84,11 +84,13 @@ public final class ModSounds {
     // 0.6 radars
     public static final RegistryEntry.Reference<SoundEvent> SIREN_FAR = register("siren_far");
     public static final RegistryEntry.Reference<SoundEvent> RADIO_SQUELCH = register("radio_squelch");
+    public static final RegistryEntry.Reference<SoundEvent> HATCH_MACHINE = register("hatch_machine");
+    public static final RegistryEntry.Reference<SoundEvent> HATCH_MACHINE_CLOSE = register("hatch_machine_close");
     /** Radar voice lines: [language][voice][line] (language 0 = English, 1 = Spanish; voice male / female / neutral). */
     public static final String[] RADAR_LANGS = {"en", "es"};
     public static final String[] RADAR_VOICES = {"male", "female", "neutral"};
     public static final String[] RADAR_LINES = {"detected", "launch", "impact30", "impact20", "impact10", "n5", "n4", "n3", "n2", "n1",
-            "intercepted", "clear"};
+            "intercepted", "clear", "seq", "hatch", "liftoff", "abort"};
     @SuppressWarnings("unchecked")
     private static final RegistryEntry.Reference<SoundEvent>[][][] RADAR = new RegistryEntry.Reference[2][3][RADAR_LINES.length];
 

@@ -37,7 +37,7 @@ import java.util.List;
 import java.util.UUID;
 
 public class LaunchPadBlockEntity extends BlockEntity {
-    public static final int COUNTDOWN_TICKS = 100; // 5 seconds
+    public static final int COUNTDOWN_TICKS = 200; // 0.6: 10 seconds, with the launch control's voice
     public static final int POST_LAUNCH_TICKS = 160;
     public static final int MAX_WAYPOINTS = 8;
     /** How far (blocks, horizontally from the pad center) a Fuel Tank may stand. */
@@ -161,10 +161,8 @@ public class LaunchPadBlockEntity extends BlockEntity {
         if (status() != PadInfo.READY) return false;
         countdown = COUNTDOWN_TICKS;
         forceChunk(world, true);
-        setHatches(world, true);
+        beginSequence(world);
         markDirty();
-        // Realistic launch control: relays and contactors closing, power coming up. No sirens or beeps.
-        Fx.soundAround(world, center(), ModSounds.PAD_RELAY, 48, 0.9f, 1.0f);
         return true;
     }
 
@@ -187,6 +185,7 @@ public class LaunchPadBlockEntity extends BlockEntity {
         setHatches(world, false);
         markDirty();
         if (wasCounting) {
+            com.ballisticops.util.RadarVoice.sayAt(world, center().add(0, 1, 0), 0, com.ballisticops.util.RadarVoice.ABORT, VOICE_RANGE);
             Vec3d c = center();
             Text text = Text.literal("Launch sequence aborted").formatted(Formatting.GOLD);
             for (net.minecraft.server.network.ServerPlayerEntity p : world.getPlayers()) {
@@ -264,8 +263,7 @@ public class LaunchPadBlockEntity extends BlockEntity {
             if (scheduled == 0) {
                 if (status() == PadInfo.READY) {
                     countdown = COUNTDOWN_TICKS;
-                    setHatches(world, true);
-                    Fx.soundAround(world, center(), ModSounds.PAD_RELAY, 48, 0.9f, 1.0f);
+                    beginSequence(world);
                 } else {
                     forceChunk(world, false);
                 }
@@ -283,6 +281,7 @@ public class LaunchPadBlockEntity extends BlockEntity {
             }
             Vec3d c = center();
             if (countdown % 20 == 0 && countdown > 0) announce(world, countdown / 20, t);
+            cinematic(world, c, t);
             // Umbilicals retract, valves vent the tanks, the turbopumps spool up.
             if (countdown == 90) Fx.soundAround(world, c, ModSounds.HYDRAULICS, 64, 0.9f, 1.0f);
             if (countdown <= 70) steam(world, c, 1.0f - countdown / 70.0f);
@@ -357,9 +356,64 @@ public class LaunchPadBlockEntity extends BlockEntity {
 
     // ------------------------------------------------------------------ silo
 
-    /** Opens / closes the Silo Hatches stacked over the pad (any height up to SILO_DEPTH blocks). */
-    private void setHatches(ServerWorld world, boolean open) {
-        if (open == hatchesOpen) return;
+    /** The launch control's voice is heard this far from the pad. */
+    public static final double VOICE_RANGE = 120.0;
+    private boolean siloDoors;
+
+    /** T-10: power up, the voice starts the sequence and the silo doors open. */
+    private void beginSequence(ServerWorld world) {
+        // Realistic launch control: relays and contactors closing, power coming up.
+        Fx.soundAround(world, center(), ModSounds.PAD_RELAY, 48, 0.9f, 1.0f);
+        siloDoors = setHatches(world, true);
+        com.ballisticops.util.RadarVoice.sayAt(world, center().add(0, 1, 0), 0, com.ballisticops.util.RadarVoice.SEQUENCE, VOICE_RANGE);
+    }
+
+    /** 0.6: the last ten seconds, like the real thing: voice, steam, sparks of the igniters, the ground shaking. */
+    private void cinematic(ServerWorld world, Vec3d c, MissileTier t) {
+        Vec3d mouth = c.add(0, 1, 0);
+        if (countdown == COUNTDOWN_TICKS - 60 && siloDoors) {
+            com.ballisticops.util.RadarVoice.sayAt(world, mouth, 0, com.ballisticops.util.RadarVoice.HATCH, VOICE_RANGE);
+        }
+        if (countdown % 20 == 0 && countdown >= 20 && countdown <= 100) {
+            int n = countdown / 20;
+            com.ballisticops.util.RadarVoice.sayAt(world, mouth, 0, com.ballisticops.util.RadarVoice.N5 + (5 - n), VOICE_RANGE);
+        }
+        if (countdown == 12) {
+            com.ballisticops.util.RadarVoice.sayAt(world, mouth, 0, com.ballisticops.util.RadarVoice.LIFTOFF, VOICE_RANGE);
+        }
+        Random r = world.getRandom();
+        if (countdown <= 16 && !t.coldLaunch()) {
+            // igniters: showers of sparks and the first tongues of flame under the missile
+            Fx.particles(world, ModParticles.SPARK, c.x, c.y + 0.6, c.z, 6, 0.4, 0.1, 0.4, 0.35, 160, true);
+            if (countdown <= 6) Fx.particles(world, ModParticles.FLAME_BIG, c.x, c.y + 0.5, c.z, 2, 0.3, 0.05, 0.3, 0.05, 192, true);
+        }
+        if (countdown <= 40 && countdown % 4 == 0) {
+            float k = 1.0f - countdown / 40.0f;
+            Fx.shakeAround(world, c, 24 + (t.huge() ? 24 : 0), 0.05f + 0.35f * k * k, 6);
+        }
+        if (countdown <= 30 && countdown % 6 == 0) {
+            // loose gravel and dust jumping on the pad
+            Fx.particles(world, ParticleTypes.POOF, c.x, c.y + 0.6, c.z, 4, 2.0, 0.1, 2.0, 0.02, 96, false);
+        }
+    }
+
+    /** Opens / closes the Silo Hatches stacked over the pad (any height up to SILO_DEPTH blocks); true if there are any. */
+    private boolean setHatches(ServerWorld world, boolean open) {
+        boolean found = false;
+        // 0.6 blast hatches (a 5x5 over the pad is the silo door)
+        BlockPos p0 = getPos();
+        for (int dy = 1; dy <= SILO_DEPTH; dy++) {
+            for (int dx = -4; dx <= 4; dx++) {
+                for (int dz = -4; dz <= 4; dz++) {
+                    BlockPos q = p0.add(dx, dy, dz);
+                    if (world.getBlockEntity(q) instanceof BlastHatchBlockEntity h && h.covers(p0.getX(), p0.getZ())) {
+                        h.setOpen(world, open);
+                        found = true;
+                    }
+                }
+            }
+        }
+        if (open == hatchesOpen) return found;
         hatchesOpen = open;
         BlockPos p = getPos();
         boolean any = false;
@@ -378,6 +432,7 @@ public class LaunchPadBlockEntity extends BlockEntity {
             }
         }
         markDirty();
+        return found || any;
     }
 
     // ------------------------------------------------------------------ countdown & launch

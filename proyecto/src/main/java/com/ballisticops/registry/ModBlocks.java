@@ -108,6 +108,22 @@ public final class ModBlocks {
             AbstractBlock.Settings.create().mapColor(MapColor.IRON_GRAY).strength(8.0f, 1200.0f)
                     .requiresTool().sounds(BlockSoundGroup.METAL).nonOpaque().pistonBehavior(PistonBehavior.BLOCK));
 
+    // 0.6 blast hatches (1x1 to 5x5): one core block per size, invisible part blocks for the rest of the square
+    public static final Block BLAST_HATCH_1 = hatch(1);
+    public static final Block BLAST_HATCH_2 = hatch(2);
+    public static final Block BLAST_HATCH_3 = hatch(3);
+    public static final Block BLAST_HATCH_4 = hatch(4);
+    public static final Block BLAST_HATCH_5 = hatch(5);
+    public static final Block BLAST_HATCH_PART = register("blast_hatch_part", com.ballisticops.block.BlastHatchPartBlock::new,
+            AbstractBlock.Settings.create().mapColor(MapColor.IRON_GRAY).strength(8.0f, 1200.0f).requiresTool()
+                    .sounds(BlockSoundGroup.METAL).nonOpaque().pistonBehavior(PistonBehavior.BLOCK).dropsNothing());
+
+    private static Block hatch(int n) {
+        return register("blast_hatch_" + n, s -> new com.ballisticops.block.BlastHatchBlock(n, s),
+                AbstractBlock.Settings.create().mapColor(MapColor.IRON_GRAY).strength(8.0f, 1200.0f).requiresTool()
+                        .sounds(BlockSoundGroup.METAL).nonOpaque().pistonBehavior(PistonBehavior.BLOCK).dropsNothing());
+    }
+
     public static final Block BLAST_DOOR = register("blast_door", s -> new DoorBlock(BlockSetType.IRON, s),
             AbstractBlock.Settings.create().mapColor(MapColor.IRON_GRAY).strength(10.0f, 1200.0f)
                     .requiresTool().sounds(BlockSoundGroup.METAL).nonOpaque().pistonBehavior(PistonBehavior.BLOCK));

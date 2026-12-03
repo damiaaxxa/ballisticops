@@ -11,7 +11,7 @@ from scipy.signal import butter, sosfilt, resample_poly
 RAW = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/work/voices_raw'
 OUT = sys.argv[2] if len(sys.argv) > 2 else '/home/claude/work/proyecto/src/main/resources/assets/ballisticops/sounds/radar'
 SR = 44100
-LINES = ["detected", "launch", "impact30", "impact20", "impact10", "n5", "n4", "n3", "n2", "n1", "intercepted", "clear"]
+LINES = ["detected", "launch", "impact30", "impact20", "impact10", "n5", "n4", "n3", "n2", "n1", "intercepted", "clear", "seq", "hatch", "liftoff", "abort"]
 
 
 def load(path):

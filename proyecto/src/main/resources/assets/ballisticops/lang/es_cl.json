@@ -186,5 +186,18 @@
   "radio.ballisticops.intercepted": "Misil interceptado",
   "radio.ballisticops.clear": "Fin de la alerta",
   "key.ballisticops.auto_fuse": "Antiaéreo: espoleta automática",
-  "entity.ballisticops.gun_seat": "Asiento del cañón"
+  "entity.ballisticops.gun_seat": "Asiento del cañón",
+  "subtitles.ballisticops.launch_voice": "Habla el control de lanzamiento",
+  "subtitles.ballisticops.hatch_machine": "Rechinan las compuertas del silo",
+  "item.ballisticops.blast_hatch_1": "Escotilla blindada 1x1",
+  "item.ballisticops.blast_hatch_2": "Escotilla blindada 2x2",
+  "item.ballisticops.blast_hatch_3": "Escotilla blindada 3x3",
+  "item.ballisticops.blast_hatch_4": "Escotilla blindada 4x4",
+  "item.ballisticops.blast_hatch_5": "Escotilla blindada 5x5 (compuerta de silo)",
+  "block.ballisticops.blast_hatch_1": "Escotilla blindada 1x1",
+  "block.ballisticops.blast_hatch_2": "Escotilla blindada 2x2",
+  "block.ballisticops.blast_hatch_3": "Escotilla blindada 3x3",
+  "block.ballisticops.blast_hatch_4": "Escotilla blindada 4x4",
+  "block.ballisticops.blast_hatch_5": "Escotilla blindada 5x5",
+  "block.ballisticops.blast_hatch_part": "Escotilla blindada"
 }

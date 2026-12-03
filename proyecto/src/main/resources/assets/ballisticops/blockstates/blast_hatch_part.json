@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "open=true": {
+      "model": "ballisticops:block/blast_hatch"
+    },
+    "open=false": {
+      "model": "ballisticops:block/blast_hatch"
+    }
+  }
+}

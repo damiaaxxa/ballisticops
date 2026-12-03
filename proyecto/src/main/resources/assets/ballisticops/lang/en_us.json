@@ -186,5 +186,18 @@
   "radio.ballisticops.intercepted": "Missile intercepted",
   "radio.ballisticops.clear": "All clear",
   "key.ballisticops.auto_fuse": "Flak: auto fuse",
-  "entity.ballisticops.gun_seat": "Gun Seat"
+  "entity.ballisticops.gun_seat": "Gun Seat",
+  "subtitles.ballisticops.launch_voice": "Launch control speaks",
+  "subtitles.ballisticops.hatch_machine": "Silo doors grind",
+  "item.ballisticops.blast_hatch_1": "Blast Hatch 1x1",
+  "item.ballisticops.blast_hatch_2": "Blast Hatch 2x2",
+  "item.ballisticops.blast_hatch_3": "Blast Hatch 3x3",
+  "item.ballisticops.blast_hatch_4": "Blast Hatch 4x4",
+  "item.ballisticops.blast_hatch_5": "Blast Hatch 5x5 (Silo Door)",
+  "block.ballisticops.blast_hatch_1": "Blast Hatch 1x1",
+  "block.ballisticops.blast_hatch_2": "Blast Hatch 2x2",
+  "block.ballisticops.blast_hatch_3": "Blast Hatch 3x3",
+  "block.ballisticops.blast_hatch_4": "Blast Hatch 4x4",
+  "block.ballisticops.blast_hatch_5": "Blast Hatch 5x5",
+  "block.ballisticops.blast_hatch_part": "Blast Hatch"
 }

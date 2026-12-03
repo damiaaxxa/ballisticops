@@ -199,3 +199,93 @@ def bombs():
 if __name__ == '__main__':
     flak()
     bombs()
+
+
+# ====================================================================== 0.6 blast hatches (1x1 to 5x5)
+
+def hatch_extent(n):
+    """Blocks to the left / right (x) and behind / ahead (z) of the core block, canonical facing north."""
+    lo = (n - 1) // 2
+    hi = n - 1 - lo
+    return lo, hi
+
+
+def hatches():
+    at = Atlas(512, 512, C)
+    at.add('plate', cell(M.paint, (84, 90, 82), 71, panels=16, wear=0.35), density=6)
+    at.add('under', cell(M.paint, (60, 64, 60), 72, panels=16, wear=0.15), density=6)
+    at.add('dark', cell(M.paint, (46, 48, 46), 73, panels=0, wear=0.2), density=8)
+    at.add('steel', cell(M.metal, (112, 116, 118), 74), density=8)
+    at.add('hazard', cell(M.hazard, 75), density=6)
+    at.add('rubber', cell(M.rubber, 76), density=8)
+    at.add('wheel', cell(M.paint, (150, 40, 32), 77, panels=0, wear=0.3), density=8)
+    for n in range(1, 6):
+        lo, hi = hatch_extent(n)
+        X0, X1 = -8 - lo * 16, 8 + hi * 16
+        Z0, Z1 = -8 - hi * 16, 8 + lo * 16
+        zc = (Z0 + Z1) / 2
+        g = Geo('blast_hatch_%d' % n, at, seed=80 + n)
+        root = g.bone('root', pivot=(0, 0, 0))
+        # steel coaming around the opening, seen when the leaves are up
+        lip = 1.5
+        g.cube(root, ((X0 + X1) / 2, 11, Z0 + lip / 2), (X1 - X0, 2, lip), 'steel')
+        g.cube(root, ((X0 + X1) / 2, 11, Z1 - lip / 2), (X1 - X0, 2, lip), 'steel')
+        g.cube(root, (X0 + lip / 2, 11, zc), (lip, 2, Z1 - Z0 - 2 * lip), 'steel')
+        g.cube(root, (X1 - lip / 2, 11, zc), (lip, 2, Z1 - Z0 - 2 * lip), 'steel')
+        leaves = [('leaf_a', X0, X1 if n == 1 else (X0 + X1) / 2, -1)]
+        if n > 1:
+            leaves.append(('leaf_b', (X0 + X1) / 2, X1, 1))
+        for name, xa, xb, side in leaves:
+            hinge_x = xa if side < 0 else xb
+            b = g.bone(name, parent=root, pivot=(hinge_x, 16, zc))
+            w = xb - xa
+            d = Z1 - Z0
+            xm = (xa + xb) / 2
+            g.cube(b, (xm, 14, zc), (w, 4, d), {'up': 'plate', 'down': 'under', 'north': 'dark', 'south': 'dark', 'east': 'dark', 'west': 'dark'})
+            # hazard band along the outer edges
+            band = 3.0 if n >= 3 else 2.0 if n == 2 else 1.4
+            for zz in (Z0 + band / 2 + 0.3, Z1 - band / 2 - 0.3):
+                g.cube(b, (xm, 16.15, zz), (w - 0.6, 0.3, band), 'hazard', faces=('up', 'north', 'south'))
+            outer = xa + band / 2 + 0.3 if side < 0 else xb - band / 2 - 0.3
+            g.cube(b, (outer, 16.15, zc), (band, 0.3, d - 2 * band - 0.6), 'hazard', faces=('up', 'east', 'west'))
+            # stiffening ribs across the leaf
+            if n >= 2:
+                step = 16 if n >= 4 else 12
+                z = Z0 + step
+                while z < Z1 - step * 0.5:
+                    g.cube(b, (xm, 16.35, z), (w - 2 * band - 2, 0.7, 1.2), 'steel')
+                    z += step
+            # bolts along the edges
+            k = 0
+            z = Z0 + 3
+            while z < Z1 - 2:
+                g.cube(b, (xa + 0.9 if side < 0 else xb - 0.9, 16.1, z), (0.8, 0.5, 0.8), 'steel')
+                k += 1
+                z += 6
+            # rubber seal on the meeting edge
+            if n > 1:
+                seal_x = xb - 0.4 if side < 0 else xa + 0.4
+                g.cube(b, (seal_x, 14, zc), (0.8, 4.2, d - 0.4), 'rubber')
+            # hinge knuckles on the hinge edge
+            knuckles = 2 if n <= 2 else 3
+            for i in range(knuckles):
+                kz = Z0 + d * (i + 1) / (knuckles + 1)
+                kl = min(6.0, d / (knuckles + 1) * 0.8)
+                g.revolve(b, [(kz - kl / 2, 1.5), (kz + kl / 2, 1.5)], 'steel', axis='z', center=(hinge_x, 16), n=8, thick=0.7)
+            # underside frame (seen when open)
+            g.cube(b, (xm, 11.4, Z0 + 2.5), (w - 3, 1.2, 1.6), 'under')
+            g.cube(b, (xm, 11.4, Z1 - 2.5), (w - 3, 1.2, 1.6), 'under')
+            g.cube(b, (xm, 11.4, zc), (1.6, 1.2, d - 5), 'under')
+            # hydraulic lug
+            if n >= 3:
+                g.cube(b, (xa + w * (0.25 if side < 0 else 0.75), 10.6, zc), (2.4, 1.6, 3.2), 'dark')
+        if n == 1:
+            # hand wheel to dog the hatch down
+            g.revolve('leaf_a', [(16.4, 3.2), (17.2, 3.2)], 'wheel', axis='y', center=(0, 0), n=12, thick=0.7)
+            g.cube('leaf_a', (0, 16.8, 0), (6.0, 0.6, 0.8), 'wheel')
+            g.cube('leaf_a', (0, 16.8, 0), (0.8, 0.6, 6.0), 'wheel')
+            g.cube('leaf_a', (0, 17.0, 0), (1.4, 0.9, 1.4), 'steel')
+        c = g.save(GEO + '/block/blast_hatch_%d.geo.json' % n, 512, 512, bounds=(max(2, n + 2), 3))
+        empty_animation(ANIM + '/block/blast_hatch_%d.animation.json' % n)
+        print('hatch', n, 'cubes', c)
+    at.save(TEX + '/block/blast_hatch.png')

@@ -91,6 +91,16 @@ public final class ModItems {
     public static final Item FUEL_TANK = blockItem("fuel_tank", ModBlocks.FUEL_TANK, Rarity.COMMON);
     public static final Item RADAR_JAMMER = blockItem("radar_jammer", ModBlocks.RADAR_JAMMER, Rarity.RARE);
     public static final Item SILO_HATCH = blockItem("silo_hatch", ModBlocks.SILO_HATCH, Rarity.UNCOMMON);
+    // 0.6 blast hatches
+    public static final Item BLAST_HATCH_1 = hatch(1, Rarity.COMMON);
+    public static final Item BLAST_HATCH_2 = hatch(2, Rarity.UNCOMMON);
+    public static final Item BLAST_HATCH_3 = hatch(3, Rarity.UNCOMMON);
+    public static final Item BLAST_HATCH_4 = hatch(4, Rarity.RARE);
+    public static final Item BLAST_HATCH_5 = hatch(5, Rarity.RARE);
+
+    private static Item hatch(int n, Rarity rarity) {
+        return register("blast_hatch_" + n, s -> new com.ballisticops.item.BlastHatchItem(n, s), new Item.Settings().rarity(rarity));
+    }
     public static final Item BLAST_DOOR = register("blast_door", s -> new TallBlockItem(ModBlocks.BLAST_DOOR, s),
             new Item.Settings().useBlockPrefixedTranslationKey().rarity(Rarity.UNCOMMON));
     public static final Item CHARRED_LOG = blockItem("charred_log", ModBlocks.CHARRED_LOG, Rarity.COMMON);
@@ -205,7 +215,11 @@ public final class ModItems {
                     entries.add(LAUNCH_PAD);
                     entries.add(LAUNCHER_TRUCK);
                     entries.add(FUEL_TANK);
-                    entries.add(SILO_HATCH);
+                    entries.add(BLAST_HATCH_1);
+                    entries.add(BLAST_HATCH_2);
+                    entries.add(BLAST_HATCH_3);
+                    entries.add(BLAST_HATCH_4);
+                    entries.add(BLAST_HATCH_5);
                     entries.add(ASSEMBLY_TABLE);
                     entries.add(SIGNAL_LINKER);
                     entries.add(SIGNAL_GOGGLES);

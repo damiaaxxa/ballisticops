@@ -56,6 +56,7 @@ public class BallisticOpsClient implements ClientModInitializer {
         registerGeoBlock(com.ballisticops.registry.ModBlockEntities.RADAR, ctx -> new RadarRenderer<>());
         // 0.5 air war
         registerGeoBlock(com.ballisticops.registry.ModBlockEntities.FLAK, ctx -> new FlakRenderer<>());
+        registerGeoBlock(com.ballisticops.registry.ModBlockEntities.BLAST_HATCH, ctx -> new HatchRenderer<>());
         registerGeoEntity(ModEntities.PLANE_DIVE, ctx -> new PlaneRenderer<>(ctx, com.ballisticops.vehicle.PlaneType.DIVE));
         registerGeoEntity(ModEntities.PLANE_MEDIUM, ctx -> new PlaneRenderer<>(ctx, com.ballisticops.vehicle.PlaneType.MEDIUM));
         registerGeoEntity(ModEntities.PLANE_HEAVY, ctx -> new PlaneRenderer<>(ctx, com.ballisticops.vehicle.PlaneType.HEAVY));
