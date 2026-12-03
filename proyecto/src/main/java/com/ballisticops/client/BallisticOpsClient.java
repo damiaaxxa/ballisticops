@@ -61,9 +61,11 @@ public class BallisticOpsClient implements ClientModInitializer {
         registerGeoEntity(ModEntities.BOMB, ctx -> new BombRenderer<>(ctx));
         com.ballisticops.vehicle.PlaneEntity.CLIENT = PlaneClient.INSTANCE;
         com.ballisticops.missile.BombEntity.CLIENT_TICK = PlaneClient::bombTick;
+        net.minecraft.client.option.KeyBinding.Category keys = net.minecraft.client.option.KeyBinding.Category.create(BallisticOps.id("main"));
         PlaneClient.freeLook = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
-                new net.minecraft.client.option.KeyBinding("key.ballisticops.free_look", org.lwjgl.glfw.GLFW.GLFW_KEY_C,
-                        net.minecraft.client.option.KeyBinding.Category.create(BallisticOps.id("main"))));
+                new net.minecraft.client.option.KeyBinding("key.ballisticops.free_look", org.lwjgl.glfw.GLFW.GLFW_KEY_C, keys));
+        PlaneClient.flightMode = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
+                new net.minecraft.client.option.KeyBinding("key.ballisticops.flight_mode", org.lwjgl.glfw.GLFW.GLFW_KEY_V, keys));
 
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.SMOKE_DARK, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.SMOKE_DARK));
@@ -148,6 +150,7 @@ public class BallisticOpsClient implements ClientModInitializer {
             ClientMissileFx.tick(client);
             ExplosionCloud.tick(client);
             VehicleCamera.tick(client);
+            PlaneClient.tickStick(client);
             Deafen.tick(client);
             WarningHud.tick(client);
         });

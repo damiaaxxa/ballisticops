@@ -42,6 +42,10 @@ public enum PlaneType {
     public final float pitchRate;
     public final float turnRate;
     public final float rollMax;
+    /** 0.6 free flight: roll rate at full stick (degrees per tick). */
+    public final float rollRate;
+    /** Has dive brakes (more drag when braking, higher dive limit). */
+    public final boolean diveBrakes;
     public final float health;
     public final int capacityKg;
     public final int maxBombs;
@@ -69,6 +73,13 @@ public enum PlaneType {
         this.pitchRate = pitchRate;
         this.turnRate = turnRate;
         this.rollMax = rollMax;
+        this.rollRate = switch (model) {
+            case "plane_dive" -> 7.0f;
+            case "plane_medium" -> 4.0f;
+            case "plane_heavy" -> 2.6f;
+            default -> 10.0f;
+        };
+        this.diveBrakes = model.equals("plane_dive");
         this.health = health;
         this.capacityKg = capacityKg;
         this.maxBombs = maxBombs;

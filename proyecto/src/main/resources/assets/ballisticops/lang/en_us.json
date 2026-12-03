@@ -159,5 +159,6 @@
   "subtitles.ballisticops.bomb_release": "Bomb released",
   "subtitles.ballisticops.flak_fire": "Flak gun fires",
   "subtitles.ballisticops.flak_burst": "Flak bursts",
-  "subtitles.ballisticops.explosion_distant": "Distant explosion"
+  "subtitles.ballisticops.explosion_distant": "Distant explosion",
+  "key.ballisticops.flight_mode": "Flight mode: free / mouse aim"
 }

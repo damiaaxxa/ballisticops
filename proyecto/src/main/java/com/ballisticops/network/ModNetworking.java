@@ -41,7 +41,8 @@ public final class ModNetworking {
         }));
         ServerPlayNetworking.registerGlobalReceiver(PlaneControlPayload.ID, (payload, context) -> context.server().execute(() -> {
             if (context.player().getEntityWorld().getEntityById(payload.entityId()) instanceof com.ballisticops.vehicle.PlaneEntity plane) {
-                plane.applyControl(context.player(), payload.throttle(), payload.roll(), payload.speed(), payload.flags(), payload.crashSpeed());
+                plane.applyControl(context.player(), payload.throttle(), payload.roll(), payload.speed(), payload.flags(), payload.crashSpeed(),
+                        new org.joml.Quaternionf(payload.qx(), payload.qy(), payload.qz(), payload.qw()));
             }
         }));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> SoundCompat.forget(handler.player.getUuid()));

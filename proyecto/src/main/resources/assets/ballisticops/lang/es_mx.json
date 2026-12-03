@@ -159,5 +159,6 @@
   "subtitles.ballisticops.bomb_release": "Bomba soltada",
   "subtitles.ballisticops.flak_fire": "Dispara el antiaéreo",
   "subtitles.ballisticops.flak_burst": "Estalla un proyectil antiaéreo",
-  "subtitles.ballisticops.explosion_distant": "Explosión a lo lejos"
+  "subtitles.ballisticops.explosion_distant": "Explosión a lo lejos",
+  "key.ballisticops.flight_mode": "Modo de vuelo: libre / apuntar"
 }

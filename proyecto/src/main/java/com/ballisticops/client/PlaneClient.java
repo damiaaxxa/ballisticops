@@ -19,6 +19,15 @@ public final class PlaneClient implements PlaneEntity.ClientHook {
     public static final PlaneClient INSTANCE = new PlaneClient();
     /** Hold to look around without turning the plane. */
     public static KeyBinding freeLook;
+    /** 0.6: switch between free flight (mouse = stick) and mouse aim. */
+    public static KeyBinding flightMode;
+    /** Free flight is the default: loops, rolls, inverted flight. */
+    public static boolean freeMode = true;
+    // mouse movement captured as a self-centering virtual stick
+    private static double mouseX;
+    private static double mouseY;
+    private static float stickPitch;
+    private static float stickRoll;
 
     private static final Random RNG = Random.create();
 
@@ -68,13 +77,50 @@ public final class PlaneClient implements PlaneEntity.ClientHook {
             aimPitch = p.getPitch();
         }
         PlayerInput in = p.input.playerInput;
-        return new PlaneEntity.PilotInput(aimYaw, aimPitch, in.forward(), in.backward(), in.left(), in.right(), in.jump(), in.sprint());
+        boolean fire = mc.currentScreen == null && mc.options.attackKey.isPressed();
+        return new PlaneEntity.PilotInput(aimYaw, aimPitch, in.forward(), in.backward(), in.left(), in.right(), in.jump(), in.sprint(),
+                freeMode, stickPitch, stickRoll, fire);
+    }
+
+    /** True while the mouse flies the plane instead of turning the head (free flight, not looking around). */
+    public static boolean capturesMouse(ClientPlayerEntity p) {
+        return freeMode && p.getVehicle() instanceof PlaneEntity plane && plane.getControllingPassenger() == p
+                && !(freeLook != null && freeLook.isPressed());
+    }
+
+    /** Mouse movement (already scaled by sensitivity and invert-Y) pushed into the virtual stick. */
+    public static void stick(double dx, double dy) {
+        mouseX += dx;
+        mouseY += dy;
+    }
+
+    /** Once per client tick: the stick follows the mouse and springs back to the centre when it stops. */
+    public static void tickStick(MinecraftClient mc) {
+        if (flightMode != null) {
+            while (flightMode.wasPressed()) {
+                freeMode = !freeMode;
+                if (mc.player != null) mc.player.sendMessage(net.minecraft.text.Text.literal(freeMode
+                        ? "Free flight: mouse = stick (up/down pitch, left/right roll), A/D rudder"
+                        : "Mouse aim: the plane flies where you look").formatted(net.minecraft.util.Formatting.YELLOW), true);
+            }
+        }
+        float k = 0.02f;
+        stickPitch = MathHelper.clamp((float) (-mouseY * k), -1.0f, 1.0f);
+        stickRoll = MathHelper.clamp((float) (mouseX * k), -1.0f, 1.0f);
+        mouseX *= 0.55;
+        mouseY *= 0.55;
+        if (mc.player == null || !capturesMouse(mc.player)) {
+            mouseX = 0.0;
+            mouseY = 0.0;
+        }
     }
 
     @Override
     public void sendControl(PlaneEntity plane, int flags, float crashSpeed) {
         if (!ClientPlayNetworking.canSend(PlaneControlPayload.ID)) return;
-        ClientPlayNetworking.send(new PlaneControlPayload(plane.getId(), plane.throttle(), plane.roll(), (float) plane.speed(), flags, crashSpeed));
+        org.joml.Quaternionf q = plane.orientation();
+        ClientPlayNetworking.send(new PlaneControlPayload(plane.getId(), plane.throttle(), plane.roll(), (float) plane.speed(), flags, crashSpeed,
+                q.x, q.y, q.z, q.w));
     }
 
     // ------------------------------------------------------------------ animation, sound, effects

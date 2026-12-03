@@ -28,8 +28,8 @@ public class PlaneRenderer<R extends EntityRenderState & GeoRenderState> extends
     private static final DataTicket<float[]> DATA = DataTicket.create("ballisticops_plane", float[].class);
     private static final float RAD = MathHelper.RADIANS_PER_DEGREE;
     // indices into DATA
-    private static final int YAW = 0, PITCH = 1, ROLL = 2, PROP = 3, GEAR = 4, DOOR = 5, YOKE = 6, BRAKE = 7, AIL = 8,
-            ELEV = 9, RUD = 10, RPM = 11, BOMB = 12, AGE = 13;
+    private static final int QX = 0, QY = 1, QZ = 2, PROP = 3, GEAR = 4, DOOR = 5, YOKE = 6, BRAKE = 7, AIL = 8,
+            ELEV = 9, RUD = 10, RPM = 11, BOMB = 12, AGE = 13, QW = 14;
 
     private final PlaneType type;
 
@@ -43,10 +43,12 @@ public class PlaneRenderer<R extends EntityRenderState & GeoRenderState> extends
 
     @Override
     public void addRenderData(PlaneEntity plane, Void relatedObject, R renderState, float partialTick) {
-        float[] d = new float[14];
-        d[YAW] = MathHelper.lerpAngleDegrees(partialTick, plane.lastYaw, plane.getYaw());
-        d[PITCH] = MathHelper.lerp(partialTick, plane.lastPitch, plane.getPitch());
-        d[ROLL] = plane.roll(partialTick);
+        float[] d = new float[15];
+        org.joml.Quaternionf q = plane.orientation(partialTick);
+        d[QX] = q.x;
+        d[QY] = q.y;
+        d[QZ] = q.z;
+        d[QW] = q.w;
         d[PROP] = MathHelper.lerp(partialTick, plane.lastPropAngle, plane.propAngle);
         d[GEAR] = MathHelper.lerp(partialTick, plane.lastGearAnim, plane.gearAnim);
         d[DOOR] = MathHelper.lerp(partialTick, plane.lastDoorAnim, plane.doorAnim);
@@ -66,10 +68,9 @@ public class PlaneRenderer<R extends EntityRenderState & GeoRenderState> extends
         float[] d = info.getGeckolibData(DATA);
         if (d == null) return;
         MatrixStack ms = info.poseStack();
-        ms.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180.0f - d[YAW]));
-        ms.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-d[PITCH]));
+        // 0.6: full 3D attitude around the fuselage axis
         ms.translate(0.0f, type.axisY, 0.0f);
-        ms.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-d[ROLL]));
+        ms.multiply(new org.joml.Quaternionf(d[QX], d[QY], d[QZ], d[QW]));
         ms.translate(0.0f, -type.axisY, 0.0f);
     }
 

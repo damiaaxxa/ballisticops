@@ -62,6 +62,10 @@ public final class PlaneHud {
         ctx.fill(x - 4, y - 4, x + 170, y + 84, 0x90101410);
         ctx.fill(x - 4, y - 4, x + 170, y - 3, 0xFF6A7A5A);
         ctx.drawText(tr, t.displayName.toUpperCase(), x, y, 0xFFE8D890, false);
+        if (pilot) {
+            String mode = PlaneClient.freeMode ? "FREE FLIGHT [V]" : "MOUSE AIM [V]";
+            ctx.drawText(tr, mode, x + 166 - tr.getWidth(mode), y, 0xFF9AB0C0, false);
+        }
         double kmh = plane.speed() * 20.0 / (t == PlaneType.DIVE ? 0.625 : t == PlaneType.MEDIUM ? 0.5625 : 0.5) * 3.6;
         World world = plane.getEntityWorld();
         int ground = world.getTopY(Heightmap.Type.MOTION_BLOCKING, MathHelper.floor(plane.getX()), MathHelper.floor(plane.getZ()));

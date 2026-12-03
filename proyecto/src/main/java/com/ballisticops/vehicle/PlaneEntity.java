@@ -41,6 +41,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.Heightmap;
 import net.minecraft.world.World;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
@@ -77,10 +78,16 @@ public class PlaneEntity extends Entity implements GeoEntity {
     private static final TrackedData<Float> HEALTH = DataTracker.registerData(PlaneEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<Integer> FLAGS = DataTracker.registerData(PlaneEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<String> BOMBS = DataTracker.registerData(PlaneEntity.class, TrackedDataHandlerRegistry.STRING);
+    /** 0.6: full 3D attitude (free flight: loops, rolls, inverted). */
+    private static final TrackedData<Quaternionf> ATTITUDE = DataTracker.registerData(PlaneEntity.class, TrackedDataHandlerRegistry.QUATERNION_F);
 
     /** What the pilot does this tick (the mouse look and the movement keys). */
     public record PilotInput(float lookYaw, float lookPitch, boolean forward, boolean back, boolean left, boolean right,
-                             boolean drop, boolean brake) {
+                             boolean drop, boolean brake, boolean free, float stickPitch, float stickRoll, boolean fire) {
+        /** Nobody at the controls: hold the heading. */
+        public static PilotInput idle(float yaw, float pitch) {
+            return new PilotInput(yaw, pitch, false, false, false, false, false, false, false, 0.0f, 0.0f, false);
+        }
     }
 
     /** Client side behaviour (input, sounds, particles), installed by the client entry point. */
@@ -112,6 +119,12 @@ public class PlaneEntity extends Entity implements GeoEntity {
     private int noGround;
     private boolean crashed;
     private boolean controlled;
+    /** 0.6: attitude of the model (model frame -> world), and the one of the previous tick for smooth rendering. */
+    private final Quaternionf orient = new Quaternionf();
+    public final Quaternionf lastOrient = new Quaternionf();
+    /** Velocity of the free flight model (world, blocks per tick). */
+    private Vec3d vel = Vec3d.ZERO;
+    private boolean freeFlight;
     // render helpers (client)
     public float lastRoll;
     public float pitchInput;
@@ -152,6 +165,7 @@ public class PlaneEntity extends Entity implements GeoEntity {
         builder.add(HEALTH, 100.0f);
         builder.add(FLAGS, 0);
         builder.add(BOMBS, "");
+        builder.add(ATTITUDE, new Quaternionf());
     }
 
     // ------------------------------------------------------------------ getters
@@ -311,7 +325,7 @@ public class PlaneEntity extends Entity implements GeoEntity {
         if (canAddPassenger(player) && player.startRiding(this)) {
             boolean pilot = getFirstPassenger() == player;
             Fx.actionBar(player, Text.literal(pilot
-                    ? "Mouse: aim  W/S: throttle  A/D: rudder  Ctrl: brakes  Space: drop bombs  Shift: bail out"
+                    ? "Mouse: stick (V: mouse aim)  W/S: throttle  A/D: rudder  Ctrl: brakes  Space: bombs  C: look  Shift: bail out"
                     : "You're aboard as crew. Shift: get out").formatted(Formatting.GRAY));
         }
         return ActionResult.SUCCESS;
@@ -367,16 +381,64 @@ public class PlaneEntity extends Entity implements GeoEntity {
 
     /** A point of the model frame (blocks: x right, y up, z to the tail) to world coordinates. */
     public Vec3d toWorld(Vec3d local, float yaw, float pitch, float rollDeg) {
-        Vector3f v = new Vector3f((float) local.x, (float) local.y - type.axisY, (float) local.z);
-        v.rotateZ(-rollDeg * RAD);
-        v.add(0.0f, type.axisY, 0.0f);
-        v.rotateX(-pitch * RAD);
-        v.rotateY((180.0f - yaw) * RAD);
-        return getEntityPos().add(v.x, v.y, v.z);
+        Quaternionf q = eulerQuat(yaw, pitch, rollDeg);
+        return toWorld(local, q);
     }
 
     public Vec3d toWorld(Vec3d local) {
-        return toWorld(local, getYaw(), getPitch(), roll);
+        return toWorld(local, orient);
+    }
+
+    private Vec3d toWorld(Vec3d local, Quaternionf q) {
+        Vector3f v = new Vector3f((float) local.x, (float) local.y - type.axisY, (float) local.z);
+        q.transform(v);
+        v.add(0.0f, type.axisY, 0.0f);
+        return getEntityPos().add(v.x, v.y, v.z);
+    }
+
+    /** Attitude from heading, pitch (positive = nose down) and bank (positive = right wing down). */
+    public static Quaternionf eulerQuat(float yaw, float pitch, float rollDeg) {
+        return new Quaternionf().rotateY((180.0f - yaw) * RAD).rotateX(-pitch * RAD).rotateZ(-rollDeg * RAD);
+    }
+
+    public Quaternionf orientation() {
+        return orient;
+    }
+
+    /** Smoothed attitude for rendering. */
+    public Quaternionf orientation(float tickDelta) {
+        return new Quaternionf(lastOrient).slerp(orient, tickDelta);
+    }
+
+    public boolean freeFlight() {
+        return freeFlight;
+    }
+
+    /** Nose direction. */
+    public Vec3d forward() {
+        Vector3f f = orient.transform(new Vector3f(0.0f, 0.0f, -1.0f));
+        return new Vec3d(f.x, f.y, f.z);
+    }
+
+    public Vec3d upVector() {
+        Vector3f u = orient.transform(new Vector3f(0.0f, 1.0f, 0.0f));
+        return new Vec3d(u.x, u.y, u.z);
+    }
+
+    private void orientFromEuler() {
+        orient.set(eulerQuat(getYaw(), getPitch(), roll));
+    }
+
+    /** Entity yaw / pitch / roll from the 3D attitude (vanilla systems and the simple flight model use them). */
+    private void eulerFromOrient() {
+        Vec3d f = forward();
+        float yaw = (float) (MathHelper.atan2(-f.x, f.z) * MathHelper.DEGREES_PER_RADIAN);
+        float pitch = (float) (-Math.asin(MathHelper.clamp(f.y, -1.0, 1.0)) * MathHelper.DEGREES_PER_RADIAN);
+        setYaw(getYaw() + MathHelper.wrapDegrees(yaw - getYaw()));
+        setPitch(pitch);
+        Quaternionf residual = eulerQuat(getYaw(), pitch, 0.0f).conjugate().mul(orient);
+        Vector3f u = residual.transform(new Vector3f(0.0f, 1.0f, 0.0f));
+        roll = (float) (MathHelper.atan2(u.x, u.y) * MathHelper.DEGREES_PER_RADIAN);
     }
 
     @Override
@@ -424,6 +486,7 @@ public class PlaneEntity extends Entity implements GeoEntity {
     @Override
     public void tick() {
         lastRoll = roll;
+        lastOrient.set(orient);
         lastPropAngle = propAngle;
         lastGearAnim = gearAnim;
         lastDoorAnim = doorAnim;
@@ -438,7 +501,7 @@ public class PlaneEntity extends Entity implements GeoEntity {
                 if (!controlled) takeStateFromTracker();
                 controlled = true;
                 PilotInput in = CLIENT != null ? CLIENT.input(this) : null;
-                if (in == null) in = new PilotInput(getYaw(), getPitch(), false, false, false, false, false, false);
+                if (in == null) in = PilotInput.idle(getYaw(), getPitch());
                 fly(in, true);
                 if (CLIENT != null && !crashed) CLIENT.sendControl(this, flagsForPacket(), 0.0f);
             } else {
@@ -459,6 +522,8 @@ public class PlaneEntity extends Entity implements GeoEntity {
 
     /** Remote players (and a pilot who just got in) see the plane as the server shares it. */
     private void takeStateFromTracker() {
+        Quaternionf q = this.dataTracker.get(ATTITUDE);
+        if (q.lengthSquared() > 0.5f) orient.slerp(q, 0.5f).normalize();
         throttle = this.dataTracker.get(THROTTLE);
         float r = this.dataTracker.get(ROLL);
         roll += (r - roll) * 0.5f;
@@ -475,21 +540,23 @@ public class PlaneEntity extends Entity implements GeoEntity {
 
     /** What the plane does with nobody at the controls: holds its heading while the nose slowly drops. */
     private PilotInput autopilot() {
-        return new PilotInput(getYaw(), getPitch() + (airborne ? 4.0f : 0.0f), false, false, false, false, false, false);
+        return PilotInput.idle(getYaw(), getPitch() + (airborne ? 4.0f : 0.0f));
     }
 
     private void publish() {
         this.dataTracker.set(THROTTLE, throttle);
         this.dataTracker.set(ROLL, roll);
         this.dataTracker.set(SPEED, (float) speed);
+        this.dataTracker.set(ATTITUDE, new Quaternionf(orient));
         setPlaneFlag(F_AIRBORNE, airborne);
         setPlaneFlag(F_GEAR_UP, gearUp);
         setPlaneFlag(F_BRAKES, brakes);
     }
 
     /** The control packet of the pilot's client. */
-    public void applyControl(ServerPlayerEntity sender, float thr, float rl, float spd, int flags, float crashSpeed) {
+    public void applyControl(ServerPlayerEntity sender, float thr, float rl, float spd, int flags, float crashSpeed, Quaternionf q) {
         if (getControllingPassenger() != sender || isRemoved()) return;
+        if (q.isFinite() && q.lengthSquared() > 0.5f) orient.set(q).normalize();
         throttle = MathHelper.clamp(thr, 0.0f, 1.0f);
         roll = MathHelper.clamp(rl, -120.0f, 120.0f);
         speed = MathHelper.clamp(spd, 0.0f, 4.0f);
@@ -509,8 +576,103 @@ public class PlaneEntity extends Entity implements GeoEntity {
         if (dead || (!piloted && !airborne)) throttle = Math.max(0.0f, throttle - 0.05f);
         brakes = in.brake() || (!airborne && in.back() && throttle <= 0.0f) || (!piloted && !airborne);
         double thrust = dead ? 0.0 : throttle * type.accel * altitudeFactor();
-        if (airborne) flyAir(in, thrust);
-        else taxi(in, thrust);
+        boolean free = in.free() && !dead;
+        if (airborne && free) {
+            if (!freeFlight) vel = forward().multiply(speed);
+            freeFlight = true;
+            flyFree(in, thrust);
+        } else {
+            if (freeFlight) eulerFromOrient();
+            freeFlight = false;
+            if (airborne) flyAir(in, thrust);
+            else taxi(in, thrust);
+            orientFromEuler();
+            vel = this.getVelocity();
+        }
+    }
+
+    /**
+     * 0.6 free flight: the stick rotates the plane around its own axes (mouse up/down = pitch, mouse left/right =
+     * roll, A/D = rudder), so it can loop, roll, fly inverted and turn hard the real way: bank, then pull.
+     * The wings only hold the plane up while they are level and fast enough; the velocity follows the nose quicker
+     * at speed; below stall speed the nose drops on its own.
+     */
+    private void flyFree(PilotInput in, double thrust) {
+        airTicks++;
+        double cruise = type.cruiseSpeed();
+        double stall = type.stallSpeed;
+        double s = vel.length();
+        double lift = MathHelper.clamp((s - stall * 0.75) / (stall * 0.35), 0.0, 1.0);
+        float auth = (float) MathHelper.clamp((s - stall * 0.55) / (cruise - stall * 0.55), 0.15, 1.0);
+        float rudder = (in.right() ? 1.0f : 0.0f) - (in.left() ? 1.0f : 0.0f);
+        float pr = MathHelper.clamp(in.stickPitch(), -1.0f, 1.0f) * type.pitchRate * 1.5f * auth;
+        float rr = MathHelper.clamp(in.stickRoll(), -1.0f, 1.0f) * type.rollRate * auth;
+        float yr = rudder * type.turnRate * 0.6f * auth;
+        orient.rotateX(pr * RAD).rotateZ(-rr * RAD).rotateY(-yr * RAD);
+        // weathervane: the nose drifts toward where the plane is really going (strongly when stalled)
+        Vector3f f = orient.transform(new Vector3f(0.0f, 0.0f, -1.0f));
+        if (s > 0.05) {
+            Vector3f vd = new Vector3f((float) vel.x, (float) vel.y, (float) vel.z).normalize();
+            float w = (float) (0.012 + (1.0 - lift) * 0.09);
+            Quaternionf toVel = new Quaternionf().rotationTo(f, vd);
+            orient.premul(new Quaternionf().slerp(toVel, w)).normalize();
+            f = orient.transform(new Vector3f(0.0f, 0.0f, -1.0f));
+        }
+        Vector3f u = orient.transform(new Vector3f(0.0f, 1.0f, 0.0f));
+        Vec3d fwd = new Vec3d(f.x, f.y, f.z);
+        // gravity, and the lift of level wings at flying speed
+        double g = 0.035;
+        Vec3d v = vel.add(0.0, -g + g * lift * Math.max(0.0, u.y), 0.0);
+        // engine and drag
+        v = v.add(fwd.multiply(thrust));
+        double sp = v.length();
+        double drag = type.accel / (type.maxSpeed * type.maxSpeed);
+        if (brakes) drag *= type.diveBrakes ? 3.4 : 2.2;
+        sp = Math.max(0.0, sp - drag * sp * sp);
+        // the velocity follows the nose (quicker when fast); pulling hard bleeds speed
+        Vec3d vdir = v.lengthSquared() > 1.0E-6 ? v.normalize() : fwd;
+        double k = Math.max(0.02, MathHelper.clamp(0.03 + 0.15 * sp / cruise, 0.03, 0.22) * lift);
+        Vec3d nd = vdir.lerp(fwd, k).normalize();
+        sp = Math.max(0.05, sp - (1.0 - vdir.dotProduct(fwd)) * 0.08 * sp);
+        sp = Math.min(sp, type.maxSpeed * (type.diveBrakes ? 1.6 : 1.4));
+        vel = nd.multiply(sp);
+        speed = sp;
+        pitchInput = MathHelper.clamp(-in.stickPitch(), -1.0f, 1.0f);
+        rollInput = MathHelper.clamp(in.stickRoll(), -1.0f, 1.0f);
+        yawInput = rudder;
+        eulerFromOrient();
+        this.setVelocity(vel);
+        this.move(MovementType.SELF, vel);
+        double agl = getY() - groundBelow();
+        if (gearUp && agl < 10.0) gearUp = false;
+        else if (!gearUp && agl > 14.0 && airTicks > 30) gearUp = true;
+        if (this.horizontalCollision && sp > 0.3) {
+            crashHere(sp);
+            return;
+        }
+        if (this.verticalCollision && vel.y > 0.0) {
+            crashHere(sp);
+            return;
+        }
+        if (this.verticalCollision && vel.y <= 0.0) {
+            double down = -vel.y;
+            boolean upright = u.y > 0.9;
+            boolean noseOk = f.y > -0.28 && f.y < 0.34;
+            if (!gearUp && down < 0.55 && upright && noseOk && !dead()) {
+                airborne = false;
+                gearUp = false;
+                sink = 0.0;
+                freeFlight = false;
+                eulerFromOrient();
+                roll = 0.0f;
+                setPitch(Math.min(getPitch(), 2.0f));
+                orientFromEuler();
+            } else {
+                crashHere(Math.max(down, sp));
+            }
+            return;
+        }
+        if (this.isTouchingWater()) crashHere(sp);
     }
 
     /** Thin air above the clouds: the engines lose power, there is a ceiling around y = 480. */
@@ -524,8 +686,9 @@ public class PlaneEntity extends Entity implements GeoEntity {
         if (brakes) speed -= 0.03;
         speed = MathHelper.clamp(speed, 0.0, type.takeoffSpeed * 1.35);
         float steer = (in.right() ? 1.0f : 0.0f) - (in.left() ? 1.0f : 0.0f);
+        if (in.free()) steer = MathHelper.clamp(steer + in.stickRoll(), -1.0f, 1.0f);
         float rate = steer * 1.8f;
-        if (speed > 0.03 || throttle > 0.05f) {
+        if (!in.free() && (speed > 0.03 || throttle > 0.05f)) {
             // the nose follows the pilot's view, gently (tail wheel / nose wheel steering)
             float dy = MathHelper.wrapDegrees(in.lookYaw() - getYaw());
             float max = (float) (1.0 + 2.2 * Math.min(1.0, speed / 0.35));
@@ -536,7 +699,8 @@ public class PlaneEntity extends Entity implements GeoEntity {
         // A taildragger sits nose-up; at speed the tail lifts. Looking up at take-off speed rotates the nose up.
         float tailUp = type.taildragger() ? (float) MathHelper.clamp((speed - type.takeoffSpeed * 0.45) / (type.takeoffSpeed * 0.4), 0.0, 1.0) : 0.0f;
         float target = -type.groundPitch * (1.0f - tailUp * 0.85f);
-        boolean rotate = speed >= type.takeoffSpeed && in.lookPitch() < -4.0f && !dead();
+        boolean pull = in.free() ? in.stickPitch() > 0.25f : in.lookPitch() < -4.0f;
+        boolean rotate = speed >= type.takeoffSpeed && pull && !dead();
         if (rotate) target = -9.0f;
         setPitch(approach(getPitch(), target, rotate ? 1.2f : 1.5f));
         roll = approach(roll, 0.0f, 3.0f);
