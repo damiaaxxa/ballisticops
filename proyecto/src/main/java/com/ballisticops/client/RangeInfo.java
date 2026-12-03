@@ -53,7 +53,8 @@ public final class RangeInfo {
             return;
         }
         if (item == ModItems.FLAK) {
-            lines.add(line("Range: " + (int) FlakBlockEntity.RANGE + " blocks (aircraft only)"));
+            lines.add(line("Manned gun: right click to take it"));
+            lines.add(line("Time fuse up to " + (int) FlakBlockEntity.RANGE + " blocks (aircraft)"));
             return;
         }
         if (item instanceof BombItem bi) {

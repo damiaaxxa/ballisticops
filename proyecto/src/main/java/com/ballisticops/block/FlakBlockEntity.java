@@ -8,6 +8,12 @@ import com.ballisticops.registry.ModSounds;
 import com.ballisticops.util.Fx;
 import com.ballisticops.vehicle.PlaneEntity;
 import net.minecraft.block.BlockState;
+import com.ballisticops.registry.ModEntities;
+import com.ballisticops.vehicle.GunSeatEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -29,13 +35,15 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 import java.util.UUID;
 
 /**
- * 0.5 flak gun: tracks the nearest enemy bomber, leads it and fires time-fused shells that burst in black puffs.
- * Planes flown by the owner of the gun are left alone.
+ * Flak gun (0.6: manned). A player sits at the gun (right click), lays it with the mouse and fires with the
+ * left button. The shells are time-fused: they burst at the fuse distance (set by the gun's rangefinder on the
+ * aircraft under the sight, or by hand with the wheel) in a black puff whose splinters tear planes apart.
  */
 public class FlakBlockEntity extends BlockEntity implements GeoBlockEntity {
-    public static final double RANGE = 220.0;
+    public static final double RANGE = 420.0;
+    public static final double MIN_FUSE = 30.0;
     public static final double SHELL_SPEED = 9.0;
-    public static final int RELOAD = 24;
+    public static final int RELOAD = 14;
     /** Barrel pivot above the block (blocks) and the barrel length. */
     public static final double PIVOT_Y = 18.0 / 16.0;
     public static final double BARREL = 2.55;
@@ -49,6 +57,13 @@ public class FlakBlockEntity extends BlockEntity implements GeoBlockEntity {
     private int cooldown;
     private int syncTimer;
     private boolean tracking;
+    // the gunner
+    private UUID gunner;
+    private boolean trigger;
+    private float fuse = 200.0f;
+    private float lastFuse = 200.0f;
+    /** Client: somebody is on the gun (the gun then moves smoothly with him). */
+    public boolean mannedClient;
     // client smoothing
     public float clientYaw;
     public float clientElev = 10.0f;
@@ -68,12 +83,86 @@ public class FlakBlockEntity extends BlockEntity implements GeoBlockEntity {
         return lastShot;
     }
 
+    public float lastFuse() {
+        return lastFuse;
+    }
+
+    public float yaw() {
+        return yaw;
+    }
+
+    public float elev() {
+        return elev;
+    }
+
+    public int cooldown() {
+        return cooldown;
+    }
+
+    /** A player takes the gun: sits on the layer's seat. */
+    public void man(ServerWorld world, ServerPlayerEntity player) {
+        if (gunner != null) {
+            PlayerEntity other = world.getPlayerByUuid(gunner);
+            if (other != null && other != player && other.getVehicle() instanceof GunSeatEntity seat && seat.gun().equals(pos)) {
+                Fx.actionBar(player, Text.literal("Someone is already on this gun").formatted(Formatting.RED));
+                return;
+            }
+        }
+        GunSeatEntity seat = new GunSeatEntity(ModEntities.GUN_SEAT, world);
+        seat.setGun(pos);
+        Vec3d at = GunSeatEntity.seatPos(pos, yaw);
+        seat.refreshPositionAndAngles(at.x, at.y, at.z, yaw, 0.0f);
+        world.spawnEntity(seat);
+        if (!player.startRiding(seat, true, true)) {
+            seat.discard();
+            return;
+        }
+        player.setYaw(yaw);
+        player.setPitch(-elev);
+        gunner = player.getUuid();
+        trigger = false;
+        Fx.actionBar(player, Text.literal("Mouse: aim   Left click: fire   Wheel: fuse   R: auto fuse   Right click: zoom   Shift: leave")
+                .formatted(Formatting.GRAY));
+    }
+
+    public void gunnerLeft(net.minecraft.entity.Entity e) {
+        if (gunner != null && gunner.equals(e.getUuid())) {
+            gunner = null;
+            trigger = false;
+        }
+    }
+
+    /** From the gunner's client every tick. */
+    public void control(ServerPlayerEntity player, boolean trigger, float fuse) {
+        if (gunner == null || !gunner.equals(player.getUuid())) return;
+        this.trigger = trigger;
+        if (Float.isFinite(fuse)) this.fuse = (float) MathHelper.clamp(fuse, MIN_FUSE, RANGE);
+    }
+
+    private long seenShot = -100;
+    /** Client hook: the shell's tracer when the gun fires (set by the client entrypoint). */
+    public static java.util.function.Consumer<FlakBlockEntity> SHOT_FX;
+
     public static void clientTick(World world, BlockPos pos, BlockState state, FlakBlockEntity be) {
         be.lastClientYaw = be.clientYaw;
         be.lastClientElev = be.clientElev;
         float dy = MathHelper.wrapDegrees(be.yaw - be.clientYaw);
-        be.clientYaw += dy * 0.3f;
-        be.clientElev += (be.elev - be.clientElev) * 0.3f;
+        be.clientYaw += dy * 0.45f;
+        be.clientElev += (be.elev - be.clientElev) * 0.45f;
+        if (be.lastShot != be.seenShot) {
+            boolean fresh = be.seenShot != -100 && world.getTime() - be.lastShot < 10;
+            be.seenShot = be.lastShot;
+            if (fresh && SHOT_FX != null) SHOT_FX.accept(be);
+        }
+    }
+
+    /** Barrel direction (client, smoothed). */
+    public Vec3d clientDir() {
+        return Vec3d.fromPolar(-clientElev, clientYaw);
+    }
+
+    public Vec3d clientMuzzle() {
+        return pivot().add(clientDir().multiply(BARREL));
     }
 
     public static void serverTick(World world, BlockPos pos, BlockState state, FlakBlockEntity be) {
@@ -90,33 +179,37 @@ public class FlakBlockEntity extends BlockEntity implements GeoBlockEntity {
 
     private void tick(ServerWorld world) {
         if (cooldown > 0) cooldown--;
-        if (Emp.disabled(world, pos)) return;
-        if (world.getTime() % 2 != 0 && !tracking) return;
-        PlaneEntity target = findTarget(world);
-        boolean was = tracking;
-        tracking = target != null;
-        if (target == null) {
-            if (was) sync();
+        PlayerEntity player = gunner == null ? null : world.getPlayerByUuid(gunner);
+        GunSeatEntity seat = player != null && player.getVehicle() instanceof GunSeatEntity s && s.gun().equals(pos) ? s : null;
+        if (seat == null) {
+            if (gunner != null) {
+                gunner = null;
+                trigger = false;
+            }
+            tracking = false;
             return;
         }
-        Vec3d m = pivot();
-        Vec3d t = target.getEntityPos().add(0.0, target.type.axisY, 0.0);
-        Vec3d v = target.getMovement();
-        Vec3d aim = lead(m, t, v);
-        Vec3d d = aim.subtract(m);
-        double h = Math.sqrt(d.x * d.x + d.z * d.z);
-        float wantYaw = (float) (MathHelper.atan2(-d.x, d.z) * MathHelper.DEGREES_PER_RADIAN);
-        float wantElev = (float) MathHelper.clamp(MathHelper.atan2(d.y, h) * MathHelper.DEGREES_PER_RADIAN, 3.0, 85.0);
+        tracking = true;
+        if (Emp.disabled(world, pos)) {
+            if (world.getTime() % 20 == 0) Fx.actionBar(player, Text.literal("Gun knocked out by an EMP").formatted(Formatting.RED));
+            return;
+        }
+        // the heavy carriage follows the gunner's eye at its own pace
+        float wantYaw = player.getYaw();
+        float wantElev = (float) MathHelper.clamp(-player.getPitch(), -4.0, 86.0);
         float dy = MathHelper.wrapDegrees(wantYaw - yaw);
-        yaw += MathHelper.clamp(dy, -7.0f, 7.0f);
-        elev += MathHelper.clamp(wantElev - elev, -5.0f, 5.0f);
-        if (++syncTimer >= 3) {
+        yaw = MathHelper.wrapDegrees(yaw + MathHelper.clamp(dy, -9.0f, 9.0f));
+        elev += MathHelper.clamp(wantElev - elev, -6.0f, 6.0f);
+        Vec3d at = GunSeatEntity.seatPos(pos, yaw);
+        seat.refreshPositionAndAngles(at.x, at.y, at.z, yaw, 0.0f);
+        if (++syncTimer >= 2) {
             syncTimer = 0;
             sync();
         }
-        if (cooldown <= 0 && Math.abs(dy) < 5.0f && Math.abs(wantElev - elev) < 5.0f) fire(world, aim);
+        if (trigger && cooldown <= 0) fire(world, fuse);
     }
 
+    @SuppressWarnings("unused")
     private PlaneEntity findTarget(ServerWorld world) {
         Vec3d c = pivot();
         PlaneEntity best = null;
@@ -154,9 +247,10 @@ public class FlakBlockEntity extends BlockEntity implements GeoBlockEntity {
         return t.add(v.multiply(time));
     }
 
-    private void fire(ServerWorld world, Vec3d aim) {
+    private void fire(ServerWorld world, double fuseDist) {
         cooldown = RELOAD;
         lastShot = world.getTime();
+        lastFuse = (float) fuseDist;
         sync();
         Random r = world.getRandom();
         Vec3d mz = muzzle();
@@ -166,9 +260,10 @@ public class FlakBlockEntity extends BlockEntity implements GeoBlockEntity {
         Fx.particles(world, ModParticles.FLAME_BIG, mz.x, mz.y, mz.z, 3, 0.2, 0.2, 0.2, 0.05, 192, true);
         Fx.particles(world, ModParticles.SMOKE_LIGHT, mz.x, mz.y, mz.z, 6, 0.4, 0.4, 0.4, 0.04, 192, false);
         Fx.shakeAround(world, mz, 12, 0.25f, 6);
-        double dist = aim.distanceTo(mz);
-        int ticks = Math.max(2, (int) Math.round(dist / SHELL_SPEED));
-        double spread = 2.0 + dist / 55.0;
+        // the shell flies along the barrel, drops a little, and its time fuse fires at the set distance
+        int ticks = Math.max(2, (int) Math.round(fuseDist / SHELL_SPEED));
+        Vec3d aim = mz.add(dir.multiply(fuseDist)).add(0.0, -0.5 * 0.02 * ticks * ticks, 0.0);
+        double spread = 0.8 + fuseDist / 140.0;
         Vec3d burst = aim.add(r.nextGaussian() * spread, r.nextGaussian() * spread * 0.7, r.nextGaussian() * spread);
         ImpactManager.delay(world, ticks, () -> burst(world, burst, owner));
     }
@@ -205,6 +300,8 @@ public class FlakBlockEntity extends BlockEntity implements GeoBlockEntity {
         view.putFloat("Yaw", yaw);
         view.putFloat("Elev", elev);
         view.putLong("LastShot", lastShot);
+        view.putFloat("LastFuse", lastFuse);
+        view.putInt("Manned", gunner != null ? 1 : 0);
         if (owner != null) view.putString("Owner", owner.toString());
     }
 
@@ -214,6 +311,8 @@ public class FlakBlockEntity extends BlockEntity implements GeoBlockEntity {
         yaw = view.getFloat("Yaw", 0.0f);
         elev = view.getFloat("Elev", 10.0f);
         lastShot = view.getLong("LastShot", -100L);
+        lastFuse = view.getFloat("LastFuse", 200.0f);
+        mannedClient = view.getInt("Manned", 0) == 1;
         String o = view.getString("Owner", "");
         try {
             owner = o.isEmpty() ? null : UUID.fromString(o);

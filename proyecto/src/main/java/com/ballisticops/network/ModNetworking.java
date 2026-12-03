@@ -26,6 +26,7 @@ public final class ModNetworking {
         PayloadTypeRegistry.playC2S().register(TruckActionPayload.ID, TruckActionPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(TruckDataPayload.ID, TruckDataPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(PlaneControlPayload.ID, PlaneControlPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(FlakControlPayload.ID, FlakControlPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(ExplosionCloudPayload.ID, ExplosionCloudPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(PlaneTrackPayload.ID, PlaneTrackPayload.CODEC);
 
@@ -44,6 +45,11 @@ public final class ModNetworking {
             if (context.player().getEntityWorld().getEntityById(payload.entityId()) instanceof com.ballisticops.vehicle.PlaneEntity plane) {
                 plane.applyControl(context.player(), payload.throttle(), payload.roll(), payload.speed(), payload.flags(), payload.crashSpeed(),
                         new org.joml.Quaternionf(payload.qx(), payload.qy(), payload.qz(), payload.qw()));
+            }
+        }));
+        ServerPlayNetworking.registerGlobalReceiver(FlakControlPayload.ID, (payload, context) -> context.server().execute(() -> {
+            if (context.player().getEntityWorld().getBlockEntity(payload.pos()) instanceof com.ballisticops.block.FlakBlockEntity flak) {
+                flak.control(context.player(), payload.trigger(), payload.fuse());
             }
         }));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> SoundCompat.forget(handler.player.getUuid()));

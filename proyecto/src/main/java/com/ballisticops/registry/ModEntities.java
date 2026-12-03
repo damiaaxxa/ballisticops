@@ -57,6 +57,11 @@ public final class ModEntities {
             EntityType.Builder.<BombEntity>create(BombEntity::new, SpawnGroup.MISC)
                     .dimensions(0.6f, 0.6f).maxTrackingRange(20).trackingTickInterval(1).makeFireImmune());
 
+    /** 0.6: the gunner's seat of the manual flak gun. */
+    public static final EntityType<com.ballisticops.vehicle.GunSeatEntity> GUN_SEAT = register("gun_seat",
+            EntityType.Builder.<com.ballisticops.vehicle.GunSeatEntity>create(com.ballisticops.vehicle.GunSeatEntity::new, SpawnGroup.MISC)
+                    .dimensions(0.3f, 0.3f).maxTrackingRange(10).trackingTickInterval(1).disableSaving().makeFireImmune());
+
     private ModEntities() {
     }
 

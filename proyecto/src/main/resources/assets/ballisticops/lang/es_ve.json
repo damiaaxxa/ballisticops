@@ -184,5 +184,7 @@
   "radio.ballisticops.n2": "2",
   "radio.ballisticops.n1": "1",
   "radio.ballisticops.intercepted": "Misil interceptado",
-  "radio.ballisticops.clear": "Fin de la alerta"
+  "radio.ballisticops.clear": "Fin de la alerta",
+  "key.ballisticops.auto_fuse": "Antiaéreo: espoleta automática",
+  "entity.ballisticops.gun_seat": "Asiento del cañón"
 }

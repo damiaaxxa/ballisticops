@@ -18,7 +18,7 @@ import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 
-/** 0.5: anti-aircraft gun. Shoots at piloted planes only (never at missiles or bombs). Drawn by GeckoLib. */
+/** Anti-aircraft gun (0.6: manned by a player, right click to take it). Drawn by GeckoLib. */
 public class FlakBlock extends BlockWithEntity {
     public static final MapCodec<FlakBlock> CODEC = createCodec(FlakBlock::new);
     private static final VoxelShape SHAPE = Block.createCuboidShape(0, 0, 0, 16, 12, 16);
@@ -40,6 +40,16 @@ public class FlakBlock extends BlockWithEntity {
     @Override
     protected VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
         return SHAPE;
+    }
+
+    @Override
+    protected net.minecraft.util.ActionResult onUse(BlockState state, World world, BlockPos pos, net.minecraft.entity.player.PlayerEntity player,
+                                                    net.minecraft.util.hit.BlockHitResult hit) {
+        if (world instanceof ServerWorld sw && player instanceof net.minecraft.server.network.ServerPlayerEntity sp
+                && world.getBlockEntity(pos) instanceof FlakBlockEntity be && !player.hasVehicle()) {
+            be.man(sw, sp);
+        }
+        return net.minecraft.util.ActionResult.SUCCESS;
     }
 
     @Override

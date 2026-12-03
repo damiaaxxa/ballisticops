@@ -10,7 +10,9 @@
     "client.EntityRenderManagerMixin",
     "client.MouseStickMixin",
     "client.PilotAttackMixin",
-    "client.WorldRendererMixin"
+    "client.WorldRendererMixin",
+    "client.MouseScrollMixin",
+    "client.FovMixin"
   ],
   "injectors": {
     "defaultRequire": 0

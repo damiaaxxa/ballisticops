@@ -176,7 +176,7 @@ public final class PlaneHud {
     }
 
     /** World point to scaled screen coordinates, or null when it is behind the camera. */
-    private static int[] project(MinecraftClient mc, Vec3d p, int w, int h) {
+    static int[] project(MinecraftClient mc, Vec3d p, int w, int h) {
         Camera cam = mc.gameRenderer.getCamera();
         Vec3d fwd = Vec3d.fromPolar(cam.getPitch(), cam.getYaw());
         if (p.subtract(cam.getCameraPos()).dotProduct(fwd) <= 0.5) return null;

@@ -50,6 +50,7 @@ public class BallisticOpsClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.INTERCEPTOR, ctx -> new ProjectileRenderer<InterceptorEntity>(ctx));
         EntityRendererRegistry.register(ModEntities.BOMBLET, ctx -> new ProjectileRenderer<BombletEntity>(ctx));
         EntityRendererRegistry.register(ModEntities.LAUNCHER_TRUCK, TruckRenderer::new);
+        EntityRendererRegistry.register(ModEntities.GUN_SEAT, net.minecraft.client.render.entity.EmptyEntityRenderer::new);
         net.minecraft.client.render.block.entity.BlockEntityRendererFactories.register(
                 com.ballisticops.registry.ModBlockEntities.LAUNCH_PAD, LaunchPadRenderer::new);
         registerGeoBlock(com.ballisticops.registry.ModBlockEntities.RADAR, ctx -> new RadarRenderer<>());
@@ -69,6 +70,9 @@ public class BallisticOpsClient implements ClientModInitializer {
                 new net.minecraft.client.option.KeyBinding("key.ballisticops.free_look", org.lwjgl.glfw.GLFW.GLFW_KEY_C, keys));
         PlaneClient.flightMode = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
                 new net.minecraft.client.option.KeyBinding("key.ballisticops.flight_mode", org.lwjgl.glfw.GLFW.GLFW_KEY_V, keys));
+        FlakClient.autoFuseKey = net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(
+                new net.minecraft.client.option.KeyBinding("key.ballisticops.auto_fuse", org.lwjgl.glfw.GLFW.GLFW_KEY_R, keys));
+        com.ballisticops.block.FlakBlockEntity.SHOT_FX = FlakClient::shellTracer;
 
         ParticleFactoryRegistry particles = ParticleFactoryRegistry.getInstance();
         particles.register(ModParticles.SMOKE_DARK, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.SMOKE_DARK));
@@ -164,6 +168,7 @@ public class BallisticOpsClient implements ClientModInitializer {
             VehicleCamera.tick(client);
             PlaneClient.tickStick(client);
             FarPlanes.tick(client);
+            FlakClient.tick(client);
             Deafen.tick(client);
             WarningHud.tick(client);
         });
@@ -172,6 +177,7 @@ public class BallisticOpsClient implements ClientModInitializer {
             CameraController.renderHud(context);
             WarningHud.render(context);
             PlaneHud.render(context);
+            FlakHud.render(context);
             FlashOverlay.render(context);
             EmpOverlay.render(context);
         });
@@ -179,7 +185,7 @@ public class BallisticOpsClient implements ClientModInitializer {
         // 0.6: in free flight the chase camera has its own gunsight / nose marker, the vanilla crosshair would lie
         HudElementRegistry.replaceElement(net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.CROSSHAIR,
                 original -> (context, tickCounter) -> {
-                    if (PlaneClient.hidesCrosshair()) return;
+                    if (PlaneClient.hidesCrosshair() || FlakClient.manned(net.minecraft.client.MinecraftClient.getInstance()) != null) return;
                     original.render(context, tickCounter);
                 });
 

@@ -184,5 +184,7 @@
   "radio.ballisticops.n2": "2",
   "radio.ballisticops.n1": "1",
   "radio.ballisticops.intercepted": "Missile intercepted",
-  "radio.ballisticops.clear": "All clear"
+  "radio.ballisticops.clear": "All clear",
+  "key.ballisticops.auto_fuse": "Flak: auto fuse",
+  "entity.ballisticops.gun_seat": "Gun Seat"
 }
