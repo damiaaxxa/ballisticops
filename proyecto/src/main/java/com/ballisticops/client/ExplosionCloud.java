@@ -77,7 +77,7 @@ public final class ExplosionCloud {
             this.tier = tier;
             this.r = Random.create(seed);
             this.b = Math.max(tier.r1, tier.r2 * 0.45);
-            this.r0 = MathHelper.clamp(b * 0.3, 3.5, 20.0);
+            this.r0 = MathHelper.clamp(b * 0.38, 4.5, 22.0);
             this.mushroom = tier.huge() || tier == MissileTier.TITAN || tier.kind == MissileTier.Kind.THERMOBARIC;
             this.capTop = Math.max(30.0, tier.capHeight * 1.5);
             this.riseTicks = (int) (150 + b);
@@ -93,9 +93,9 @@ public final class ExplosionCloud {
                 for (int i = 0; i < total / 5; i++) firstPuff(mc, w);
             }
             // 2) the column rising from the crater
-            if (t >= 4 && t < columnTicks) {
+            if (t >= 4 && t < columnTicks && !(mushroom && t < riseTicks + 60)) {
                 double f = 1.0 - (double) t / columnTicks;
-                double n = (0.5 + b / 40.0) * Math.pow(f, 1.3) * density;
+                double n = (0.5 + b / 40.0) * Math.pow(f, 1.3) * density * (mushroom ? 0.4 : 1.0);
                 int k = (int) n + (r.nextDouble() < n - Math.floor(n) ? 1 : 0);
                 for (int i = 0; i < k; i++) columnPuff(mc, w);
             }
@@ -118,10 +118,13 @@ public final class ExplosionCloud {
             float scale = (float) (r0 * (0.42 + r.nextDouble() * 0.18));
             float[] c = smokeColor(0.55, 0.3);
             boolean inner = dist < r0 * 0.55;
-            int life = lifeBase + r.nextInt(lifeBase / 2);
-            spawn(mc, w, px, py, pz, dx * vexp, dy * vexp + 0.03, dz * vexp, scale, life, 1.5f, 0.96f, 0.45f, c,
+            // big blasts: this first mass only hides the fireball, then thins out while the mushroom forms above
+            int life = mushroom ? 140 + r.nextInt(90) : lifeBase + r.nextInt(lifeBase / 2);
+            // the hot core of a big blast rises and becomes the mushroom cap; the dust around the base stays low
+            float lift = mushroom && (inner || dy > 0.35) ? -0.25f : -0.04f;
+            spawn(mc, w, px, py, pz, dx * vexp, dy * vexp + 0.03, dz * vexp, scale, life, 1.5f, 0.96f, mushroom ? 0.35f : 0.45f, c,
                     inner ? 1.0f : 0.95f, inner ? 0.55f : 0.42f, inner ? 0.2f : 0.18f, inner ? 50 + r.nextInt(30) : 18 + r.nextInt(14),
-                    inner ? 0.9f : 0.45f, 0.9f, -0.04f);
+                    inner ? 0.9f : 0.45f, 0.9f, lift);
         }
 
         private void columnPuff(MinecraftClient mc, ClientWorld w) {
@@ -129,11 +132,11 @@ public final class ExplosionCloud {
             double px = x + r.nextGaussian() * rad, pz = z + r.nextGaussian() * rad;
             double py = y + r0 * 0.2 + r.nextDouble() * r0 * 0.3;
             double vy = 0.08 + b / 400.0 + r.nextDouble() * 0.06;
-            float scale = (float) (r0 * (0.36 + r.nextDouble() * 0.12));
+            float scale = (float) (r0 * (0.36 + r.nextDouble() * 0.12) * (mushroom ? 0.55 : 1.0));
             boolean hot = t < 60 && r.nextFloat() < 0.5f;
             float[] c = smokeColor(0.65, 0.25);
             spawn(mc, w, px, py, pz, r.nextGaussian() * 0.02, vy, r.nextGaussian() * 0.02, scale, lifeBase + r.nextInt(lifeBase / 2),
-                    1.8f, 0.9f, 0.4f, c, 0.95f, 0.5f, 0.2f, hot ? 40 : 0, hot ? 0.6f : 0.0f, 0.97f, -0.01f);
+                    1.8f, 0.9f, 0.4f, c, 0.95f, 0.5f, 0.2f, hot ? 40 : 0, hot ? 0.6f : 0.0f, 0.985f, -0.02f);
         }
 
         private void mushroom(MinecraftClient mc, ClientWorld w, float density) {
@@ -141,8 +144,8 @@ public final class ExplosionCloud {
             double e = 1.0 - Math.pow(1.0 - k, 2.2);
             double rise = t < riseTicks ? capTop * 2.2 * Math.pow(1.0 - k, 1.2) / riseTicks : 0.01;
             double capY = y + r0 * 0.6 + capTop * e;
-            double ring = r0 * (0.55 + 0.85 * e);
-            double tube = ring * 0.5;
+            double ring = r0 * (0.6 + 1.0 * e);
+            double tube = ring * 0.42;
             double fade = t < riseTicks ? 1.0 : 1.0 - (t - riseTicks) / 60.0;
             boolean early = t < riseTicks * 0.4;
             double roll = 0.06 + b / 1500.0;
@@ -154,10 +157,12 @@ public final class ExplosionCloud {
                 double px, py, pz, vx, vy, vz;
                 double sinT;
                 if (r.nextFloat() < 0.25f) {
-                    double rr = ring * 0.6 * Math.sqrt(r.nextDouble());
+                    // rounded dome over the middle of the cap
+                    double u = Math.sqrt(r.nextDouble());
+                    double rr = ring * 0.75 * u;
                     px = x + Math.cos(phi) * rr;
                     pz = z + Math.sin(phi) * rr;
-                    py = capY + tube * (0.2 + r.nextDouble() * 0.4);
+                    py = capY + tube * (0.15 + 0.6 * Math.sqrt(Math.max(0.0, 1.0 - u * u)) * (0.7 + r.nextDouble() * 0.3));
                     sinT = 1.0;
                     vx = Math.cos(phi) * roll * 0.5;
                     vz = Math.sin(phi) * roll * 0.5;
@@ -170,7 +175,7 @@ public final class ExplosionCloud {
                     double rad = ring + rho * cosT;
                     px = x + Math.cos(phi) * rad;
                     pz = z + Math.sin(phi) * rad;
-                    py = capY + rho * sinT * 0.75;
+                    py = capY + rho * sinT * 0.6;
                     // toroidal roll: out over the top, down the outside, in underneath, up the middle
                     double radial = sinT * roll;
                     vx = Math.cos(phi) * radial;
@@ -181,7 +186,7 @@ public final class ExplosionCloud {
                 float[] c = sinT > 0.3 ? smokeColor(0.35, 0.55) : smokeColor(0.6, 0.2);
                 boolean lit = early && sinT < 0.2;
                 spawn(mc, w, px, py, pz, vx, vy, vz, scale, lifeBase + 200 + r.nextInt(lifeBase / 2), 1.2f, 0.93f, 0.5f, c,
-                        1.0f, 0.5f, 0.18f, lit ? 50 + r.nextInt(30) : 0, lit ? 0.75f : 0.0f, 0.94f, -0.01f);
+                        1.0f, 0.5f, 0.18f, lit ? 50 + r.nextInt(30) : 0, lit ? 0.75f : 0.0f, 0.985f, -0.02f);
             }
             // stem: dust and smoke sucked up from the ground into the cap
             double nStem = (1.5 + b / 30.0) * fade * density;
@@ -190,12 +195,12 @@ public final class ExplosionCloud {
             for (int i = 0; i < stemN; i++) {
                 double h = r.nextDouble();
                 double py = y + 1.0 + (top - y - 1.0) * h;
-                double rs = r0 * (0.28 + 0.18 * (1.0 - h));
-                double px = x + r.nextGaussian() * rs * 0.6, pz = z + r.nextGaussian() * rs * 0.6;
-                float scale = (float) (rs * (0.7 + r.nextDouble() * 0.25));
+                double rs = r0 * (0.22 + 0.14 * (1.0 - h));
+                double px = x + r.nextGaussian() * rs * 0.5, pz = z + r.nextGaussian() * rs * 0.5;
+                float scale = (float) (rs * (0.8 + r.nextDouble() * 0.2));
                 float[] c = h < 0.4 ? dustColor() : smokeColor(0.5, 0.35);
                 spawn(mc, w, px, py, pz, (x - px) * 0.004, rise * (0.5 + 0.5 * h) + 0.04, (z - pz) * 0.004, scale,
-                        lifeBase + r.nextInt(lifeBase / 2), 1.3f, 0.9f, 0.45f, c, 0, 0, 0, 0, 0.0f, 0.95f, -0.005f);
+                        lifeBase + r.nextInt(lifeBase / 2), 0.7f, 0.9f, 0.45f, c, 0, 0, 0, 0, 0.0f, 0.95f, -0.005f);
             }
         }
 
