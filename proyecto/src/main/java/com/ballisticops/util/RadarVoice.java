@@ -36,7 +36,7 @@ public final class RadarVoice {
     public static final double RANGE = 200.0;
 
     /** Length of each line in ticks, same order as {@link ModSounds#RADAR_LINES}. */
-    private static final int[] DURATION = {30, 48, 40, 40, 60, 16, 16, 16, 16, 16, 34, 26};
+    private static final int[] DURATION = {31, 66, 38, 33, 66, 18, 15, 12, 12, 16, 33, 22};
 
     private RadarVoice() {
     }

@@ -128,6 +128,8 @@ public final class ModItems {
     public static final Item BOMB_GRANDSLAM = bomb("bomb_grandslam", BombType.GRAND_SLAM, Rarity.EPIC, 1);
     public static final Item BOMB_MOAB = bomb("bomb_moab", BombType.MOAB, Rarity.EPIC, 1);
     public static final Item FLAK = blockItem("flak", ModBlocks.FLAK, Rarity.RARE);
+    // 0.6 radio
+    public static final Item RADIO = register("radio", com.ballisticops.item.RadioItem::new, new Item.Settings().maxCount(1).rarity(Rarity.UNCOMMON));
 
     public static final RegistryKey<ItemGroup> GROUP = RegistryKey.of(RegistryKeys.ITEM_GROUP, BallisticOps.id("main"));
 
@@ -242,6 +244,7 @@ public final class ModItems {
                     entries.add(RADAR_MK5);
                     entries.add(RADAR_JAMMER);
                     entries.add(SIREN);
+                    entries.add(RADIO);
                     entries.add(INTERCEPTOR_LAUNCHER);
                     entries.add(INTERCEPTOR);
                     entries.add(REINFORCED_CONCRETE);

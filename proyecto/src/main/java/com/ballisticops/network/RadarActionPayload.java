@@ -13,6 +13,9 @@ public record RadarActionPayload(BlockPos pos, int action) implements CustomPayl
     public static final int TOGGLE_VOICE = 2;
     public static final int NEXT_VOICE = 3;
     public static final int TEST_VOICE = 4;
+    public static final int TOGGLE_SIREN = 5;
+    public static final int TOGGLE_OWN = 6;
+    public static final int TOGGLE_NEAR = 7;
 
     public static final CustomPayload.Id<RadarActionPayload> ID = new CustomPayload.Id<>(BallisticOps.id("radar_action"));
     public static final PacketCodec<RegistryByteBuf, RadarActionPayload> CODEC = PacketCodec.of(RadarActionPayload::write, RadarActionPayload::read);

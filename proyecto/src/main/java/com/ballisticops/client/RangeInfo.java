@@ -28,6 +28,24 @@ public final class RangeInfo {
                 : item == ModItems.RADAR_MK4 ? 4 : item == ModItems.RADAR_MK5 ? 5 : 0;
         if (radar > 0) {
             lines.add(line("Detection range: " + RadarBlock.rangeFor(radar) + " blocks"));
+            lines.add(line("Low flyers (cruise, supersonic): " + RadarBlock.lowRangeFor(radar) + " blocks, no alarm"));
+            lines.add(line("Linked interceptors: " + RadarBlock.interceptRangeFor(radar) + " blocks, "
+                    + Math.round(RadarBlock.hitChanceFor(radar) * 100) + "% hit chance"));
+            if (radar >= 4) lines.add(line("Launch warning: " + RadarBlock.launchRangeFor(radar) + " blocks"));
+            lines.add(line("Voice alert heard " + (int) com.ballisticops.util.RadarVoice.RANGE + " blocks around"));
+            return;
+        }
+        if (item == ModItems.INTERCEPTOR_LAUNCHER) {
+            lines.add(line("Needs a linked radar: fires at what it detects"));
+            lines.add(line("Range: 1/4 of the radar range (150 - 750 blocks)"));
+            return;
+        }
+        if (item == ModItems.SIREN) {
+            lines.add(line("Heard up to " + (int) com.ballisticops.block.SirenBlockEntity.RANGE + " blocks away"));
+            return;
+        }
+        if (item == ModItems.RADIO) {
+            lines.add(line("Repeats the alerts of its radar anywhere"));
             return;
         }
         if (item == ModItems.RADAR_JAMMER) {

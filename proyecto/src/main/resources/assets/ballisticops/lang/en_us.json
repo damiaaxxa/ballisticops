@@ -169,5 +169,20 @@
   "entity.ballisticops.plane_fighter_heavy": "Fighter-Bomber",
   "subtitles.ballisticops.gun_fire": "Machine guns fire",
   "subtitles.ballisticops.gun_overheat": "Guns overheat",
-  "subtitles.ballisticops.bullet_hit": "Bullet hits"
+  "subtitles.ballisticops.bullet_hit": "Bullet hits",
+  "item.ballisticops.radio": "Field Radio",
+  "subtitles.ballisticops.radar_voice": "Radar voice alert",
+  "subtitles.ballisticops.radio": "Radio crackles",
+  "radio.ballisticops.detected": "Missile detected",
+  "radio.ballisticops.launch": "Missile launch detected",
+  "radio.ballisticops.impact30": "Impact in 30 seconds",
+  "radio.ballisticops.impact20": "Impact in 20 seconds",
+  "radio.ballisticops.impact10": "Impact in 10 seconds - take cover!",
+  "radio.ballisticops.n5": "5",
+  "radio.ballisticops.n4": "4",
+  "radio.ballisticops.n3": "3",
+  "radio.ballisticops.n2": "2",
+  "radio.ballisticops.n1": "1",
+  "radio.ballisticops.intercepted": "Missile intercepted",
+  "radio.ballisticops.clear": "All clear"
 }

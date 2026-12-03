@@ -105,7 +105,7 @@ public class LaptopScreen extends Screen {
     private final BlockPos laptopPos;
     private List<PadInfo> pads;
     private List<RadarInfo> radars;
-    private List<Vec3d> blips;
+    private List<com.ballisticops.network.RadarBlip> blips;
     private List<BlockPos> history;
     private final Map<BlockPos, String> drafts = new HashMap<>();
     private final List<Hit> hits = new ArrayList<>();
@@ -719,7 +719,7 @@ public class LaptopScreen extends Screen {
         if (salvoConfirm > 0) salvoConfirm--;
         if (toastTicks > 0) toastTicks--;
         if (ticks % 10 == 0) flushDraft();
-        int refresh = (app == APP_MAP || app == APP_RADAR || app == APP_CAMERA || app == APP_MISSILES) ? 10 : 20;
+        int refresh = (app == 0 || app == APP_MAP || app == APP_RADAR || app == APP_CAMERA || app == APP_MISSILES) ? 10 : 20;
         if (boot == 0 && ticks % refresh == 0) send(LaptopActionPayload.REFRESH, BlockPos.ORIGIN);
         if (this.client != null && this.client.player != null
                 && this.client.player.squaredDistanceTo(Vec3d.ofCenter(laptopPos)) > 100) {
@@ -833,9 +833,59 @@ public class LaptopScreen extends Screen {
         text(c, "Countdowns:    " + counting, px + 6, py + 40, counting > 0 ? 0xFFFF7A3D : 0xFFE8EEF5);
         text(c, "In flight:     " + flying, px + 6, py + 51, flying > 0 ? 0xFF39C0FF : 0xFFE8EEF5);
         text(c, "Radars online: " + online + "/" + radars.size(), px + 6, py + 62, jammed > 0 ? 0xFFF2C14E : 0xFFE8EEF5);
-        boolean threat = !blips.isEmpty();
+        boolean threat = false;
+        for (com.ballisticops.network.RadarBlip b : blips) if (b.kind() == com.ballisticops.network.RadarBlip.THREAT) threat = true;
         String st = jammed > 0 ? "RADAR JAMMED" : threat ? "THREAT DETECTED" : "Airspace clear";
         text(c, st, px + 6, py + 75, jammed > 0 ? 0xFFF2C14E : threat ? ((ticks / 6) % 2 == 0 ? 0xFFFF4040 : 0xFFB02020) : 0xFF4CD97B);
+        miniRadar(c, px, py + 94);
+    }
+
+    /** 0.6: live mini radar on the desktop: every contact of the linked radars as a dot around this laptop. */
+    private void miniRadar(DrawContext c, int px, int py) {
+        int h = 104;
+        if (radars.isEmpty() || py + h > sy + sh - 4) return;
+        rect(c, px, py, 140, h, 0xB0101820);
+        border(c, px, py, 140, h, 0xFF2C3A4A);
+        text(c, "AIRSPACE", px + 6, py + 4, 0xFF7FA7C9);
+        int maxRange = 64;
+        for (RadarInfo r : radars) if (r.exists() && r.enabled()) maxRange = Math.max(maxRange, r.range());
+        text(c, maxRange + "m", px + 134 - textRenderer.getWidth(maxRange + "m"), py + 4, 0xFF6F8296);
+        int rad = 42;
+        int ox = px + 70;
+        int oy = py + 14 + rad + 2;
+        circleRaw(c, ox, oy, rad, 0x802E8A50);
+        circleRaw(c, ox, oy, rad / 2, 0x502E8A50);
+        c.fill(ox - rad, oy, ox + rad, oy + 1, 0x302E8A50);
+        c.fill(ox, oy - rad, ox + 1, oy + rad, 0x302E8A50);
+        double a = ticks * 0.12;
+        for (int k = 0; k < 6; k++) {
+            double aa = a - k * 0.07;
+            int alpha = 180 - k * 28;
+            for (int i = 3; i < rad; i += 2) c.fill(ox + (int) (Math.cos(aa) * i), oy + (int) (Math.sin(aa) * i),
+                    ox + (int) (Math.cos(aa) * i) + 1, oy + (int) (Math.sin(aa) * i) + 1, (alpha << 24) | 0x4CD97B);
+        }
+        double scale = rad / (double) maxRange;
+        for (com.ballisticops.network.RadarBlip b : blips) {
+            int x = ox + (int) ((b.x() - laptopPos.getX()) * scale);
+            int y = oy + (int) ((b.z() - laptopPos.getZ()) * scale);
+            if ((x - ox) * (x - ox) + (y - oy) * (y - oy) > rad * rad) continue;
+            heading(c, x, y, b, 6, b.color(true) & 0x90FFFFFF);
+            c.fill(x - 1, y - 1, x + 2, y + 2, b.color((ticks / 5) % 2 == 0));
+        }
+        c.fill(ox, oy, ox + 1, oy + 1, 0xFFFFFFFF);
+    }
+
+    /** A short line from a contact toward where it is flying. */
+    private static void heading(DrawContext c, int x, int y, com.ballisticops.network.RadarBlip b, int len, int col) {
+        double v = Math.sqrt(b.vx() * b.vx() + b.vz() * b.vz());
+        if (v < 0.05) return;
+        double dx = b.vx() / v;
+        double dz = b.vz() / v;
+        for (int i = 2; i <= len; i++) {
+            int px = x + (int) Math.round(dx * i);
+            int py = y + (int) Math.round(dz * i);
+            c.fill(px, py, px + 1, py + 1, col);
+        }
     }
 
     private void glyph(DrawContext c, int kind, int x, int y) {
@@ -1191,8 +1241,11 @@ public class LaptopScreen extends Screen {
             if (inMap(px + 4, pz + 2)) text(c, "P" + (i + 1), px + 4, pz + 2, 0xFFF2C14E);
         }
         dot(c, worldToScreenX(laptopPos.getX() + 0.5), worldToScreenZ(laptopPos.getZ() + 0.5), 2, 0xFFFFFFFF);
-        if ((ticks / 5) % 2 == 0) {
-            for (Vec3d b : blips) dot(c, worldToScreenX(b.x), worldToScreenZ(b.z), 2, 0xFFFF3030);
+        for (com.ballisticops.network.RadarBlip b : blips) {
+            int bx = worldToScreenX(b.x());
+            int bz = worldToScreenZ(b.z());
+            dot(c, bx, bz, 2, b.color((ticks / 5) % 2 == 0));
+            heading(c, bx, bz, b, 8, b.color(true) & 0x90FFFFFF);
         }
         // Predicted impact points of our missiles in flight.
         for (PadInfo p : pads) {
@@ -1336,11 +1389,12 @@ public class LaptopScreen extends Screen {
             }
         }
         double scale = rad / (double) maxRange;
-        for (Vec3d b : blips) {
-            int x = ox + (int) ((b.x - laptopPos.getX()) * scale);
-            int y = oy + (int) ((b.z - laptopPos.getZ()) * scale);
+        for (com.ballisticops.network.RadarBlip b : blips) {
+            int x = ox + (int) ((b.x() - laptopPos.getX()) * scale);
+            int y = oy + (int) ((b.z() - laptopPos.getZ()) * scale);
             if ((x - ox) * (x - ox) + (y - oy) * (y - oy) > rad * rad) continue;
-            c.fill(x - 2, y - 2, x + 2, y + 2, (ticks / 5) % 2 == 0 ? 0xFFFF4040 : 0xFFFFA0A0);
+            heading(c, x, y, b, 10, b.color(true) & 0x90FFFFFF);
+            c.fill(x - 2, y - 2, x + 2, y + 2, b.color((ticks / 5) % 2 == 0));
         }
         c.fill(ox - 1, oy - 1, ox + 2, oy + 2, 0xFFFFFFFF);
         centered(c, blips.isEmpty() ? "AIRSPACE CLEAR" : blips.size() + " CONTACT(S)", ox, oy + rad + 3 > bottom() - 9 ? bottom() - 9 : oy + rad + 3,

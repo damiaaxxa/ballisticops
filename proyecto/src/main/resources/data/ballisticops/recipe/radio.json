@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "tools",
+  "pattern": [
+    "  A",
+    "IRI",
+    "ICI"
+  ],
+  "key": {
+    "A": "minecraft:lightning_rod",
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone",
+    "C": "minecraft:copper_ingot"
+  },
+  "result": {
+    "id": "ballisticops:radio",
+    "count": 1
+  }
+}

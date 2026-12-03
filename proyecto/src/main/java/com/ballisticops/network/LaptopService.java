@@ -34,12 +34,13 @@ public final class LaptopService {
         List<PadInfo> pads = new ArrayList<>();
         for (BlockPos pad : be.links()) pads.add(padInfo(world, pad));
         List<RadarInfo> radars = new ArrayList<>();
-        List<Vec3d> blips = new ArrayList<>();
+        List<RadarBlip> blips = new ArrayList<>();
+        it.unimi.dsi.fastutil.ints.IntOpenHashSet ids = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
         for (BlockPos r : be.radars()) {
             if (world.getBlockEntity(r) instanceof RadarBlockEntity rb) {
                 radars.add(new RadarInfo(r, true, rb.tier(), RadarBlock.rangeFor(rb.tier()), rb.isEnabled(), rb.isAlert(), rb.blips().size(),
                         rb.isJammed()));
-                for (Vec3d v : rb.blips()) if (blips.size() < 64) blips.add(v);
+                for (RadarBlip b : rb.blips()) if (blips.size() < 64 && ids.add(b.id())) blips.add(b);
             } else {
                 radars.add(new RadarInfo(r, false, 0, 0, false, false, 0, false));
             }

@@ -169,5 +169,20 @@
   "entity.ballisticops.plane_fighter_heavy": "Cazabombardero",
   "subtitles.ballisticops.gun_fire": "Disparan ametralladoras",
   "subtitles.ballisticops.gun_overheat": "Armas recalentadas",
-  "subtitles.ballisticops.bullet_hit": "Impacto de bala"
+  "subtitles.ballisticops.bullet_hit": "Impacto de bala",
+  "item.ballisticops.radio": "Radio de campaña",
+  "subtitles.ballisticops.radar_voice": "Voz de alerta del radar",
+  "subtitles.ballisticops.radio": "Radio chisporrotea",
+  "radio.ballisticops.detected": "Misil detectado",
+  "radio.ballisticops.launch": "Lanzamiento de misil detectado",
+  "radio.ballisticops.impact30": "Impacto en 30 segundos",
+  "radio.ballisticops.impact20": "Impacto en 20 segundos",
+  "radio.ballisticops.impact10": "Impacto en 10 segundos: ¡a cubierto!",
+  "radio.ballisticops.n5": "5",
+  "radio.ballisticops.n4": "4",
+  "radio.ballisticops.n3": "3",
+  "radio.ballisticops.n2": "2",
+  "radio.ballisticops.n1": "1",
+  "radio.ballisticops.intercepted": "Misil interceptado",
+  "radio.ballisticops.clear": "Fin de la alerta"
 }

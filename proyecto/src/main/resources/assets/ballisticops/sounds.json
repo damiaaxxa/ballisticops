@@ -568,5 +568,597 @@
         "name": "ballisticops:bullet_hit3"
       }
     ]
+  },
+  "radar_en_male_detected": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_male_detected"
+      }
+    ]
+  },
+  "radar_en_male_launch": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_male_launch"
+      }
+    ]
+  },
+  "radar_en_male_impact30": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_male_impact30"
+      }
+    ]
+  },
+  "radar_en_male_impact20": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_male_impact20"
+      }
+    ]
+  },
+  "radar_en_male_impact10": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_male_impact10"
+      }
+    ]
+  },
+  "radar_en_male_n5": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_male_n5"
+      }
+    ]
+  },
+  "radar_en_male_n4": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_male_n4"
+      }
+    ]
+  },
+  "radar_en_male_n3": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_male_n3"
+      }
+    ]
+  },
+  "radar_en_male_n2": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_male_n2"
+      }
+    ]
+  },
+  "radar_en_male_n1": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_male_n1"
+      }
+    ]
+  },
+  "radar_en_male_intercepted": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_male_intercepted"
+      }
+    ]
+  },
+  "radar_en_male_clear": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_male_clear"
+      }
+    ]
+  },
+  "radar_en_female_detected": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_female_detected"
+      }
+    ]
+  },
+  "radar_en_female_launch": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_female_launch"
+      }
+    ]
+  },
+  "radar_en_female_impact30": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_female_impact30"
+      }
+    ]
+  },
+  "radar_en_female_impact20": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_female_impact20"
+      }
+    ]
+  },
+  "radar_en_female_impact10": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_female_impact10"
+      }
+    ]
+  },
+  "radar_en_female_n5": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_female_n5"
+      }
+    ]
+  },
+  "radar_en_female_n4": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_female_n4"
+      }
+    ]
+  },
+  "radar_en_female_n3": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_female_n3"
+      }
+    ]
+  },
+  "radar_en_female_n2": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_female_n2"
+      }
+    ]
+  },
+  "radar_en_female_n1": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_female_n1"
+      }
+    ]
+  },
+  "radar_en_female_intercepted": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_female_intercepted"
+      }
+    ]
+  },
+  "radar_en_female_clear": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_female_clear"
+      }
+    ]
+  },
+  "radar_en_neutral_detected": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_neutral_detected"
+      }
+    ]
+  },
+  "radar_en_neutral_launch": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_neutral_launch"
+      }
+    ]
+  },
+  "radar_en_neutral_impact30": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_neutral_impact30"
+      }
+    ]
+  },
+  "radar_en_neutral_impact20": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_neutral_impact20"
+      }
+    ]
+  },
+  "radar_en_neutral_impact10": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_neutral_impact10"
+      }
+    ]
+  },
+  "radar_en_neutral_n5": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_neutral_n5"
+      }
+    ]
+  },
+  "radar_en_neutral_n4": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_neutral_n4"
+      }
+    ]
+  },
+  "radar_en_neutral_n3": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_neutral_n3"
+      }
+    ]
+  },
+  "radar_en_neutral_n2": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_neutral_n2"
+      }
+    ]
+  },
+  "radar_en_neutral_n1": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_neutral_n1"
+      }
+    ]
+  },
+  "radar_en_neutral_intercepted": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_neutral_intercepted"
+      }
+    ]
+  },
+  "radar_en_neutral_clear": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_en_neutral_clear"
+      }
+    ]
+  },
+  "radar_es_male_detected": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_male_detected"
+      }
+    ]
+  },
+  "radar_es_male_launch": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_male_launch"
+      }
+    ]
+  },
+  "radar_es_male_impact30": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_male_impact30"
+      }
+    ]
+  },
+  "radar_es_male_impact20": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_male_impact20"
+      }
+    ]
+  },
+  "radar_es_male_impact10": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_male_impact10"
+      }
+    ]
+  },
+  "radar_es_male_n5": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_male_n5"
+      }
+    ]
+  },
+  "radar_es_male_n4": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_male_n4"
+      }
+    ]
+  },
+  "radar_es_male_n3": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_male_n3"
+      }
+    ]
+  },
+  "radar_es_male_n2": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_male_n2"
+      }
+    ]
+  },
+  "radar_es_male_n1": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_male_n1"
+      }
+    ]
+  },
+  "radar_es_male_intercepted": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_male_intercepted"
+      }
+    ]
+  },
+  "radar_es_male_clear": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_male_clear"
+      }
+    ]
+  },
+  "radar_es_female_detected": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_female_detected"
+      }
+    ]
+  },
+  "radar_es_female_launch": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_female_launch"
+      }
+    ]
+  },
+  "radar_es_female_impact30": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_female_impact30"
+      }
+    ]
+  },
+  "radar_es_female_impact20": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_female_impact20"
+      }
+    ]
+  },
+  "radar_es_female_impact10": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_female_impact10"
+      }
+    ]
+  },
+  "radar_es_female_n5": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_female_n5"
+      }
+    ]
+  },
+  "radar_es_female_n4": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_female_n4"
+      }
+    ]
+  },
+  "radar_es_female_n3": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_female_n3"
+      }
+    ]
+  },
+  "radar_es_female_n2": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_female_n2"
+      }
+    ]
+  },
+  "radar_es_female_n1": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_female_n1"
+      }
+    ]
+  },
+  "radar_es_female_intercepted": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_female_intercepted"
+      }
+    ]
+  },
+  "radar_es_female_clear": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_female_clear"
+      }
+    ]
+  },
+  "radar_es_neutral_detected": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_neutral_detected"
+      }
+    ]
+  },
+  "radar_es_neutral_launch": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_neutral_launch"
+      }
+    ]
+  },
+  "radar_es_neutral_impact30": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_neutral_impact30"
+      }
+    ]
+  },
+  "radar_es_neutral_impact20": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_neutral_impact20"
+      }
+    ]
+  },
+  "radar_es_neutral_impact10": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_neutral_impact10"
+      }
+    ]
+  },
+  "radar_es_neutral_n5": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_neutral_n5"
+      }
+    ]
+  },
+  "radar_es_neutral_n4": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_neutral_n4"
+      }
+    ]
+  },
+  "radar_es_neutral_n3": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_neutral_n3"
+      }
+    ]
+  },
+  "radar_es_neutral_n2": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_neutral_n2"
+      }
+    ]
+  },
+  "radar_es_neutral_n1": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_neutral_n1"
+      }
+    ]
+  },
+  "radar_es_neutral_intercepted": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_neutral_intercepted"
+      }
+    ]
+  },
+  "radar_es_neutral_clear": {
+    "subtitle": "subtitles.ballisticops.radar_voice",
+    "sounds": [
+      {
+        "name": "ballisticops:radar/radar_es_neutral_clear"
+      }
+    ]
+  },
+  "siren_far": {
+    "subtitle": "subtitles.ballisticops.siren",
+    "sounds": [
+      {
+        "name": "ballisticops:siren_far"
+      }
+    ]
+  },
+  "radio_squelch": {
+    "subtitle": "subtitles.ballisticops.radio",
+    "sounds": [
+      {
+        "name": "ballisticops:radio_squelch"
+      }
+    ]
   }
 }

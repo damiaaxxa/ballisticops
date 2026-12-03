@@ -5,14 +5,13 @@ import net.minecraft.network.RegistryByteBuf;
 import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /** Server -> client: open (or refresh) the laptop screen. */
 public record LaptopDataPayload(BlockPos laptop, boolean open, String message, List<PadInfo> pads, List<RadarInfo> radars,
-                                List<Vec3d> blips, List<BlockPos> history, List<BlockPos> draftPads,
+                                List<RadarBlip> blips, List<BlockPos> history, List<BlockPos> draftPads,
                                 List<String> draftTexts) implements CustomPayload {
     public static final CustomPayload.Id<LaptopDataPayload> ID = new CustomPayload.Id<>(BallisticOps.id("laptop_data"));
     public static final PacketCodec<RegistryByteBuf, LaptopDataPayload> CODEC = PacketCodec.of(LaptopDataPayload::write, LaptopDataPayload::read);
@@ -25,7 +24,7 @@ public record LaptopDataPayload(BlockPos laptop, boolean open, String message, L
         for (PadInfo p : pads) p.write(buf);
         buf.writeVarInt(radars.size());
         for (RadarInfo r : radars) r.write(buf);
-        NetUtil.writeVecs(buf, blips);
+        RadarBlip.writeList(buf, blips);
         NetUtil.writePositions(buf, history);
         NetUtil.writePositions(buf, draftPads);
         NetUtil.writeStrings(buf, draftTexts);
@@ -41,7 +40,7 @@ public record LaptopDataPayload(BlockPos laptop, boolean open, String message, L
         int m = buf.readVarInt();
         List<RadarInfo> radars = new ArrayList<>(m);
         for (int i = 0; i < m; i++) radars.add(RadarInfo.read(buf));
-        List<Vec3d> blips = NetUtil.readVecs(buf);
+        List<RadarBlip> blips = RadarBlip.readList(buf);
         List<BlockPos> history = NetUtil.readPositions(buf);
         List<BlockPos> draftPads = NetUtil.readPositions(buf);
         List<String> draftTexts = NetUtil.readStrings(buf);

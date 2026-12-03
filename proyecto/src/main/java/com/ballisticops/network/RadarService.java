@@ -25,7 +25,7 @@ public final class RadarService {
         if (!(world.getBlockEntity(pos) instanceof RadarBlockEntity rb)) return;
         ServerPlayNetworking.send(player, new RadarDataPayload(pos, open, rb.tier(), RadarBlock.rangeFor(rb.tier()),
                 rb.isEnabled(), rb.isVoiceOn(), rb.voice(), rb.isAlert(), rb.sirens().size(), rb.defenses().size(),
-                new ArrayList<>(rb.blips()), rb.isJammed()));
+                new ArrayList<>(rb.blips()), rb.isJammed(), rb.isSirenOn(), rb.ignoresOwn(), rb.nearOnly()));
     }
 
     public static void handle(RadarActionPayload a, ServerPlayerEntity player) {
@@ -37,8 +37,12 @@ public final class RadarService {
             case RadarActionPayload.TOGGLE_POWER -> rb.setEnabled(!rb.isEnabled());
             case RadarActionPayload.TOGGLE_VOICE -> rb.setVoiceOn(!rb.isVoiceOn());
             case RadarActionPayload.NEXT_VOICE -> rb.setVoice((rb.voice() + 1) % 3);
-            case RadarActionPayload.TEST_VOICE -> Fx.soundTo(player, ModSounds.voice(rb.voice()),
+            case RadarActionPayload.TEST_VOICE -> Fx.soundTo(player,
+                    ModSounds.radarLine(com.ballisticops.util.RadarVoice.lang(player), rb.voice(), com.ballisticops.util.RadarVoice.DETECTED),
                     player.getX(), player.getEyeY(), player.getZ(), 1.0f, 1.0f);
+            case RadarActionPayload.TOGGLE_SIREN -> rb.setSirenOn(!rb.isSirenOn());
+            case RadarActionPayload.TOGGLE_OWN -> rb.setIgnoreOwn(!rb.ignoresOwn());
+            case RadarActionPayload.TOGGLE_NEAR -> rb.setNearOnly(!rb.nearOnly());
             default -> {
             }
         }
