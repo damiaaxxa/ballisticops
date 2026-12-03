@@ -79,20 +79,36 @@ public class CraterJob implements ImpactManager.Job {
     private final byte[] after;
     private final boolean[] shot;
 
+    /** 0.6: crater size scaled by the server's block damage level. */
+    private final int sr1, sr2, sr3, sDepth, sRim, sBroken, sCrack;
+    private final boolean fires;
+
     public CraterJob(ServerWorld world, BlockPos center, MissileTier tier, int waterLevel, boolean underground, BlockPos pad) {
+        this(world, center, tier, waterLevel, underground, pad, 1.0);
+    }
+
+    public CraterJob(ServerWorld world, BlockPos center, MissileTier tier, int waterLevel, boolean underground, BlockPos pad, double scale) {
         this.center = center.toImmutable();
         this.tier = tier;
+        this.sr1 = Math.max(2, (int) Math.round(tier.r1 * scale));
+        this.sr2 = Math.max(3, (int) Math.round(tier.r2 * scale));
+        this.sr3 = Math.max(4, (int) Math.round(tier.r3 * scale));
+        this.sDepth = Math.max(1, (int) Math.round(tier.depth * scale));
+        this.sRim = (int) Math.round(tier.rimHeight * scale);
+        this.sBroken = Math.max(1, (int) Math.round(tier.brokenDepth * scale));
+        this.sCrack = Math.max(1, (int) Math.round(tier.crackDepth * scale));
+        this.fires = com.ballisticops.ServerConfig.fires();
         this.underground = underground;
         this.pad = pad;
         this.raining = world.isRaining();
         this.waterLevel = underground ? waterLevel : Math.max(waterLevel, floodLevel(world, this.center, tier));
-        this.cutRadius = underground ? 0 : Math.max(tier.r2, tier.r3 * 0.75);
+        this.cutRadius = underground ? 0 : Math.max(sr2, sr3 * 0.75);
         this.seed = world.getRandom().nextLong();
         this.rand = Random.create(seed);
         this.bottomY = world.getBottomY();
         this.topY = world.getTopYInclusive();
 
-        int r = (int) Math.ceil(Math.max(tier.r3, cutRadius) * 1.06) + 1;
+        int r = (int) Math.ceil(Math.max(sr3, cutRadius) * 1.06) + 1;
         long[] keys = new long[(2 * r + 1) * (2 * r + 1)];
         int n = 0;
         for (int dx = -r; dx <= r; dx++) {
@@ -108,7 +124,7 @@ public class CraterJob implements ImpactManager.Job {
         order = new int[n];
         for (int i = 0; i < n; i++) order[i] = (int) keys[i];
         buildCracks();
-        double reach = Math.max(tier.r3, cutRadius) * 1.1;
+        double reach = Math.max(sr3, cutRadius) * 1.1;
         this.bpp = Math.max(1, (int) Math.ceil(reach * 2.0 / reconSize));
         this.before = new byte[reconSize * reconSize * 3];
         this.after = new byte[reconSize * reconSize * 3];
@@ -149,12 +165,12 @@ public class CraterJob implements ImpactManager.Job {
     }
 
     private void buildCracks() {
-        int main = 9 + tier.r3 / 10;
+        int main = 9 + sr3 / 10;
         double widthScale = tier.huge() ? 1.5 : tier == MissileTier.TEMPEST ? 1.2 : 1.0;
         for (int i = 0; i < main; i++) {
             double base = (Math.PI * 2 * i) / main + (rand.nextDouble() - 0.5) * (Math.PI * 2 / main) * 0.7;
-            double start = tier.r2 - 2 - rand.nextDouble() * 3;
-            double length = (tier.r3 - start) * (0.55 + 0.45 * rand.nextDouble());
+            double start = sr2 - 2 - rand.nextDouble() * 3;
+            double length = (sr3 - start) * (0.55 + 0.45 * rand.nextDouble());
             Crack c = new Crack(start, length, base, 0.04 + rand.nextDouble() * 0.07, 0.07 + rand.nextDouble() * 0.12,
                     rand.nextDouble() * Math.PI * 2, (1.0 + rand.nextDouble() * 0.9) * widthScale);
             cracks.add(c);
@@ -271,9 +287,9 @@ public class CraterJob implements ImpactManager.Job {
 
         double d = Math.sqrt(dx * dx + dz * dz);
         double n = noise(x, z);
-        double r1 = tier.r1 * (1 + 0.07 * n);
-        double r2 = tier.r2 * (1 + 0.05 * n);
-        double r3 = tier.r3 * (1 + 0.05 * n);
+        double r1 = sr1 * (1 + 0.07 * n);
+        double r2 = sr2 * (1 + 0.05 * n);
+        double r3 = sr3 * (1 + 0.05 * n);
         if (d <= r1) return crater(w, x, z, d, r1, n);
         if (!underground && d <= cutRadius) {
             int cut = slopeCut(w, x, z, d, r1, r2, n);
@@ -300,7 +316,7 @@ public class CraterJob implements ImpactManager.Job {
         int y0 = center.getY();
         double floorD;
         if (tier.sphere) floorD = y0 - Math.sqrt(Math.max(0, r1 * r1 - d * d)) * (0.92 + 0.08 * n);
-        else floorD = y0 - (tier.depth * (1.0 - (d * d) / (r1 * r1)) + n * 1.3);
+        else floorD = y0 - (sDepth * (1.0 - (d * d) / (r1 * r1)) + n * 1.3);
         int floor = Math.max((int) Math.round(floorD), bottomY + 1);
 
         int ops = 0;
@@ -327,10 +343,10 @@ public class CraterJob implements ImpactManager.Job {
         m.set(x, ground + 1, z);
         if (w.getBlockState(m).isAir()) {
             float roll = rand.nextFloat();
-            if (roll < tier.fireChance * (raining ? 0.25f : 1.0f)) {
+            if (roll < (fires ? tier.fireChance : 0.0f) * (raining ? 0.25f : 1.0f)) {
                 w.setBlockState(m, Blocks.FIRE.getDefaultState(), FLAGS);
                 ops++;
-            } else if (tier.magma && roll < tier.fireChance + 0.05f) {
+            } else if ((fires && tier.magma) && roll < (fires ? tier.fireChance : 0.0f) + 0.05f) {
                 m.set(x, ground, z);
                 if (!w.getBlockState(m).isAir()) {
                     w.setBlockState(m, Blocks.MAGMA_BLOCK.getDefaultState(), FLAGS);
@@ -405,7 +421,7 @@ public class CraterJob implements ImpactManager.Job {
             // Raised crater lip made of ejected rubble.
             double u = (d - r1) / rimW;
             ops += scorch(w, x, ground, z, 1.0 - u, !wet);
-            int h = (int) Math.round(tier.rimHeight * (1.0 - u) * (0.75 + 0.25 * n) + rand.nextDouble() * 0.8);
+            int h = (int) Math.round(sRim * (1.0 - u) * (0.75 + 0.25 * n) + rand.nextDouble() * 0.8);
             top = ground;
             for (int i = 1; i <= h; i++) {
                 m.set(x, ground + i, z);
@@ -417,14 +433,14 @@ public class CraterJob implements ImpactManager.Job {
             }
         } else {
             // Torn-up surface: strip the top layers, deeper near the crater.
-            int k = (int) Math.round(tier.brokenDepth * Math.pow(1.0 - t, 1.25) * (0.65 + 0.35 * rand.nextDouble()) + (n > 0.35 ? 1 : 0));
+            int k = (int) Math.round(sBroken * Math.pow(1.0 - t, 1.25) * (0.65 + 0.35 * rand.nextDouble()) + (n > 0.35 ? 1 : 0));
             for (int i = 0; i < k; i++) ops += remove(w, x, ground - i, z);
             top = ground - k;
             ops += scorch(w, x, top, z, 1.0 - t, !wet && t < 0.7);
             if (rand.nextDouble() < 0.03 * (1.0 - t)) ops += place(w, x, top + 1, z, ejecta());
         }
         if (wet) return ops;
-        if (rand.nextFloat() < tier.fireChance * (1.0 - t) * (raining ? 0.25 : 0.9)) {
+        if (rand.nextFloat() < (fires ? tier.fireChance : 0.0f) * (1.0 - t) * (raining ? 0.25 : 0.9)) {
             m.set(x, top + 1, z);
             if (w.getBlockState(m).isAir()) {
                 w.setBlockState(m, Blocks.FIRE.getDefaultState(), FLAGS);
@@ -486,10 +502,10 @@ public class CraterJob implements ImpactManager.Job {
             }
         }
         if (best <= 0) {
-            int depth = (int) Math.round(tier.crackDepth * (1.0 - bestU) + 1 + rand.nextInt(2));
+            int depth = (int) Math.round(sCrack * (1.0 - bestU) + 1 + rand.nextInt(2));
             for (int i = 0; i < depth; i++) ops += remove(w, x, ground - i, z);
             int bottom = ground - depth;
-            if (tier.magma && bestU < 0.35 && rand.nextFloat() < 0.3f && !wet) {
+            if ((fires && tier.magma) && bestU < 0.35 && rand.nextFloat() < 0.3f && !wet) {
                 m.set(x, bottom, z);
                 BlockState b = w.getBlockState(m);
                 if (!b.isAir() && b.getFluidState().isEmpty() && b.getHardness(w, m) >= 0) {
@@ -613,7 +629,7 @@ public class CraterJob implements ImpactManager.Job {
         if (rand.nextDouble() > 0.35 + 0.65 * intensity) return s;
         float r = rand.nextFloat();
         if (isStoneLike(s)) {
-            if (tier.magma && hot && r < 0.05f * intensity) return Blocks.MAGMA_BLOCK.getDefaultState();
+            if ((fires && tier.magma) && hot && r < 0.05f * intensity) return Blocks.MAGMA_BLOCK.getDefaultState();
             if (r < 0.62f) return (hot ? ModBlocks.HOT_SCORCHED_STONE : ModBlocks.SCORCHED_STONE).getDefaultState();
             if (r < 0.80f) return Blocks.BLACKSTONE.getDefaultState();
             if (r < 0.92f) return Blocks.BASALT.getDefaultState();

@@ -27,6 +27,26 @@ public class BallisticOps implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+                dispatcher.register(net.minecraft.server.command.CommandManager.literal("ballisticops")
+                        .requires(net.minecraft.server.command.CommandManager.requirePermissionLevel(
+                                net.minecraft.server.command.CommandManager.GAMEMASTERS_CHECK))
+                        .then(net.minecraft.server.command.CommandManager.literal("damage")
+                                .executes(ctx -> {
+                                    int lv = ServerConfig.damageLevel();
+                                    ctx.getSource().sendFeedback(() -> net.minecraft.text.Text.literal("Block damage: " + lv + " ("
+                                            + ServerConfig.LEVEL_NAMES[lv] + "). Use /ballisticops damage <0-5>"), false);
+                                    return lv;
+                                })
+                                .then(net.minecraft.server.command.CommandManager.argument("level",
+                                                com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 5))
+                                        .executes(ctx -> {
+                                            int lv = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "level");
+                                            ServerConfig.setDamageLevel(lv);
+                                            ctx.getSource().sendFeedback(() -> net.minecraft.text.Text.literal("Block damage set to " + lv
+                                                    + " (" + ServerConfig.LEVEL_NAMES[lv] + ")"), true);
+                                            return lv;
+                                        })))));
         ServerConfig.load();
         ModSounds.init();
         ModParticles.init();

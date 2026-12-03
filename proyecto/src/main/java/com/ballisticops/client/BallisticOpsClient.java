@@ -147,6 +147,7 @@ public class BallisticOpsClient implements ClientModInitializer {
             MapCache.tick(client);
             ClientMissileFx.tick(client);
             ExplosionCloud.tick(client);
+            VehicleCamera.tick(client);
             Deafen.tick(client);
             WarningHud.tick(client);
         });
@@ -162,6 +163,7 @@ public class BallisticOpsClient implements ClientModInitializer {
         // Missile data in the item tooltip.
         ItemTooltipCallback.EVENT.register((stack, tooltipContext, tooltipType, lines) -> {
             if (stack.getItem() instanceof com.ballisticops.item.MissileItem mi) MissileInfo.append(mi.tier, lines);
+            RangeInfo.append(stack, lines);
             if (stack.getItem() instanceof com.ballisticops.item.BombItem bi) {
                 lines.add(net.minecraft.text.Text.literal(bi.bomb.kg + " kg  -  blast like the " + bi.bomb.tier.shortName)
                         .formatted(net.minecraft.util.Formatting.GRAY));

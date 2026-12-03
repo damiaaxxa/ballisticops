@@ -460,7 +460,7 @@ def explosion_distant(seed=2100, name='explosion_distant'):
     for k in range(2):
         dly = r.uniform(0.7, 2.4)
         d = int(dly * SR)
-        x[d:] += lp(whump[:-d], 300, 2) * r.uniform(0.25, 0.4)
+        x[d:] += lp(whump[:-d], 220, 2) * r.uniform(0.1, 0.16)
     x = hp(x, 18)
     write(name, softclip(x / (np.max(np.abs(x)) + 1e-9) * 1.4, 1.3))
 

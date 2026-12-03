@@ -298,8 +298,9 @@ public class BombEntity extends Entity implements GeoEntity {
 
     private void detonate(ServerWorld world, BlockPos at, double impactSpeed, Vec3d vent) {
         BombType type = bomb();
-        ImpactManager.detonate(world, at, type.tier, vent, null, impactSpeed);
-        if (type == BombType.INCENDIARY && ServerConfig.blockDamage()) scatterFire(world, at, 14, 46);
+        // free-fall bombs are subsonic: no supersonic slam on top of the blast (it sounded like a second explosion)
+        ImpactManager.detonate(world, at, type.tier, vent, null, 0.0);
+        if (type == BombType.INCENDIARY && ServerConfig.fires()) scatterFire(world, at, 14, 46);
         this.discard();
     }
 

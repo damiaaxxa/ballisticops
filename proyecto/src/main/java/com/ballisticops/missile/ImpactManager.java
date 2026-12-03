@@ -133,7 +133,7 @@ public final class ImpactManager {
             double d = Math.sqrt(p.squaredDistanceTo(c));
             if (d < 90) delay(world, (int) (d / 17.0), () -> Fx.soundFrom(p, ModSounds.SHRAPNEL, c, (float) MathHelper.clamp(1.1 - d / 90, 0.3, 1.0), 1.0f));
         }
-        if (!com.ballisticops.ServerConfig.blockDamage()) return;
+        if (!com.ballisticops.ServerConfig.fragileDamage()) return;
         for (int i = 0; i < 700; i++) {
             double a = r.nextDouble() * Math.PI * 2;
             double y = r.nextDouble() * 0.9 - 0.3;
@@ -314,13 +314,13 @@ public final class ImpactManager {
         if (tier == MissileTier.ICBM) Emp.pulse(world, c, 160.0, 20 * 60);
         scatterMobs(world, c, Math.max(32.0, tier.r3 * 1.6));
         boolean blocks = com.ballisticops.ServerConfig.blockDamage();
-        if (blocks) add(world, new CraterJob(world, center, tier, waterLevel, underground, pad));
+        if (blocks) add(world, new CraterJob(world, center, tier, waterLevel, underground, pad, com.ballisticops.ServerConfig.craterScale()));
         Vec3d smokeOrigin = mode == Mode.UNDERGROUND ? (vent != null ? vent : new Vec3d(c.x, surfaceY + 1.0, c.z)) : c;
         add(world, new SmokeJob(world, smokeOrigin, tier, mode, waterLevel));
         add(world, new ShockwaveJob(world, mode == Mode.UNDERGROUND ? smokeOrigin : c, tier, mode, waterLevel));
         double glass = mode == Mode.UNDERGROUND ? tier.r2 : Math.min(160.0, Math.max(tier.r3 * 1.5, 12.0));
-        if (blocks) add(world, new GlassJob(world, c, glass));
-        if (blocks && tier.kind == MissileTier.Kind.NAPALM && mode != Mode.UNDERWATER) add(world, new NapalmJob(world, center, tier));
+        if (com.ballisticops.ServerConfig.fragileDamage()) add(world, new GlassJob(world, c, glass));
+        if (com.ballisticops.ServerConfig.fires() && tier.kind == MissileTier.Kind.NAPALM && mode != Mode.UNDERWATER) add(world, new NapalmJob(world, center, tier));
         BallisticOps.LOGGER.info("{} detonated at {} ({})", tier.displayName, center.toShortString(), mode);
     }
 
@@ -514,7 +514,9 @@ public final class ImpactManager {
                 if (player.isRemoved()) return;
                 boolean submerged = player.isSubmergedInWater();
                 boolean inside = !submerged && (bunker || enclosed(world, player));
-                boolean echo = !submerged && !inside && d < 1200.0 && mountainsAround(world, player);
+                // 0.6: no artificial echo when Sound Physics is installed (it makes the real reflections); without it the
+                // echo is a soft, deep roll instead of a second bang (it sounded like a double explosion in cities)
+                boolean echo = !SOUND_PHYSICS && !submerged && !inside && d < 1200.0 && mountainsAround(world, player);
                 if (mode == Mode.UNDERWATER) {
                     Fx.soundFrom(player, ModSounds.UNDERWATER_BOOM, c, loud, 1.0f);
                     if (near && !submerged) Fx.soundFrom(player, ModSounds.EXPLOSION_MUFFLED, c, loud * 0.7f, 0.9f);
@@ -556,8 +558,8 @@ public final class ImpactManager {
                 if (echo) {
                     int e1 = 12 + player.getRandom().nextInt(8);
                     int e2 = e1 + 14 + player.getRandom().nextInt(10);
-                    delay(world, e1, () -> echoTap(player, c, loud * 0.4f, 0.92f));
-                    delay(world, e2, () -> echoTap(player, c, loud * 0.2f, 0.85f));
+                    delay(world, e1, () -> echoTap(player, c, loud * 0.28f, 0.95f));
+                    delay(world, e2, () -> echoTap(player, c, loud * 0.14f, 0.85f));
                 }
             });
             // Long low rumble rolling across the land after the boom.
@@ -602,13 +604,15 @@ public final class ImpactManager {
         return t * t * (3.0 - 2.0 * t);
     }
 
+    private static final boolean SOUND_PHYSICS = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("sound_physics_remastered");
+
     private static void echoTap(ServerPlayerEntity player, Vec3d c, float volume, float pitch) {
         if (player.isRemoved()) return;
         // The echo comes back from a slightly different direction than the blast.
         Vec3d head = new Vec3d(player.getX(), player.getEyeY(), player.getZ());
         Vec3d away = head.add(head.subtract(c).normalize().multiply(40)).add(player.getRandom().nextGaussian() * 20, 0,
                 player.getRandom().nextGaussian() * 20);
-        RegistryEntry<SoundEvent> s = ModSounds.EXPLOSION_FAR;
+        RegistryEntry<SoundEvent> s = ModSounds.EXPLOSION_VERY_FAR;
         Fx.soundFrom(player, s, away, volume, pitch);
     }
 
