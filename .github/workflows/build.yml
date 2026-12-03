@@ -26,3 +26,22 @@ jobs:
           path: |
             proyecto/build/libs/*.jar
             !proyecto/build/libs/*-sources.jar
+      - name: Smoke test - boot a dedicated server
+        working-directory: proyecto
+        run: |
+          mkdir -p run && echo "eula=true" > run/eula.txt
+          printf "online-mode=false\nlevel-type=minecraft\\\\:flat\nspawn-protection=0\n" > run/server.properties
+          (timeout 900 gradle runServer --no-daemon --args="nogui" > server.log 2>&1 &)
+          ok=0
+          for i in $(seq 1 160); do
+            if grep -q "Done (" server.log; then ok=1; break; fi
+            if grep -qE "Exception in server tick loop|This crash report|FAILED during APPLY|Failed to start the minecraft server|BUILD FAILED" server.log; then break; fi
+            sleep 5
+          done
+          echo "---- problems in the server log ----"
+          grep -nE "ERROR|Exception|Caused by|Couldn't|Failed|Parsing error|Unknown|missing" server.log | grep -v "Unable to find hotswap" | head -120 || true
+          echo "---- end of log ----"
+          tail -40 server.log
+          pkill -f runServer || true
+          pkill -f "KnotServer|fabric" || true
+          if [ "$ok" = "1" ]; then echo "SERVER BOOT OK"; else echo "SERVER BOOT FAILED"; exit 1; fi
