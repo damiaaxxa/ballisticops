@@ -1,0 +1,22 @@
+name: Radar voices (TTS)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "herramientas/voices_tts.py"
+jobs:
+  voices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Piper
+        run: pip install piper-tts
+      - name: Speak the radar lines
+        run: python herramientas/voices_tts.py voices_out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: radar-voices
+          path: voices_out
