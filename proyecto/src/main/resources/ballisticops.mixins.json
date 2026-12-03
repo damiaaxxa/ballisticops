@@ -9,7 +9,8 @@
     "client.CameraMixin",
     "client.EntityRenderManagerMixin",
     "client.MouseStickMixin",
-    "client.PilotAttackMixin"
+    "client.PilotAttackMixin",
+    "client.WorldRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 0

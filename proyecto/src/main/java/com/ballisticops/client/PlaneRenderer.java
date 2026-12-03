@@ -161,6 +161,19 @@ public class PlaneRenderer<R extends EntityRenderState & GeoRenderState> extends
         return RenderLayers.entityTranslucent(texture);
     }
 
+    /** 0.6: drawn as far as it is known (also outside the rendered terrain, and past entity culling of other mods). */
+    @Override
+    public boolean shouldRender(PlaneEntity plane, net.minecraft.client.render.Frustum frustum, double x, double y, double z) {
+        return plane.shouldRender(x, y, z) && frustum.isVisible(getBoundingBox(plane));
+    }
+
+    /** Far away the chunk under the plane may not be loaded here: it flies in daylight, not in the dark. */
+    @Override
+    protected int getSkyLight(PlaneEntity plane, net.minecraft.util.math.BlockPos pos) {
+        if (!plane.getEntityWorld().isChunkLoaded(pos.getX() >> 4, pos.getZ() >> 4)) return 15;
+        return super.getSkyLight(plane, pos);
+    }
+
     @Override
     protected Box getBoundingBox(PlaneEntity plane) {
         double s = type.halfSpan + 2.0;

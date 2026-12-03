@@ -137,6 +137,8 @@ public class BallisticOpsClient implements ClientModInitializer {
                 (payload, context) -> context.client().execute(() -> EmpOverlay.trigger(payload.ticks())));
         ClientPlayNetworking.registerGlobalReceiver(MissileTrackPayload.ID,
                 (payload, context) -> context.client().execute(() -> FarMissiles.update(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(com.ballisticops.network.PlaneTrackPayload.ID,
+                (payload, context) -> context.client().execute(() -> FarPlanes.update(payload)));
         ClientPlayNetworking.registerGlobalReceiver(WarningPayload.ID,
                 (payload, context) -> context.client().execute(() -> WarningHud.show(payload.eta(), payload.label())));
         ClientPlayNetworking.registerGlobalReceiver(WindPayload.ID,
@@ -157,6 +159,7 @@ public class BallisticOpsClient implements ClientModInitializer {
             ExplosionCloud.tick(client);
             VehicleCamera.tick(client);
             PlaneClient.tickStick(client);
+            FarPlanes.tick(client);
             Deafen.tick(client);
             WarningHud.tick(client);
         });
@@ -195,6 +198,7 @@ public class BallisticOpsClient implements ClientModInitializer {
         });
         // Flight sounds are started by ClientMissileFx (they follow the missile even beyond render distance).
         // Tell the server whether Sound Physics Remastered is installed, so it can place long-range sounds for it.
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(FarPlanes::clear));
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             if (ClientPlayNetworking.canSend(ClientInfoPayload.ID)) {
                 ClientPlayNetworking.send(new ClientInfoPayload(FabricLoader.getInstance().isModLoaded("sound_physics_remastered")));

@@ -923,6 +923,56 @@ public class PlaneEntity extends Entity implements GeoEntity {
         }
         if (smokeTimer > 0) smokeTimer--;
         if (type.fighter()) guns(world, pilot);
+        if (this.age % 2 == 0) PlaneTracking.broadcast(world, this);
+    }
+
+    @Override
+    public void remove(Entity.RemovalReason reason) {
+        if (this.getEntityWorld() instanceof ServerWorld world) PlaneTracking.removed(world, this);
+        super.remove(reason);
+    }
+
+    /** Flags as shared with the clients. */
+    public int trackedFlags() {
+        return this.dataTracker.get(FLAGS);
+    }
+
+    // ------------------------------------------------------------------ 0.6 far planes (client)
+
+    /**
+     * A stand-in for a plane too far away to be a real entity on this client. It is never added to the world:
+     * the client moves it every tick from the server's long-range reports, and draws and plays it like a real one.
+     */
+    public void farStep(Vec3d pos, Quaternionf q, float thr, float spd, int flags, float hp) {
+        lastRoll = roll;
+        lastOrient.set(orient);
+        lastPropAngle = propAngle;
+        lastGearAnim = gearAnim;
+        lastDoorAnim = doorAnim;
+        lastYokeAnim = yokeAnim;
+        lastBrakeAnim = brakeAnim;
+        this.resetPosition();
+        this.age++;
+        this.setPosition(pos.x, pos.y, pos.z);
+        orient.set(q).normalize();
+        eulerFromOrient();
+        throttle = thr;
+        speed = spd;
+        airborne = (flags & F_AIRBORNE) != 0;
+        gearUp = (flags & F_GEAR_UP) != 0;
+        brakes = (flags & F_BRAKES) != 0;
+        this.dataTracker.set(FLAGS, flags);
+        this.dataTracker.set(HEALTH, hp);
+    }
+
+    /** First placement of a far stand-in. */
+    public void farInit(Vec3d pos, Quaternionf q) {
+        this.setPosition(pos.x, pos.y, pos.z);
+        orient.set(q).normalize();
+        lastOrient.set(orient);
+        eulerFromOrient();
+        lastRoll = roll;
+        this.resetPosition();
     }
 
     // ------------------------------------------------------------------ 0.6 guns
@@ -1061,7 +1111,7 @@ public class PlaneEntity extends Entity implements GeoEntity {
 
     @Override
     public boolean shouldRender(double distance) {
-        return distance < 640.0 * 640.0;
+        return distance < 1200.0 * 1200.0;
     }
 
     // ------------------------------------------------------------------ GeckoLib
