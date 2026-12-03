@@ -41,7 +41,31 @@ def atlas():
     at.add('yellow', c(M.paint, (214, 172, 40), 19, panels=0, wear=0.2), density=4)
     at.add('panel', M.instrument_panel((C, 2 * C), 20), cells=(2, 1), density=1)
     at.add('wood', c(M.solid, (120, 90, 60), 21, 0.08), density=4)
+    # 0.6 fighters
+    at.add('raf', c(M.paint, (64, 74, 50), 22, panels=32), density=4)
+    at.add('sky', c(M.paint, (176, 186, 168), 23, panels=32), density=4)
+    at.add('silver', c(M.paint, (176, 180, 184), 24, panels=40, wear=0.12), density=4)
+    at.add('nose_red', c(M.paint, (176, 40, 34), 25, panels=0, wear=0.15), density=4)
+    at.add('roundel', c(roundel, 26), density=1)
     return at
+
+
+def roundel(size, seed):
+    """RAF type C1 roundel: yellow ring, blue, white, red centre."""
+    from PIL import Image, ImageDraw
+    import hdtex as H
+    h, w = size
+    S = 4
+    im = Image.new('RGBA', (w * S, h * S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    cx, cy = w * S / 2, h * S / 2
+    for frac, col in [(0.48, (214, 178, 44)), (0.43, (34, 52, 110)), (0.27, (232, 232, 226)), (0.18, (176, 36, 34))]:
+        R = w * S * frac
+        d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=col + (255,))
+    im = im.resize((w, h), Image.LANCZOS)
+    arr = np.asarray(im, float) / 255.0
+    rgb = arr[..., :3] * H.grain(h, w, seed, 0.03)[..., None]
+    return np.dstack([rgb, arr[..., 3]])
 
 
 def full_uv(at, name, faces=('north', 'south')):
@@ -50,7 +74,8 @@ def full_uv(at, name, faces=('north', 'south')):
 
 
 class Plane:
-    def __init__(self, name, at, k, seed=1):
+    def __init__(self, name, at, k, seed=1, paint='od', belly='grey', cowl='od2', insignia='star'):
+        self.paint, self.belly, self.cowl, self.insignia = paint, belly, cowl, insignia
         self.g = Geo(name, at, seed)
         self.at = at
         self.k = k          # model units per metre
@@ -62,7 +87,8 @@ class Plane:
 
     # ---------------------------------------------------------------- fuselage
 
-    def fuselage(self, prof, cy, squash=0.9, n=16, step=0.55, cut=(), top_mat='od'):
+    def fuselage(self, prof, cy, squash=0.9, n=16, step=0.55, cut=(), top_mat=None):
+        top_mat = top_mat or self.paint
         """prof: [(z_m, r_m)] nose->tail (r = half height). cut: [(z0_m, z1_m, half_angle_deg)] openings on top."""
         zs = [p[0] for p in prof]
         pts = []
@@ -88,7 +114,7 @@ class Plane:
                     return None
             c = math.cos(th)
             if c < -0.35:
-                return 'grey'
+                return self.belly
             return top_mat
         self.g.revolve(self.root, profile, 'od', axis='z', center=(0, self.u(cy)), n=n, thick=0.8, squash=squash,
                        overlap=1.12, mat_fn=mat_fn)
@@ -135,9 +161,11 @@ class Plane:
     # ---------------------------------------------------------------- lifting surfaces
 
     def wing(self, side, le_root, c_root, c_tip, half_span, le_tip, dihedral, y_root, t_root, t_tip, root_x=0.0,
-             aileron=(0.55, 0.95), n=12, bone=None, top='od', bottom='grey', star=None, light=None, elevator=False):
+             aileron=(0.55, 0.95), n=12, bone=None, top=None, bottom=None, star=None, light=None, elevator=False):
         """One wing half (side = +1 or -1 along X). Box-built airfoil: leading edge, thick middle, thin trailing part."""
         g, u = self.g, self.u
+        top = top or self.paint
+        bottom = bottom or self.belly
         b = bone or self.root
         dih = math.radians(dihedral)
         mats = {'up': top, 'down': bottom, 'north': top, 'south': top, 'east': top, 'west': top}
@@ -177,8 +205,8 @@ class Plane:
             s = min(c * 0.8, half_span * 0.22)
             face = 'up' if side < 0 else 'down'
             yy = y + (t / 2 + 0.012) * (1 if face == 'up' else -1)
-            g.oriented(b, (u(side * xm), u(yy), u(le + c * 0.45)), (u(s), 0.12, u(s)), {face: 'star'}, rz(side * dih),
-                       faces=(face,), fixed_uv=full_uv(self.at, 'star', (face,)))
+            g.oriented(b, (u(side * xm), u(yy), u(le + c * 0.45)), (u(s), 0.12, u(s)), {face: self.insignia}, rz(side * dih),
+                       faces=(face,), fixed_uv=full_uv(self.at, self.insignia, (face,)))
         if light:
             xm = root_x + half_span
             y = y_root + math.tan(dih) * half_span
@@ -196,7 +224,7 @@ class Plane:
             h = height / n + 0.01
             for (a, b, tf) in [(0.0, 0.12, 0.6), (0.12, 0.62, 1.0), (0.62, 1.0, 0.45)]:
                 bone = rud if a >= 0.62 else self.root
-                g.cube(bone, (0, u(y), u(le + c * (a + b) / 2)), (max(0.5, u(t * tf)), u(h), u(c * (b - a)) + 0.05), 'od')
+                g.cube(bone, (0, u(y), u(le + c * (a + b) / 2)), (max(0.5, u(t * tf)), u(h), u(c * (b - a)) + 0.05), self.paint)
 
     # ---------------------------------------------------------------- engines and props
 
@@ -217,7 +245,8 @@ class Plane:
             g.oriented(self.root, (u(cx), u(cyy), u(z)), (u(r * 0.22), u(r * 0.55), u(0.12)), 'metal', rz(a - math.pi / 2))
         g.disc(self.root, (u(x), u(y), u(z - 0.05)), u(r * 0.28), 'metal', n=10, thick=1.0, axis='z')
 
-    def propeller(self, idx, x, y, z, radius, blades=3, spinner=0.22):
+    def propeller(self, idx, x, y, z, radius, blades=3, spinner=0.22, spinner_mat=None):
+        spinner_mat = spinner_mat or self.cowl
         g, u = self.g, self.u
         b = g.bone('prop_%d' % idx, parent=self.root, pivot=(u(x), u(y), u(z)))
         for k in range(blades):
@@ -226,7 +255,7 @@ class Plane:
             R = rz(a) @ ry(math.radians(22))
             pos = (u(x) - math.sin(a) * u(rm), u(y) + math.cos(a) * u(rm), u(z))
             g.oriented(b, pos, (u(0.22), u(radius - spinner * 0.6), u(0.05)), 'blade', R)
-        g.revolve(b, [(u(z - 0.45), 0.2), (u(z - 0.25), u(spinner * 0.7)), (u(z + 0.05), u(spinner))], 'od2', axis='z',
+        g.revolve(b, [(u(z - 0.45), 0.2), (u(z - 0.25), u(spinner * 0.7)), (u(z + 0.05), u(spinner))], spinner_mat, axis='z',
                   center=(u(x), u(y)), n=10, thick=0.8)
         blur = g.bone('blur_%d' % idx, parent=self.root, pivot=(u(x), u(y), u(z)))
         d = u(radius) * 2
@@ -263,7 +292,7 @@ class Plane:
             r = self.fus_r(z) * self.squash
             face = 'east' if s > 0 else 'west'
             self.g.cube(self.root, (self.u(s * (r + 0.015)), self.u(self.fus_cy), self.u(z)), (0.12, self.u(size), self.u(size)),
-                        {face: 'star'}, faces=(face,), fixed_uv=full_uv(self.at, 'star', (face,)))
+                        {face: self.insignia}, faces=(face,), fixed_uv=full_uv(self.at, self.insignia, (face,)))
 
     def guns(self, bone, x, y, z, length, n=2, gap=0.18, pitch=0.0):
         for i in range(n):
@@ -446,10 +475,142 @@ def heavy_bomber(at):
     return p
 
 
+# ==================================================================== 0.6: the three fighters
+
+def _stacks(p, cy, z0, n, x, y_off=0.12):
+    """Ejector exhaust stacks along an inline engine's nose."""
+    for s in (-1, 1):
+        for j in range(n):
+            p.g.cube(p.root, (p.u(s * x), p.u(cy + y_off), p.u(z0 + j * 0.2)), (p.u(0.1), p.u(0.08), p.u(0.13)), 'exhaust')
+
+
+def _info(p, cy, zref, seats, guns, gp, extra=None):
+    k = p.k / 16.0
+    print('  %s: blocks/m %.4f axisY %.3f groundPitch %d' % (p.name, k, cy * k, gp))
+    for (x, y, z) in seats:
+        print('   seat eye (%.2f, %.2f, %.2f)' % (x * k, y * k, (z - zref) * k))
+    for (x, y, z) in guns:
+        print('   gun (%.2f, %.2f, %.2f)' % (x * k, y * k, (z - zref) * k))
+    if extra:
+        for name, (x, y, z) in extra.items():
+            print('   %s (%.2f, %.2f, %.2f)' % (name, x * k, y * k, (z - zref) * k))
+
+
+def fighter_light(at):
+    """Light, very agile fighter in the style of the Spitfire: long inline nose, elliptical wings, RAF colours."""
+    p = Plane('plane_fighter_light', at, 10, seed=41, paint='raf', belly='sky', cowl='raf', insignia='roundel')
+    cy = 1.4
+    prof = [(0.0, 0.36), (0.5, 0.46), (1.4, 0.52), (2.4, 0.55), (3.4, 0.56), (4.4, 0.52), (5.6, 0.42), (6.9, 0.3), (8.0, 0.18), (8.7, 0.07)]
+    p.fuselage(prof, cy, squash=0.82, n=16, step=0.45, cut=[(2.9, 4.2, 50)])
+    p.canopy(2.8, 4.4, height=0.95, width_frac=0.8, frames=4)
+    p.interior([(0, 3.55)], panel_z=2.95, floor_y=cy - 0.3, panel_w=0.75)
+    _stacks(p, cy, 0.55, 6, 0.47)
+    p.propeller(1, 0, cy, -0.1, 1.6, blades=4, spinner=0.26)
+    guns = []
+    for s in (-1, 1):
+        # elliptical wing: three tapered panels
+        p.wing(s, root_x=0.42, le_root=1.55, c_root=2.5, c_tip=1.9, half_span=2.2, le_tip=1.7, dihedral=6, y_root=cy - 0.38,
+               t_root=0.32, t_tip=0.26, aileron=None, n=6)
+        y2 = cy - 0.38 + math.tan(math.radians(6)) * 2.2
+        p.wing(s, root_x=2.62, le_root=1.7, c_root=1.9, c_tip=0.7, half_span=3.0, le_tip=2.45, dihedral=6, y_root=y2,
+               t_root=0.26, t_tip=0.08, aileron=(0.35, 0.95), star=0.25, light='red' if s < 0 else 'green', n=10)
+        # 20 mm cannon and .303 machine guns in the leading edge
+        p.guns(p.root, s * 1.9, cy - 0.3, 1.55, 0.7, n=1)
+        p.guns(p.root, s * 2.9, cy - 0.27, 1.75, 0.25, n=1)
+        p.guns(p.root, s * 3.3, cy - 0.25, 1.8, 0.2, n=1)
+        guns += [(s * 1.9, cy - 0.3, 0.85), (s * 2.9, cy - 0.27, 1.5), (s * 3.3, cy - 0.25, 1.6)]
+        p.wing(s, le_root=7.5, c_root=1.25, c_tip=0.65, half_span=1.55, le_tip=7.9, dihedral=0, y_root=cy + 0.05,
+               t_root=0.12, t_tip=0.06, aileron=(0.05, 0.98), elevator=True, n=6)
+    p.fin(7.3, 1.45, 0.7, 1.25, 8.0, cy + 0.1, 0.12)
+    p.star_side(5.9, 0.7)
+    for s in (-1, 1):
+        p.gear('gear_' + ('r' if s > 0 else 'l'), s * 0.95, 2.05, cy - 0.4, 0.33, 0.14)
+    gp = 12
+    p.gear('gear_t', 0, 8.3, cy - 0.12, 0.12, 0.08, bottom=(8.3 - 2.05) * math.tan(math.radians(gp)))
+    p.save(bounds=(10, 4), zref=2.05)
+    _info(p, cy, 2.05, [(0, cy + 0.62, 3.55)], guns, gp, {'prop': (0, cy, -0.1)})
+    return p
+
+
+def fighter_mid(at):
+    """Long-range escort fighter in the style of the P-51 Mustang: bubble canopy, belly radiator, natural metal."""
+    p = Plane('plane_fighter_mid', at, 10, seed=42, paint='silver', belly='silver', cowl='silver', insignia='star')
+    cy = 1.5
+    prof = [(0.0, 0.36), (0.5, 0.47), (1.5, 0.54), (2.7, 0.58), (3.7, 0.6), (4.9, 0.56), (6.3, 0.43), (7.8, 0.27), (9.0, 0.12), (9.5, 0.06)]
+    p.fuselage(prof, cy, squash=0.78, n=16, step=0.45, cut=[(3.4, 4.8, 52)])
+    p.canopy(3.3, 4.95, height=1.15, width_frac=0.78, frames=2)
+    p.interior([(0, 4.05)], panel_z=3.45, floor_y=cy - 0.3, panel_w=0.75)
+    _stacks(p, cy, 0.6, 6, 0.48, 0.15)
+    # belly radiator scoop
+    p.g.cube(p.root, (0, p.u(cy - 0.62), p.u(5.2)), (p.u(0.52), p.u(0.32), p.u(2.3)), 'silver')
+    p.g.cube(p.root, (0, p.u(cy - 0.62), p.u(4.03)), (p.u(0.44), p.u(0.24), p.u(0.06)), 'black')
+    # olive anti-glare panel ahead of the windscreen
+    p.g.cube(p.root, (0, p.u(cy + 0.41), p.u(1.9)), (p.u(0.3), 0.5, p.u(2.6)), 'od')
+    p.propeller(1, 0, cy, -0.1, 1.7, blades=4, spinner=0.28, spinner_mat='nose_red')
+    guns = []
+    for s in (-1, 1):
+        p.wing(s, root_x=0.45, le_root=2.0, c_root=2.7, c_tip=1.2, half_span=5.2, le_tip=2.85, dihedral=5, y_root=cy - 0.42,
+               t_root=0.36, t_tip=0.12, aileron=(0.55, 0.95), star=0.68, light='red' if s < 0 else 'green', n=12)
+        for i, x in enumerate((2.3, 2.55, 2.8)):
+            p.guns(p.root, s * x, cy - 0.32 + i * 0.02, 2.05, 0.35, n=1)
+            guns.append((s * x, cy - 0.32 + i * 0.02, 1.7))
+        p.wing(s, le_root=8.0, c_root=1.35, c_tip=0.75, half_span=1.6, le_tip=8.35, dihedral=0, y_root=cy + 0.08,
+               t_root=0.13, t_tip=0.06, aileron=(0.05, 0.98), elevator=True, n=6)
+    p.fin(7.8, 1.6, 0.75, 1.35, 8.5, cy + 0.12, 0.13)
+    p.star_side(6.6, 0.7)
+    for s in (-1, 1):
+        p.gear('gear_' + ('r' if s > 0 else 'l'), s * 1.75, 2.4, cy - 0.42, 0.36, 0.15)
+    gp = 11
+    p.gear('gear_t', 0, 8.9, cy - 0.15, 0.12, 0.08, bottom=(8.9 - 2.4) * math.tan(math.radians(gp)))
+    p.save(bounds=(10, 4), zref=2.4)
+    _info(p, cy, 2.4, [(0, cy + 0.68, 4.05)], guns, gp, {'prop': (0, cy, -0.1)})
+    return p
+
+
+def fighter_heavy(at):
+    """Heavy fighter-bomber in the style of the P-47 Thunderbolt: huge radial, eight guns, two bombs under the wings."""
+    p = Plane('plane_fighter_heavy', at, 10, seed=43, paint='od', belly='grey', cowl='od2', insignia='star')
+    cy = 1.6
+    prof = [(0.0, 0.72), (0.35, 0.78), (1.2, 0.8), (2.4, 0.78), (3.6, 0.74), (4.8, 0.68), (6.2, 0.52), (7.8, 0.3), (9.2, 0.14), (9.8, 0.07)]
+    p.fuselage(prof, cy, squash=0.85, n=18, step=0.5, cut=[(3.0, 4.4, 48)])
+    p.canopy(2.9, 4.55, height=1.05, width_frac=0.72, frames=2)
+    p.interior([(0, 3.65)], panel_z=3.05, floor_y=cy - 0.3, panel_w=0.8)
+    p.engine_face(0, cy, 0.18, 0.7)
+    p.g.revolve(p.root, [(p.u(-0.02), p.u(0.7)), (p.u(0.35), p.u(0.79))], 'yellow', axis='z', center=(0, p.u(cy)), n=18, thick=0.9)
+    p.exhausts(0, cy, 0.85, 0.78)
+    p.propeller(1, 0, cy, -0.12, 1.85, blades=4, spinner=0.3)
+    guns = []
+    for s in (-1, 1):
+        p.wing(s, root_x=0.62, le_root=2.2, c_root=2.9, c_tip=1.3, half_span=5.6, le_tip=3.0, dihedral=5, y_root=cy - 0.45,
+               t_root=0.4, t_tip=0.13, aileron=(0.55, 0.95), star=0.72, light='red' if s < 0 else 'green', n=12)
+        for i in range(4):
+            x = 2.4 + i * 0.25
+            p.guns(p.root, s * x, cy - 0.34 + i * 0.02, 2.2, 0.45, n=1)
+            guns.append((s * x, cy - 0.34 + i * 0.02, 1.75))
+        # 250 kg bomb on a wing pylon (shown while loaded)
+        bb = p.g.bone('bomb_' + ('r' if s > 0 else 'l'), parent=p.root, pivot=(p.u(s * 2.0), p.u(cy - 0.5), p.u(3.0)))
+        p.g.cube(bb, (p.u(s * 2.0), p.u(cy - 0.55), p.u(3.0)), (p.u(0.08), p.u(0.15), p.u(0.7)), 'metal')
+        p.bomb_body(bb, s * 2.0, cy - 0.82, 3.0, 1.5, 0.2)
+        p.wing(s, le_root=8.4, c_root=1.4, c_tip=0.8, half_span=1.8, le_tip=8.8, dihedral=0, y_root=cy + 0.1,
+               t_root=0.14, t_tip=0.07, aileron=(0.05, 0.98), elevator=True, n=6)
+    p.fin(8.2, 1.7, 0.8, 1.45, 8.95, cy + 0.15, 0.14)
+    p.star_side(6.6, 0.8)
+    for s in (-1, 1):
+        p.gear('gear_' + ('r' if s > 0 else 'l'), s * 1.9, 2.6, cy - 0.45, 0.42, 0.17)
+    gp = 12
+    p.gear('gear_t', 0, 9.3, cy - 0.15, 0.14, 0.09, bottom=(9.3 - 2.6) * math.tan(math.radians(gp)))
+    p.save(bounds=(10, 4), zref=2.6)
+    _info(p, cy, 2.6, [(0, cy + 0.7, 3.65)], guns, gp, {'prop': (0, cy, -0.12), 'bomb_l': (-2.0, cy - 0.82, 3.0), 'bomb_r': (2.0, cy - 0.82, 3.0)})
+    return p
+
+
 if __name__ == '__main__':
     at = atlas()
     dive_bomber(at)
     medium_bomber(at)
     heavy_bomber(at)
+    fighter_light(at)
+    fighter_mid(at)
+    fighter_heavy(at)
     at.save(ROOT + '/textures/entity/aircraft.png')
     empty_animation(ROOT + '/geckolib/animations/entity/aircraft.animation.json')

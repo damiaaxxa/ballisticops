@@ -79,7 +79,7 @@ public class PlaneEntity extends Entity implements GeoEntity {
     private static final TrackedData<Integer> FLAGS = DataTracker.registerData(PlaneEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<String> BOMBS = DataTracker.registerData(PlaneEntity.class, TrackedDataHandlerRegistry.STRING);
     /** 0.6: full 3D attitude (free flight: loops, rolls, inverted). */
-    private static final TrackedData<Quaternionf> ATTITUDE = DataTracker.registerData(PlaneEntity.class, TrackedDataHandlerRegistry.QUATERNION_F);
+    private static final TrackedData<org.joml.Quaternionfc> ATTITUDE = DataTracker.registerData(PlaneEntity.class, TrackedDataHandlerRegistry.QUATERNION_F);
 
     /** What the pilot does this tick (the mouse look and the movement keys). */
     public record PilotInput(float lookYaw, float lookPitch, boolean forward, boolean back, boolean left, boolean right,
@@ -522,7 +522,7 @@ public class PlaneEntity extends Entity implements GeoEntity {
 
     /** Remote players (and a pilot who just got in) see the plane as the server shares it. */
     private void takeStateFromTracker() {
-        Quaternionf q = this.dataTracker.get(ATTITUDE);
+        Quaternionf q = new Quaternionf(this.dataTracker.get(ATTITUDE));
         if (q.lengthSquared() > 0.5f) orient.slerp(q, 0.5f).normalize();
         throttle = this.dataTracker.get(THROTTLE);
         float r = this.dataTracker.get(ROLL);
