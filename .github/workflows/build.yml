@@ -54,7 +54,7 @@ jobs:
           (timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" gradle runClient --no-daemon > client.log 2>&1 &)
           ok=0
           for i in $(seq 1 170); do
-            if grep -qE "Sound engine started|Narrator library|Loaded [0-9]+ advancements|Created: .*ballisticops" client.log && sleep 25; then ok=1; break; fi
+            if grep -q "textures/atlas/blocks.png-atlas" client.log; then sleep 40; ok=1; break; fi
             if grep -qE "This crash report|Mixin apply failed|BUILD FAILED|Game crashed" client.log; then break; fi
             sleep 5
           done
