@@ -58,7 +58,7 @@ public class PlaneRenderer<R extends EntityRenderState & GeoRenderState> extends
         d[ELEV] = plane.pitchInput;
         d[RUD] = plane.yawInput;
         d[RPM] = plane.rpm;
-        d[BOMB] = plane.bombs().isEmpty() ? 0.0f : 1.0f;
+        d[BOMB] = plane.bombs().size();
         d[AGE] = plane.age + partialTick;
         renderState.addGeckolibData(DATA, d);
     }
@@ -104,6 +104,18 @@ public class PlaneRenderer<R extends EntityRenderState & GeoRenderState> extends
                 snapshots.ifPresent("gear_r", b -> b.setRotX(g * 88.0f * RAD));
                 snapshots.ifPresent("gear_t", b -> b.setRotX(g * 80.0f * RAD));
             }
+            case FIGHTER_LIGHT -> {
+                // narrow track, the legs fold outward into the wings
+                snapshots.ifPresent("gear_l", b -> b.setRotZ(-g * 90.0f * RAD));
+                snapshots.ifPresent("gear_r", b -> b.setRotZ(g * 90.0f * RAD));
+                snapshots.ifPresent("gear_t", b -> b.setRotX(g * 75.0f * RAD));
+            }
+            case FIGHTER_MID, FIGHTER_HEAVY -> {
+                // wide track, the legs fold inward toward the fuselage
+                snapshots.ifPresent("gear_l", b -> b.setRotZ(g * 88.0f * RAD));
+                snapshots.ifPresent("gear_r", b -> b.setRotZ(-g * 88.0f * RAD));
+                snapshots.ifPresent("gear_t", b -> b.setRotX(g * 75.0f * RAD));
+            }
         }
         // bomb bay doors
         float door = smooth(d[DOOR]) * 88.0f * RAD;
@@ -115,6 +127,9 @@ public class PlaneRenderer<R extends EntityRenderState & GeoRenderState> extends
         snapshots.ifPresent("brake_r", b -> b.setRotX(brake));
         // the bomb on its yoke swings clear of the propeller
         boolean hasBomb = d[BOMB] > 0.5f;
+        // fighter-bomber: one bomb under each wing, the right one goes first
+        snapshots.ifPresent("bomb_l", b -> b.skipRender(d[BOMB] < 0.5f).skipChildrenRender(d[BOMB] < 0.5f));
+        snapshots.ifPresent("bomb_r", b -> b.skipRender(d[BOMB] < 1.5f).skipChildrenRender(d[BOMB] < 1.5f));
         float yoke = smooth(d[YOKE]) * 62.0f * RAD;
         snapshots.ifPresent("bomb_yoke", b -> b.setRotX(yoke).skipRender(!hasBomb).skipChildrenRender(!hasBomb));
         // control surfaces
@@ -148,7 +163,7 @@ public class PlaneRenderer<R extends EntityRenderState & GeoRenderState> extends
 
     @Override
     protected Box getBoundingBox(PlaneEntity plane) {
-        double s = PlaneClient.halfSpan(type) + 2.0;
+        double s = type.halfSpan + 2.0;
         return plane.getBoundingBox().expand(s, 3.0, s);
     }
 }

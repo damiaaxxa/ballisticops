@@ -3,7 +3,7 @@ package com.ballisticops.vehicle;
 import net.minecraft.util.math.Vec3d;
 
 /**
- * The three WWII-style bombers (0.5).
+ * The WWII-style planes: three bombers (0.5) and three fighters (0.6).
  *
  * All positions are in the model frame, in blocks: x = right wing, y = up from the ground under the main
  * wheels, z = toward the tail (the nose points to -z). Speeds are blocks per tick.
@@ -29,7 +29,37 @@ public enum PlaneType {
                     new Vec3d(0.0, 1.86, -0.2)},
             new Vec3d(0.0, 0.68, 0.9),
             new Vec3d[]{new Vec3d(-1.7, 1.18, -1.22), new Vec3d(-3.3, 1.31, -1.22), new Vec3d(3.3, 1.31, -1.22),
-                    new Vec3d(1.7, 1.18, -1.22)});
+                    new Vec3d(1.7, 1.18, -1.22)}),
+
+    // ---------------------------------------------------------------- 0.6 fighters
+    /** Light, very agile fighter (Spitfire style): six guns in the wings, no bombs. */
+    FIGHTER_LIGHT("plane_fighter_light", "Light Fighter",
+            2.6, 0.74, 0.52, 0.034, 4.4f, 4.4f, 78.0f, 45.0f, 0, 0, 8.5f, 12.0f, 0.875f, 2.6f, 1.6f,
+            new Vec3d[]{new Vec3d(0.0, 1.26, 0.94)},
+            new Vec3d(0.0, 0.4, 0.0),
+            new Vec3d[]{new Vec3d(0.0, 0.88, -1.34)},
+            new Vec3d[]{new Vec3d(-1.19, 0.69, -0.75), new Vec3d(1.19, 0.69, -0.75), new Vec3d(-1.81, 0.71, -0.34),
+                    new Vec3d(1.81, 0.71, -0.34), new Vec3d(-2.06, 0.72, -0.28), new Vec3d(2.06, 0.72, -0.28)},
+            720, 2.2f, 12.0f, 0.625, 3.5),
+    /** The fastest plane, long range escort fighter (P-51 style): six heavy machine guns. */
+    FIGHTER_MID("plane_fighter_mid", "Escort Fighter",
+            2.8, 0.8, 0.58, 0.034, 3.9f, 3.8f, 74.0f, 55.0f, 0, 0, 9.0f, 11.0f, 0.938f, 2.8f, 1.7f,
+            new Vec3d[]{new Vec3d(0.0, 1.36, 1.03)},
+            new Vec3d(0.0, 0.4, 0.0),
+            new Vec3d[]{new Vec3d(0.0, 0.94, -1.56)},
+            new Vec3d[]{new Vec3d(-1.44, 0.74, -0.44), new Vec3d(1.44, 0.74, -0.44), new Vec3d(-1.59, 0.75, -0.44),
+                    new Vec3d(1.59, 0.75, -0.44), new Vec3d(-1.75, 0.76, -0.44), new Vec3d(1.75, 0.76, -0.44)},
+            840, 2.6f, 10.0f, 0.625, 3.55),
+    /** Tough fighter-bomber (P-47 style): eight heavy machine guns and two 250 kg bombs under the wings. */
+    FIGHTER_HEAVY("plane_fighter_heavy", "Fighter-Bomber",
+            2.5, 0.84, 0.62, 0.031, 3.3f, 3.2f, 70.0f, 80.0f, 500, 2, 9.5f, 12.0f, 1.0f, 3.0f, 1.8f,
+            new Vec3d[]{new Vec3d(0.0, 1.44, 0.66)},
+            new Vec3d(0.0, 0.49, 0.25),
+            new Vec3d[]{new Vec3d(0.0, 1.0, -1.70)},
+            new Vec3d[]{new Vec3d(-1.5, 0.79, -0.53), new Vec3d(1.5, 0.79, -0.53), new Vec3d(-1.66, 0.8, -0.53),
+                    new Vec3d(1.66, 0.8, -0.53), new Vec3d(-1.81, 0.81, -0.53), new Vec3d(1.81, 0.81, -0.53),
+                    new Vec3d(-1.97, 0.83, -0.53), new Vec3d(1.97, 0.83, -0.53)},
+            1200, 2.6f, 8.0f, 0.625, 3.9);
 
     public final String model;
     public final String displayName;
@@ -60,10 +90,43 @@ public enum PlaneType {
     public final Vec3d[] seats;
     public final Vec3d bay;
     public final Vec3d[] props;
+    /** 0.6: muzzles of the guns, in left/right pairs (empty for bombers). */
+    public final Vec3d[] guns;
+    /** Rounds carried (all guns together). */
+    public final int ammo;
+    /** Damage of one bullet. */
+    public final float gunDamage;
+    /** Blocks per metre of the model (for the km/h of the speed gauge). */
+    public final double scale;
+    /** From the fuselage axis to the wing tip, in blocks. */
+    public final double halfSpan;
 
     PlaneType(String model, String displayName, double maxSpeed, double takeoffSpeed, double stallSpeed, double accel,
               float pitchRate, float turnRate, float rollMax, float health, int capacityKg, int maxBombs, float cameraDistance,
               float groundPitch, float axisY, float width, float height, Vec3d[] seats, Vec3d bay, Vec3d[] props) {
+        this(model, displayName, maxSpeed, takeoffSpeed, stallSpeed, accel, pitchRate, turnRate, rollMax, health, capacityKg, maxBombs,
+                cameraDistance, groundPitch, axisY, width, height, seats, bay, props, new Vec3d[0], 0, 0.0f,
+                switch (model) {
+                    case "plane_dive" -> 7.0f;
+                    case "plane_medium" -> 4.0f;
+                    default -> 2.6f;
+                },
+                switch (model) {
+                    case "plane_dive" -> 0.625;
+                    case "plane_medium" -> 0.5625;
+                    default -> 0.5;
+                },
+                switch (model) {
+                    case "plane_dive" -> 4.1;
+                    case "plane_medium" -> 6.0;
+                    default -> 8.1;
+                });
+    }
+
+    PlaneType(String model, String displayName, double maxSpeed, double takeoffSpeed, double stallSpeed, double accel,
+              float pitchRate, float turnRate, float rollMax, float health, int capacityKg, int maxBombs, float cameraDistance,
+              float groundPitch, float axisY, float width, float height, Vec3d[] seats, Vec3d bay, Vec3d[] props,
+              Vec3d[] guns, int ammo, float gunDamage, float rollRate, double scale, double halfSpan) {
         this.model = model;
         this.displayName = displayName;
         this.maxSpeed = maxSpeed;
@@ -73,12 +136,7 @@ public enum PlaneType {
         this.pitchRate = pitchRate;
         this.turnRate = turnRate;
         this.rollMax = rollMax;
-        this.rollRate = switch (model) {
-            case "plane_dive" -> 7.0f;
-            case "plane_medium" -> 4.0f;
-            case "plane_heavy" -> 2.6f;
-            default -> 10.0f;
-        };
+        this.rollRate = rollRate;
         this.diveBrakes = model.equals("plane_dive");
         this.health = health;
         this.capacityKg = capacityKg;
@@ -91,6 +149,20 @@ public enum PlaneType {
         this.seats = seats;
         this.bay = bay;
         this.props = props;
+        this.guns = guns;
+        this.ammo = ammo;
+        this.gunDamage = gunDamage;
+        this.scale = scale;
+        this.halfSpan = halfSpan;
+    }
+
+    public boolean fighter() {
+        return guns.length > 0;
+    }
+
+    /** Bombs hang under the wings and drop straight away (no bomb bay doors, no yoke). */
+    public boolean wingBombs() {
+        return fighter();
     }
 
     public double cruiseSpeed() {

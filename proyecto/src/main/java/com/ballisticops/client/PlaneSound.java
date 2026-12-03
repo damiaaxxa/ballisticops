@@ -16,7 +16,7 @@ import net.minecraft.util.math.Vec3d;
  * and the wind in the cockpit for whoever is on board.
  */
 public class PlaneSound extends MovingSoundInstance {
-    public enum Kind { ENGINE, ENGINE_FAR, SIREN, WIND }
+    public enum Kind { ENGINE, ENGINE_FAR, SIREN, WIND, GUNS, GUNS_FAR }
 
     /** Speed of sound in blocks per tick. */
     private static final double SOUND_SPEED = 17.0;
@@ -38,6 +38,8 @@ public class PlaneSound extends MovingSoundInstance {
             case ENGINE_FAR -> ModSounds.PROP_ENGINE_FAR.value();
             case SIREN -> ModSounds.DIVE_SIREN.value();
             case WIND -> ModSounds.COCKPIT_WIND.value();
+            case GUNS -> ModSounds.GUN_FIRE.value();
+            case GUNS_FAR -> ModSounds.GUN_FAR.value();
         }, SoundCategory.NEUTRAL, SoundInstance.createRandom());
         this.plane = plane;
         this.kind = kind;
@@ -70,6 +72,8 @@ public class PlaneSound extends MovingSoundInstance {
             case DIVE -> 320.0f;
             case MEDIUM -> 420.0f;
             case HEAVY -> 520.0f;
+            case FIGHTER_LIGHT, FIGHTER_MID -> 340.0f;
+            case FIGHTER_HEAVY -> 380.0f;
         };
     }
 
@@ -105,6 +109,10 @@ public class PlaneSound extends MovingSoundInstance {
                     case DIVE -> 1.0f;
                     case MEDIUM -> 0.9f;
                     case HEAVY -> 0.82f;
+                    // inline V12s run faster and sing higher than the radials
+                    case FIGHTER_LIGHT -> 1.18f;
+                    case FIGHTER_MID -> 1.12f;
+                    case FIGHTER_HEAVY -> 0.94f;
                 };
                 float rpm = plane.rpm;
                 // close: the full rough engine; a few hundred blocks off: only the deep drone is left
@@ -120,12 +128,23 @@ public class PlaneSound extends MovingSoundInstance {
                 target = diving ? (float) MathHelper.clamp((plane.speed() - 1.2) / 0.8, 0.2, 1.0) * (aboard ? 0.7f : far) : 0.0f;
                 basePitch = (float) (0.75 + (plane.speed() - 1.2) * 0.35);
             }
+            case GUNS, GUNS_FAR -> {
+                boolean firing = plane.flag(PlaneEntity.F_GUNS);
+                float gunRange = kind == Kind.GUNS ? 260.0f : 720.0f;
+                float g = (float) MathHelper.clamp(1.0 - d / gunRange, 0.0, 1.0);
+                float mix = kind == Kind.GUNS ? (aboard ? 1.0f : (float) (1.0 - smooth(60.0, 200.0, d))) : (aboard ? 0.0f : (float) smooth(30.0, 140.0, d));
+                target = firing ? (aboard ? 0.75f : g * g) * mix : 0.0f;
+                basePitch = plane.type == PlaneType.FIGHTER_LIGHT ? 1.12f : plane.type == PlaneType.FIGHTER_HEAVY ? 0.94f : 1.0f;
+                // guns start and stop at once
+                level = firing ? target : level * 0.4f;
+                if (!firing && level < 0.01f) this.setDone();
+            }
             default -> {
                 target = aboard ? (float) MathHelper.clamp((plane.speed() - 0.25) / 1.8, 0.0, 0.55) : 0.0f;
                 basePitch = (float) (0.7 + plane.speed() * 0.25);
             }
         }
-        level += (target - level) * 0.12f;
+        if (kind != Kind.GUNS && kind != Kind.GUNS_FAR) level += (target - level) * 0.12f;
         if (!this.relative) {
             this.x = p.x;
             this.y = p.y;

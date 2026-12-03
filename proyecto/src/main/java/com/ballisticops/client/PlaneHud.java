@@ -36,11 +36,17 @@ public final class PlaneHud {
         long time = mc.world != null ? mc.world.getTime() : 0;
         boolean blink = (time / 6) % 2 == 0;
 
-        if (pilot) {
+        if (pilot && t.fighter()) {
+            // 0.6 gunsight: where the guns converge
+            int[] g = project(mc, plane.gunAim(), w, h);
+            if (g != null) gunsight(ctx, g[0], g[1], plane.flag(PlaneEntity.F_JAMMED) ? 0xE0FF5040 : plane.ammo() <= 0 ? 0x90A0A0A0 : 0xE070FF70);
+        } else if (pilot) {
             // where the nose points
             Vec3d nose = plane.getEntityPos().add(0.0, t.axisY, 0.0).add(Vec3d.fromPolar(plane.getPitch(), plane.getYaw()).multiply(150.0));
             int[] n = project(mc, nose, w, h);
             if (n != null) ring(ctx, n[0], n[1], 7, 0xC0FFFFFF);
+        }
+        if (pilot) {
             // where the next bomb lands
             List<BombType> bombs = plane.bombs();
             if (!bombs.isEmpty() && plane.airborne()) {
@@ -58,15 +64,17 @@ public final class PlaneHud {
 
         // instrument panel, bottom left
         int x = 8;
-        int y = h - 92;
-        ctx.fill(x - 4, y - 4, x + 170, y + 84, 0x90101410);
+        boolean guns = t.fighter();
+        int extra = guns ? (t.maxBombs > 0 ? 24 : 12) : 0;
+        int y = h - 92 - extra;
+        ctx.fill(x - 4, y - 4, x + 170, y + 84 + extra, 0x90101410);
         ctx.fill(x - 4, y - 4, x + 170, y - 3, 0xFF6A7A5A);
         ctx.drawText(tr, t.displayName.toUpperCase(), x, y, 0xFFE8D890, false);
         if (pilot) {
             String mode = PlaneClient.freeMode ? "FREE FLIGHT [V]" : "MOUSE AIM [V]";
             ctx.drawText(tr, mode, x + 166 - tr.getWidth(mode), y, 0xFF9AB0C0, false);
         }
-        double kmh = plane.speed() * 20.0 / (t == PlaneType.DIVE ? 0.625 : t == PlaneType.MEDIUM ? 0.5625 : 0.5) * 3.6;
+        double kmh = plane.speed() * 20.0 / t.scale * 3.6;
         World world = plane.getEntityWorld();
         int ground = world.getTopY(Heightmap.Type.MOTION_BLOCKING, MathHelper.floor(plane.getX()), MathHelper.floor(plane.getZ()));
         int agl = (int) Math.max(0, plane.getY() - ground);
@@ -77,7 +85,23 @@ public final class PlaneHud {
         String gear = plane.gearUp() ? "GEAR UP" : "GEAR DOWN";
         String brk = plane.brakes() ? (t == PlaneType.DIVE ? "  DIVE BRAKES" : "  FLAPS") : "";
         ctx.drawText(tr, gear + brk, x, y + 58, plane.gearUp() ? 0xFF90A0B0 : 0xFF70E070, false);
-        ctx.drawText(tr, bombText(plane), x, y + 70, 0xFFFFC060, false);
+        if (guns) {
+            int ammo = plane.ammo();
+            boolean jam = plane.flag(PlaneEntity.F_JAMMED);
+            ctx.drawText(tr, "GUNS " + ammo, x, y + 70, ammo <= 0 ? 0xFFFF5040 : ammo < t.ammo / 5 ? 0xFFFFB040 : 0xFFFFFFFF, false);
+            int bx = x + 64;
+            int bw = 66;
+            float heat = plane.heat();
+            ctx.drawText(tr, "HEAT", bx, y + 70, 0xFFC0C0C0, false);
+            ctx.fill(bx + 26, y + 70, bx + 26 + bw, y + 78, 0xFF202020);
+            int col = jam ? 0xFFFF3020 : heat > 0.7f ? 0xFFFF8020 : 0xFFD0C060;
+            ctx.fill(bx + 26, y + 70, bx + 26 + (int) (bw * MathHelper.clamp(heat, 0.0f, 1.0f)), y + 78, col);
+            if (t.maxBombs > 0) ctx.drawText(tr, bombText(plane), x, y + 82, 0xFFFFC060, false);
+            if (pilot && jam && blink) ctx.drawCenteredTextWithShadow(tr, "GUNS OVERHEATED", w / 2, h / 2 + 54, 0xFFFF5040);
+            else if (pilot && ammo <= 0 && plane.airborne() && blink) ctx.drawCenteredTextWithShadow(tr, "OUT OF AMMO", w / 2, h / 2 + 54, 0xFFFF5040);
+        } else {
+            ctx.drawText(tr, bombText(plane), x, y + 70, 0xFFFFC060, false);
+        }
 
         // warnings
         if (pilot && plane.airborne()) {
@@ -124,6 +148,22 @@ public final class PlaneHud {
         }
         ctx.fill(cx - r - 4, cy, cx - r, cy + 1, col);
         ctx.fill(cx + r + 1, cy, cx + r + 5, cy + 1, col);
+    }
+
+    /** Reflector gunsight: a ring with a centre dot and four pips. */
+    private static void gunsight(DrawContext ctx, int cx, int cy, int col) {
+        int r = 12;
+        for (int i = 0; i < 32; i++) {
+            double a = i * Math.PI * 2 / 32;
+            int px = cx + (int) Math.round(Math.cos(a) * r);
+            int py = cy + (int) Math.round(Math.sin(a) * r);
+            ctx.fill(px, py, px + 1, py + 1, col);
+        }
+        ctx.fill(cx, cy, cx + 1, cy + 1, col);
+        ctx.fill(cx - r - 5, cy, cx - r - 1, cy + 1, col);
+        ctx.fill(cx + r + 2, cy, cx + r + 6, cy + 1, col);
+        ctx.fill(cx, cy - r - 5, cx + 1, cy - r - 1, col);
+        ctx.fill(cx, cy + r + 2, cx + 1, cy + r + 6, col);
     }
 
     private static void diamond(DrawContext ctx, int cx, int cy, int r, int col) {

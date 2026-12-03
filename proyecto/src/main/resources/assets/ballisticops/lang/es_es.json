@@ -160,5 +160,14 @@
   "subtitles.ballisticops.flak_fire": "Dispara el antiaéreo",
   "subtitles.ballisticops.flak_burst": "Estalla un proyectil antiaéreo",
   "subtitles.ballisticops.explosion_distant": "Explosión a lo lejos",
-  "key.ballisticops.flight_mode": "Modo de vuelo: libre / apuntar"
+  "key.ballisticops.flight_mode": "Modo de vuelo: libre / apuntar",
+  "item.ballisticops.plane_fighter_light": "Caza ligero",
+  "item.ballisticops.plane_fighter_mid": "Caza de escolta",
+  "item.ballisticops.plane_fighter_heavy": "Cazabombardero",
+  "entity.ballisticops.plane_fighter_light": "Caza ligero",
+  "entity.ballisticops.plane_fighter_mid": "Caza de escolta",
+  "entity.ballisticops.plane_fighter_heavy": "Cazabombardero",
+  "subtitles.ballisticops.gun_fire": "Disparan ametralladoras",
+  "subtitles.ballisticops.gun_overheat": "Armas recalentadas",
+  "subtitles.ballisticops.bullet_hit": "Impacto de bala"
 }

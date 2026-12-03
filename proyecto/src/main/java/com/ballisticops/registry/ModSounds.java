@@ -76,6 +76,11 @@ public final class ModSounds {
     // 0.5 patch: explosions heard from very far away
     public static final RegistryEntry.Reference<SoundEvent> EXPLOSION_DISTANT = register("explosion_distant");
     public static final RegistryEntry.Reference<SoundEvent> EXPLOSION_VERY_FAR = register("explosion_very_far");
+    // 0.6 fighters
+    public static final RegistryEntry.Reference<SoundEvent> GUN_FIRE = register("gun_fire");
+    public static final RegistryEntry.Reference<SoundEvent> GUN_FAR = register("gun_far");
+    public static final RegistryEntry.Reference<SoundEvent> GUN_OVERHEAT = register("gun_overheat");
+    public static final RegistryEntry.Reference<SoundEvent> BULLET_HIT = register("bullet_hit");
 
     private ModSounds() {
     }

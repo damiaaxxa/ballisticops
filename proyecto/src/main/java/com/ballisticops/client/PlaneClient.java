@@ -30,6 +30,8 @@ public final class PlaneClient implements PlaneEntity.ClientHook {
     private static float stickRoll;
 
     private static final Random RNG = Random.create();
+    /** Glow sprite for the tracers (captured when the particle textures load). */
+    public static net.minecraft.client.particle.SpriteProvider glowSprites;
 
     private float aimYaw;
     private float aimPitch;
@@ -41,6 +43,9 @@ public final class PlaneClient implements PlaneEntity.ClientHook {
         PlaneSound engineFar;
         PlaneSound siren;
         PlaneSound wind;
+        PlaneSound guns;
+        PlaneSound gunsFar;
+        int volley;
         boolean wasAirborne;
         float lastYaw;
         float lastPitch;
@@ -86,6 +91,12 @@ public final class PlaneClient implements PlaneEntity.ClientHook {
     public static boolean capturesMouse(ClientPlayerEntity p) {
         return freeMode && p.getVehicle() instanceof PlaneEntity plane && plane.getControllingPassenger() == p
                 && !(freeLook != null && freeLook.isPressed());
+    }
+
+    /** The chase camera of free flight is on: the vanilla crosshair means nothing there. */
+    public static boolean hidesCrosshair() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        return mc.player != null && capturesMouse(mc.player) && !mc.options.getPerspective().isFirstPerson();
     }
 
     /** Mouse movement (already scaled by sensitivity and invert-Y) pushed into the virtual stick. */
@@ -163,7 +174,7 @@ public final class PlaneClient implements PlaneEntity.ClientHook {
                 st.engineFar = new PlaneSound(plane, PlaneSound.Kind.ENGINE_FAR);
                 sm.play(st.engineFar);
             }
-            if (plane.type != PlaneType.DIVE && (st.engine2 == null || st.engine2.isDone())) {
+            if (plane.type.props.length > 1 && (st.engine2 == null || st.engine2.isDone())) {
                 st.engine2 = new PlaneSound(plane, PlaneSound.Kind.ENGINE, 1.023f);
                 sm.play(st.engine2);
             }
@@ -177,7 +188,42 @@ public final class PlaneClient implements PlaneEntity.ClientHook {
             st.wind = new PlaneSound(plane, PlaneSound.Kind.WIND);
             sm.play(st.wind);
         }
+        if (plane.type.fighter() && plane.flag(PlaneEntity.F_GUNS)) {
+            if (st.guns == null || st.guns.isDone()) {
+                st.guns = new PlaneSound(plane, PlaneSound.Kind.GUNS);
+                sm.play(st.guns);
+            }
+            if (st.gunsFar == null || st.gunsFar.isDone()) {
+                st.gunsFar = new PlaneSound(plane, PlaneSound.Kind.GUNS_FAR);
+                sm.play(st.gunsFar);
+            }
+            if (plane.age % 2 == 0) tracers(mc, plane, st);
+        }
         effects(plane, st);
+    }
+
+    /** Same cadence and aim as the server's guns: one pair of guns every two ticks, converging on the gunsight. */
+    private static void tracers(MinecraftClient mc, PlaneEntity plane, State st) {
+        PlaneType t = plane.type;
+        int pairs = t.guns.length / 2;
+        int k = st.volley++ % pairs;
+        Vec3d aim = plane.gunAim();
+        Vec3d pv = new Vec3d(plane.getX() - plane.lastX, plane.getY() - plane.lastY, plane.getZ() - plane.lastZ);
+        Vec3d fwd = plane.forward();
+        for (int side = 0; side < 2; side++) {
+            Vec3d m = plane.muzzle(k * 2 + side);
+            // muzzle flash and a wisp of gun smoke
+            Vec3d f = m.add(fwd.multiply(0.35));
+            ClientFx.spawn(ModParticles.SPARK, f.x, f.y, f.z, fwd.x * 0.3 + pv.x, fwd.y * 0.3 + pv.y, fwd.z * 0.3 + pv.z);
+            if (RNG.nextInt(3) == 0) ClientFx.spawn(ModParticles.TRAIL_THIN, m.x, m.y, m.z, pv.x * 0.3, 0.0, pv.z * 0.3);
+            if (glowSprites == null || mc.world == null) continue;
+            Vec3d dir = aim.subtract(m).normalize();
+            dir = dir.add(RNG.nextGaussian() * 0.006, RNG.nextGaussian() * 0.006, RNG.nextGaussian() * 0.006).normalize();
+            Vec3d v = dir.multiply(com.ballisticops.vehicle.Bullets.SPEED).add(pv);
+            Vec3d start = m.add(dir.multiply(0.6));
+            mc.particleManager.addParticle(new com.ballisticops.client.particle.TracerParticle(mc.world, start.x, start.y, start.z,
+                    v.x, v.y, v.z, glowSprites.getSprite(RNG), com.ballisticops.vehicle.Bullets.LIFE, 0.16f, 7.0f, 1.0f, 0.86f, 0.5f));
+        }
     }
 
     private static float approach(float v, float t, float step) {
@@ -236,11 +282,7 @@ public final class PlaneClient implements PlaneEntity.ClientHook {
     }
 
     public static double halfSpan(PlaneType t) {
-        return switch (t) {
-            case DIVE -> 4.1;
-            case MEDIUM -> 6.0;
-            case HEAVY -> 8.1;
-        };
+        return t.halfSpan;
     }
 
     // ------------------------------------------------------------------ bombs

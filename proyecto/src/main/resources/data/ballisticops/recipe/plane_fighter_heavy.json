@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DGD",
+    "WFW",
+    "DPD"
+  ],
+  "key": {
+    "D": "minecraft:dispenser",
+    "G": "minecraft:glass_pane",
+    "W": "minecraft:iron_block",
+    "F": "ballisticops:airframe_medium",
+    "P": "minecraft:piston"
+  },
+  "result": {
+    "id": "ballisticops:plane_fighter_heavy",
+    "count": 1
+  }
+}

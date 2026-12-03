@@ -484,6 +484,112 @@ def far_explosions():
     explosion_very_far(2200, 'explosion_very_far')
     explosion_very_far(2250, 'explosion_very_far2')
 
+# ====================================================================== 0.6: fighter guns
+
+def _shot(r, heavy=True):
+    """One round of an aircraft machine gun heard close: the muzzle crack, the barrel blast and the bolt clack."""
+    n = int(0.16 * SR)
+    t = np.arange(n) / SR
+    crack = hp(r.standard_normal(n), 1800) * np.exp(-t / 0.0022) * 1.4
+    body = bp(r.standard_normal(n), 180 if heavy else 260, 3200) * np.exp(-t / (0.018 if heavy else 0.012)) * 1.3
+    thump = np.sin(2 * np.pi * (70 if heavy else 95) * t) * np.exp(-t / 0.028) * (0.9 if heavy else 0.5)
+    clack = bp(r.standard_normal(n), 2500, 6000) * np.exp(-np.maximum(t - 0.004, 0) / 0.004) * (t > 0.004) * 0.35
+    return crack + body + thump + clack
+
+
+def _volley_loop(seed, guns, rate, length, heavy, jitter=0.004):
+    """Several guns firing unsynchronised, laid on a circular buffer so the loop has no seam."""
+    r = np.random.default_rng(seed)
+    n = int(length * SR)
+    x = np.zeros(n)
+    for g in range(guns):
+        per = length / round(rate * length)
+        phase = r.uniform(0, per)
+        k = 0
+        while True:
+            t0 = phase + k * per + r.uniform(-jitter, jitter)
+            if t0 >= length: break
+            s = _shot(r, heavy) * r.uniform(0.75, 1.0) * (1.0 if g < 2 else 0.8)
+            i = int(t0 * SR) % n
+            m = len(s)
+            end = i + m
+            if end <= n:
+                x[i:end] += s
+            else:
+                x[i:] += s[:n - i]
+                x[:end - n] += s[n - i:]
+            k += 1
+    return x
+
+
+def gun_fire():
+    """Wing machine guns of a WWII fighter, close: a hard, ripping rattle (1.2 s seamless loop)."""
+    x = _volley_loop(3001, 6, 12.5, 1.2, True)
+    # the airframe hums with the recoil
+    n = len(x)
+    t = np.arange(n) / SR
+    hum = lp(shaped_noise(n, [(40, 0), (120, 0), (400, -10), (1500, -26)], 3002), 600) * 0.25
+    write('gun_fire', softclip(norm(x + hum) * 1.6, 1.4))
+
+
+def gun_far():
+    """The same guns a few hundred blocks away: a dull, fast 'thud-thud' rattle with a short echo."""
+    x = _volley_loop(3101, 6, 12.5, 1.2, True, jitter=0.006)
+    x = lp(x, 900, 3)
+    n = len(x)
+    # short echo from the ground, circular
+    ir_n = int(0.35 * SR)
+    ir = np.random.default_rng(3102).standard_normal(ir_n) * np.exp(-np.arange(ir_n) / SR / 0.09) * 0.03
+    ir[0] = 1.0
+    X = np.fft.rfft(x)
+    I = np.fft.rfft(np.pad(ir, (0, n - ir_n)))
+    y = np.fft.irfft(X * I, n)
+    y = lp(hp(y, 40), 700, 2)
+    write('gun_far', softclip(norm(y) * 1.4, 1.2))
+
+
+def gun_overheat():
+    """Barrels too hot: a hiss of cooling metal and a dry clank of the jammed bolts."""
+    n = int(1.6 * SR)
+    t = np.arange(n) / SR
+    hiss = hp(shaped_noise(n, [(1000, -12), (4000, 0), (9000, -2), (15000, -10)], 3201), 1500) * \
+        np.clip(t / 0.05, 0, 1) * np.exp(-t / 0.6) * 0.5
+    r = np.random.default_rng(3202)
+    clank = np.zeros(n)
+    for t0 in (0.02, 0.09):
+        i = int(t0 * SR)
+        m = int(0.25 * SR)
+        tt = np.arange(m) / SR
+        ring = sum(np.sin(2 * np.pi * f * tt + r.uniform(0, 6)) * a for f, a in ((1840, 1.0), (2730, 0.6), (4110, 0.35)))
+        clank[i:i + m] += ring * np.exp(-tt / 0.05) * 0.5 + bp(r.standard_normal(m), 800, 5000) * np.exp(-tt / 0.006)
+    write('gun_overheat', softclip(hiss + clank, 1.2))
+
+
+def bullet_hit():
+    """A heavy bullet striking stone or metal: a sharp snap and a short ricochet whine."""
+    for k in range(3):
+        r = np.random.default_rng(3300 + k)
+        n = int(0.5 * SR)
+        t = np.arange(n) / SR
+        snap = hp(r.standard_normal(n), 1200) * np.exp(-t / 0.004) * 1.2
+        thud = bp(r.standard_normal(n), 150, 1500) * np.exp(-t / 0.02) * 0.8
+        x = snap + thud
+        if k > 0:
+            f0 = r.uniform(1800, 2600)
+            f = f0 * (1.0 - 0.35 * t / 0.4)
+            ph = 2 * np.pi * np.cumsum(f) / SR
+            whine = np.sin(ph) * np.clip((t - 0.01) / 0.02, 0, 1) * np.exp(-np.maximum(t - 0.03, 0) / 0.12) * 0.35 * (t > 0.01)
+            x = x + whine
+        write('bullet_hit%s' % ('' if k == 0 else str(k + 1)), softclip(x, 1.2))
+
+
+def guns():
+    gun_fire()
+    gun_far()
+    gun_overheat()
+    bullet_hit()
+
+
 if __name__ == '__main__':
     which = sys.argv[1:] or ['rocket_loop', 'rocket_far', 'liftoff_roar', 'launch_ignition', 'sonic_boom', 'flyby_whoosh',
                              'relay_sequence', 'hydraulics', 'vapor_vent']

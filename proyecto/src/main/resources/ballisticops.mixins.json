@@ -8,7 +8,8 @@
     "client.SoundSystemMixin",
     "client.CameraMixin",
     "client.EntityRenderManagerMixin",
-    "client.MouseStickMixin"
+    "client.MouseStickMixin",
+    "client.PilotAttackMixin"
   ],
   "injectors": {
     "defaultRequire": 0

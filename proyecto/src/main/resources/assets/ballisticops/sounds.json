@@ -529,5 +529,44 @@
         "name": "ballisticops:explosion_very_far2"
       }
     ]
+  },
+  "gun_fire": {
+    "subtitle": "subtitles.ballisticops.gun_fire",
+    "sounds": [
+      {
+        "name": "ballisticops:gun_fire",
+        "stream": false
+      }
+    ]
+  },
+  "gun_far": {
+    "subtitle": "subtitles.ballisticops.gun_fire",
+    "sounds": [
+      {
+        "name": "ballisticops:gun_far"
+      }
+    ]
+  },
+  "gun_overheat": {
+    "subtitle": "subtitles.ballisticops.gun_overheat",
+    "sounds": [
+      {
+        "name": "ballisticops:gun_overheat"
+      }
+    ]
+  },
+  "bullet_hit": {
+    "subtitle": "subtitles.ballisticops.bullet_hit",
+    "sounds": [
+      {
+        "name": "ballisticops:bullet_hit"
+      },
+      {
+        "name": "ballisticops:bullet_hit2"
+      },
+      {
+        "name": "ballisticops:bullet_hit3"
+      }
+    ]
   }
 }

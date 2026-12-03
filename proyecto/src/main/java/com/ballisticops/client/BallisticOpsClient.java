@@ -58,6 +58,9 @@ public class BallisticOpsClient implements ClientModInitializer {
         registerGeoEntity(ModEntities.PLANE_DIVE, ctx -> new PlaneRenderer<>(ctx, com.ballisticops.vehicle.PlaneType.DIVE));
         registerGeoEntity(ModEntities.PLANE_MEDIUM, ctx -> new PlaneRenderer<>(ctx, com.ballisticops.vehicle.PlaneType.MEDIUM));
         registerGeoEntity(ModEntities.PLANE_HEAVY, ctx -> new PlaneRenderer<>(ctx, com.ballisticops.vehicle.PlaneType.HEAVY));
+        registerGeoEntity(ModEntities.PLANE_FIGHTER_LIGHT, ctx -> new PlaneRenderer<>(ctx, com.ballisticops.vehicle.PlaneType.FIGHTER_LIGHT));
+        registerGeoEntity(ModEntities.PLANE_FIGHTER_MID, ctx -> new PlaneRenderer<>(ctx, com.ballisticops.vehicle.PlaneType.FIGHTER_MID));
+        registerGeoEntity(ModEntities.PLANE_FIGHTER_HEAVY, ctx -> new PlaneRenderer<>(ctx, com.ballisticops.vehicle.PlaneType.FIGHTER_HEAVY));
         registerGeoEntity(ModEntities.BOMB, ctx -> new BombRenderer<>(ctx));
         com.ballisticops.vehicle.PlaneEntity.CLIENT = PlaneClient.INSTANCE;
         com.ballisticops.missile.BombEntity.CLIENT_TICK = PlaneClient::bombTick;
@@ -77,7 +80,10 @@ public class BallisticOpsClient implements ClientModInitializer {
         particles.register(ModParticles.SHOCKWAVE, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.SHOCKWAVE));
         particles.register(ModParticles.FALLOUT, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.FALLOUT));
         particles.register(ModParticles.CONTRAIL, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.CONTRAIL));
-        particles.register(ModParticles.FAR_GLOW, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.FAR_GLOW));
+        particles.register(ModParticles.FAR_GLOW, sprites -> {
+            PlaneClient.glowSprites = sprites;
+            return new MegaParticle.Factory(sprites, MegaParticle.Style.FAR_GLOW);
+        });
         particles.register(ModParticles.FAR_TRAIL, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.FAR_TRAIL));
         particles.register(ModParticles.TRAIL, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.TRAIL));
         particles.register(ModParticles.MACH_DIAMOND, sprites -> new MegaParticle.Factory(sprites, MegaParticle.Style.MACH_DIAMOND));
@@ -162,6 +168,13 @@ public class BallisticOpsClient implements ClientModInitializer {
             FlashOverlay.render(context);
             EmpOverlay.render(context);
         });
+
+        // 0.6: in free flight the chase camera has its own gunsight / nose marker, the vanilla crosshair would lie
+        HudElementRegistry.replaceElement(net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.CROSSHAIR,
+                original -> (context, tickCounter) -> {
+                    if (PlaneClient.hidesCrosshair()) return;
+                    original.render(context, tickCounter);
+                });
 
         // Missile data in the item tooltip.
         ItemTooltipCallback.EVENT.register((stack, tooltipContext, tooltipType, lines) -> {

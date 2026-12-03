@@ -49,6 +49,9 @@ public final class ModEntities {
     public static final EntityType<PlaneEntity> PLANE_DIVE = plane("plane_dive", PlaneType.DIVE);
     public static final EntityType<PlaneEntity> PLANE_MEDIUM = plane("plane_medium", PlaneType.MEDIUM);
     public static final EntityType<PlaneEntity> PLANE_HEAVY = plane("plane_heavy", PlaneType.HEAVY);
+    public static final EntityType<PlaneEntity> PLANE_FIGHTER_LIGHT = plane("plane_fighter_light", PlaneType.FIGHTER_LIGHT);
+    public static final EntityType<PlaneEntity> PLANE_FIGHTER_MID = plane("plane_fighter_mid", PlaneType.FIGHTER_MID);
+    public static final EntityType<PlaneEntity> PLANE_FIGHTER_HEAVY = plane("plane_fighter_heavy", PlaneType.FIGHTER_HEAVY);
 
     public static final EntityType<BombEntity> BOMB = register("bomb",
             EntityType.Builder.<BombEntity>create(BombEntity::new, SpawnGroup.MISC)
@@ -70,6 +73,9 @@ public final class ModEntities {
             case DIVE -> PLANE_DIVE;
             case MEDIUM -> PLANE_MEDIUM;
             case HEAVY -> PLANE_HEAVY;
+            case FIGHTER_LIGHT -> PLANE_FIGHTER_LIGHT;
+            case FIGHTER_MID -> PLANE_FIGHTER_MID;
+            case FIGHTER_HEAVY -> PLANE_FIGHTER_HEAVY;
         };
     }
 

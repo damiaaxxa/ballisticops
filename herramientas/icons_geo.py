@@ -73,7 +73,7 @@ if __name__ == '__main__':
     G = ROOT + '/geckolib/models'
     T = ROOT + '/textures'
     air = T + '/entity/aircraft.png'
-    for name in ('plane_dive', 'plane_medium', 'plane_heavy'):
+    for name in ('plane_dive', 'plane_medium', 'plane_heavy', 'plane_fighter_light', 'plane_fighter_mid', 'plane_fighter_heavy'):
         f = faces_for(G + '/entity/%s.geo.json' % name, air, hide=('blur_1', 'blur_2', 'blur_3', 'blur_4'))
         icon(f, OUT + '/%s.png' % name, yaw=2.45, pitch=0.62)
     for name in ('bomb_250', 'bomb_500', 'bomb_incendiary', 'bomb_tallboy', 'bomb_grandslam', 'bomb_moab'):

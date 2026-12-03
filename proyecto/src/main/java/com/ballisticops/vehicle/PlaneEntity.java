@@ -69,6 +69,12 @@ public class PlaneEntity extends Entity implements GeoEntity {
     public static final int F_BURNING = 16;
     public static final int F_YOKE = 32;
     public static final int F_DEAD = 64;
+    /** 0.6 fighters: the guns are firing (set by the server, every client draws tracers and plays the guns). */
+    public static final int F_GUNS = 128;
+    /** Pilot holds the trigger (control packet only). */
+    public static final int F_TRIGGER = 256;
+    /** Guns overheated, cooling down. */
+    public static final int F_JAMMED = 512;
 
     private static final float RAD = MathHelper.RADIANS_PER_DEGREE;
 
@@ -79,6 +85,8 @@ public class PlaneEntity extends Entity implements GeoEntity {
     private static final TrackedData<Integer> FLAGS = DataTracker.registerData(PlaneEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<String> BOMBS = DataTracker.registerData(PlaneEntity.class, TrackedDataHandlerRegistry.STRING);
     /** 0.6: full 3D attitude (free flight: loops, rolls, inverted). */
+    private static final TrackedData<Integer> AMMO = DataTracker.registerData(PlaneEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Float> HEAT = DataTracker.registerData(PlaneEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<org.joml.Quaternionfc> ATTITUDE = DataTracker.registerData(PlaneEntity.class, TrackedDataHandlerRegistry.QUATERNION_F);
 
     /** What the pilot does this tick (the mouse look and the movement keys). */
@@ -148,11 +156,20 @@ public class PlaneEntity extends Entity implements GeoEntity {
     private int yokeTimer;
     private int deadTicks;
     private int smokeTimer;
+    // guns
+    private boolean fireInput;
+    private boolean trigger;
+    private float heat;
+    private int gunTimer;
+    private int volley;
+    private int rearmTicks;
+    private int noAmmoTimer;
 
     public PlaneEntity(EntityType<? extends PlaneEntity> entityType, World world, PlaneType type) {
         super(entityType, world);
         this.type = type;
         this.dataTracker.set(HEALTH, type.health);
+        this.dataTracker.set(AMMO, type.ammo);
         this.setNoGravity(true);
         this.setPitch(-type.groundPitch);
     }
@@ -166,6 +183,8 @@ public class PlaneEntity extends Entity implements GeoEntity {
         builder.add(FLAGS, 0);
         builder.add(BOMBS, "");
         builder.add(ATTITUDE, new Quaternionf());
+        builder.add(AMMO, 0);
+        builder.add(HEAT, 0.0f);
     }
 
     // ------------------------------------------------------------------ getters
@@ -214,6 +233,25 @@ public class PlaneEntity extends Entity implements GeoEntity {
 
     public boolean dead() {
         return flag(F_DEAD) || health() <= 0.0f;
+    }
+
+    public int ammo() {
+        return this.dataTracker.get(AMMO);
+    }
+
+    /** Gun barrel heat, 0..1 (1 = jammed). */
+    public float heat() {
+        return this.dataTracker.get(HEAT) / 100.0f;
+    }
+
+    /** World position of a gun muzzle. */
+    public Vec3d muzzle(int i) {
+        return toWorld(type.guns[i]);
+    }
+
+    /** The point ahead where the guns converge (the gunsight). */
+    public Vec3d gunAim() {
+        return toWorld(new Vec3d(0.0, type.axisY, -Bullets.convergence()));
     }
 
     public boolean engineRunning() {
@@ -324,9 +362,11 @@ public class PlaneEntity extends Entity implements GeoEntity {
         if (dead()) return ActionResult.SUCCESS;
         if (canAddPassenger(player) && player.startRiding(this)) {
             boolean pilot = getFirstPassenger() == player;
-            Fx.actionBar(player, Text.literal(pilot
-                    ? "Mouse: stick (V: mouse aim)  W/S: throttle  A/D: rudder  Ctrl: brakes  Space: bombs  C: look  Shift: bail out"
-                    : "You're aboard as crew. Shift: get out").formatted(Formatting.GRAY));
+            String help = type.fighter()
+                    ? "Mouse: stick (V: mouse aim)  Click: guns  W/S: throttle  A/D: rudder  Ctrl: flaps" + (type.maxBombs > 0 ? "  Space: bombs" : "")
+                    + "  C: look  Shift: bail out"
+                    : "Mouse: stick (V: mouse aim)  W/S: throttle  A/D: rudder  Ctrl: brakes  Space: bombs  C: look  Shift: bail out";
+            Fx.actionBar(player, Text.literal(pilot ? help : "You're aboard as crew. Shift: get out").formatted(Formatting.GRAY));
         }
         return ActionResult.SUCCESS;
     }
@@ -347,12 +387,19 @@ public class PlaneEntity extends Entity implements GeoEntity {
 
     /** Flak, explosions and crashes land here. */
     public void hurt(ServerWorld world, float amount) {
+        hurt(world, amount, true);
+    }
+
+    /** @param loud false for bullets (they make their own small hit sounds) */
+    public void hurt(ServerWorld world, float amount, boolean loud) {
         if (isRemoved() || amount <= 0.0f || flag(F_DEAD)) return;
         float h = Math.max(0.0f, health() - amount);
         this.dataTracker.set(HEALTH, h);
         Vec3d c = getEntityPos().add(0, type.axisY, 0);
-        Fx.soundAround(world, c, ModSounds.DEBRIS, 64, 0.6f, 1.3f);
-        Fx.particles(world, ModParticles.SPARK, c.x, c.y, c.z, 8, 0.8, 0.4, 0.8, 0.2, 128, false);
+        if (loud) {
+            Fx.soundAround(world, c, ModSounds.DEBRIS, 64, 0.6f, 1.3f);
+            Fx.particles(world, ModParticles.SPARK, c.x, c.y, c.z, 8, 0.8, 0.4, 0.8, 0.2, 128, false);
+        }
         if (h <= 0.0f) {
             setPlaneFlag(F_DEAD, true);
             setPlaneFlag(F_BURNING, true);
@@ -535,7 +582,8 @@ public class PlaneEntity extends Entity implements GeoEntity {
     }
 
     private int flagsForPacket() {
-        return (airborne ? F_AIRBORNE : 0) | (gearUp ? F_GEAR_UP : 0) | (brakes ? F_BRAKES : 0);
+        return (airborne ? F_AIRBORNE : 0) | (gearUp ? F_GEAR_UP : 0) | (brakes ? F_BRAKES : 0)
+                | (fireInput && type.fighter() ? F_TRIGGER : 0);
     }
 
     /** What the plane does with nobody at the controls: holds its heading while the nose slowly drops. */
@@ -563,6 +611,7 @@ public class PlaneEntity extends Entity implements GeoEntity {
         airborne = (flags & F_AIRBORNE) != 0;
         gearUp = (flags & F_GEAR_UP) != 0;
         brakes = (flags & F_BRAKES) != 0;
+        trigger = (flags & F_TRIGGER) != 0;
         publish();
         if (crashSpeed > 0.0f && this.getEntityWorld() instanceof ServerWorld world) crash(world, crashSpeed);
     }
@@ -571,6 +620,7 @@ public class PlaneEntity extends Entity implements GeoEntity {
 
     private void fly(PilotInput in, boolean piloted) {
         boolean dead = dead();
+        fireInput = in.fire();
         if (in.forward()) throttle = Math.min(1.0f, throttle + 0.02f);
         if (in.back()) throttle = Math.max(0.0f, throttle - 0.025f);
         if (dead || (!piloted && !airborne)) throttle = Math.max(0.0f, throttle - 0.05f);
@@ -738,7 +788,7 @@ public class PlaneEntity extends Entity implements GeoEntity {
         double low = type.stallSpeed * 0.6;
         float authority = (float) MathHelper.clamp((speed - low) / (cruise - low), 0.12, 1.0);
         boolean stalled = speed < type.stallSpeed;
-        float maxDive = type == PlaneType.DIVE ? 82.0f : 60.0f;
+        float maxDive = type == PlaneType.DIVE || type.fighter() ? 82.0f : 60.0f;
         // pitch: the nose follows the pilot's view
         float want = MathHelper.clamp(in.lookPitch(), -40.0f, maxDive);
         float dp = want - getPitch();
@@ -760,7 +810,7 @@ public class PlaneEntity extends Entity implements GeoEntity {
         if (brakes) drag *= type == PlaneType.DIVE ? 3.4 : 2.2;
         double pRad = newPitch * RAD;
         speed += thrust - drag * speed * speed + Math.sin(pRad) * 0.03 - Math.abs(yawRate) / type.turnRate * 0.0025;
-        speed = MathHelper.clamp(speed, 0.05, type.maxSpeed * (type == PlaneType.DIVE ? 1.55 : 1.35));
+        speed = MathHelper.clamp(speed, 0.05, type.maxSpeed * (type == PlaneType.DIVE ? 1.55 : type.fighter() ? 1.45 : 1.35));
         // below flying speed the wings stop lifting
         double deficit = Math.max(0.0, type.stallSpeed * 1.08 - speed) / type.stallSpeed;
         sink = sink * 0.85 + deficit * 0.12;
@@ -829,7 +879,12 @@ public class PlaneEntity extends Entity implements GeoEntity {
         boolean dropKey = pilot instanceof ServerPlayerEntity sp && sp.getPlayerInput().jump();
         List<BombType> list = bombs();
         if (dropTimer > 0) dropTimer--;
-        if (type == PlaneType.DIVE) {
+        if (type.wingBombs()) {
+            if (dropKey && airborne && !list.isEmpty() && dropTimer <= 0) {
+                release(world, list);
+                dropTimer = 12;
+            }
+        } else if (type == PlaneType.DIVE) {
             if (yokeTimer > 0) {
                 yokeTimer--;
                 if (yokeTimer == 6 && !list.isEmpty()) release(world, list);
@@ -867,6 +922,73 @@ public class PlaneEntity extends Entity implements GeoEntity {
             if (!airborne && deadTicks > 40) crash(world, 0.0);
         }
         if (smokeTimer > 0) smokeTimer--;
+        if (type.fighter()) guns(world, pilot);
+    }
+
+    // ------------------------------------------------------------------ 0.6 guns
+
+    private void guns(ServerWorld world, LivingEntity pilot) {
+        if (pilot == null) trigger = false;
+        boolean jammed = flag(F_JAMMED);
+        int ammo = ammo();
+        boolean firing = trigger && !jammed && ammo > 0 && !dead();
+        // barrels cool down, faster in the airstream
+        heat = Math.max(0.0f, heat - (firing ? 0.25f : 0.8f) - (airborne ? (float) speed * 0.06f : 0.0f));
+        if (firing && --gunTimer <= 0) {
+            gunTimer = 2;
+            fireVolley(world);
+            ammo = Math.max(0, ammo - 2);
+            this.dataTracker.set(AMMO, ammo);
+            heat += 2.4f;
+            if (heat >= 100.0f) {
+                heat = 100.0f;
+                setPlaneFlag(F_JAMMED, true);
+                firing = false;
+                Fx.soundAround(world, getEntityPos().add(0.0, type.axisY, 0.0), ModSounds.GUN_OVERHEAT, 48, 0.9f, 1.0f);
+                if (pilot instanceof PlayerEntity p) Fx.actionBar(p, Text.literal("Guns overheated! Let them cool down").formatted(Formatting.RED));
+            }
+        }
+        if (jammed && heat < 35.0f) {
+            setPlaneFlag(F_JAMMED, false);
+            if (pilot instanceof PlayerEntity p) Fx.actionBar(p, Text.literal("Guns ready").formatted(Formatting.GREEN));
+        }
+        if (Math.abs(heat - this.dataTracker.get(HEAT)) > 0.5f || (heat == 0.0f && this.dataTracker.get(HEAT) != 0.0f)) {
+            this.dataTracker.set(HEAT, heat);
+        }
+        setPlaneFlag(F_GUNS, firing);
+        if (trigger && ammo <= 0 && pilot instanceof PlayerEntity p && noAmmoTimer-- <= 0) {
+            noAmmoTimer = 40;
+            Fx.actionBar(p, Text.literal("Out of ammo! Land and stop to rearm").formatted(Formatting.RED));
+        }
+        // rearm on the ground, standing still
+        if (!airborne && speed < 0.05 && ammo < type.ammo && !dead()) {
+            if (++rearmTicks > 40) {
+                ammo = Math.min(type.ammo, ammo + Math.max(2, type.ammo / 100));
+                this.dataTracker.set(AMMO, ammo);
+                if (rearmTicks % 10 == 0) Fx.soundAround(world, getEntityPos().add(0, 1, 0), ModSounds.MISSILE_LOAD, 16, 0.25f, 1.6f);
+                if (pilot instanceof PlayerEntity p) {
+                    Fx.actionBar(p, Text.literal(ammo >= type.ammo ? "Guns rearmed (" + ammo + " rounds)" : "Rearming... " + ammo + "/" + type.ammo)
+                            .formatted(ammo >= type.ammo ? Formatting.GREEN : Formatting.YELLOW));
+                }
+            }
+        } else {
+            rearmTicks = 0;
+        }
+    }
+
+    /** One pair of guns (left and right) fires; the pairs take turns. */
+    private void fireVolley(ServerWorld world) {
+        int pairs = type.guns.length / 2;
+        int k = volley++ % pairs;
+        Vec3d aim = gunAim();
+        Vec3d planeVel = this.getMovement();
+        for (int side = 0; side < 2; side++) {
+            Vec3d m = muzzle(k * 2 + side);
+            Vec3d dir = aim.subtract(m).normalize();
+            dir = dir.add(world.getRandom().nextGaussian() * 0.006, world.getRandom().nextGaussian() * 0.006,
+                    world.getRandom().nextGaussian() * 0.006).normalize();
+            Bullets.fire(world, m.add(dir.multiply(0.4)), dir.multiply(Bullets.SPEED).add(planeVel), this, type.gunDamage);
+        }
     }
 
     /** Drops the next bomb out of the bay. */
@@ -874,7 +996,9 @@ public class PlaneEntity extends Entity implements GeoEntity {
         if (list.isEmpty()) return;
         BombType b = list.remove(0);
         setBombs(list);
-        Vec3d at = toWorld(type.bay.add(type == PlaneType.HEAVY ? (list.size() % 2 == 0 ? 0.18 : -0.18) : 0.0, -0.3, 0.0));
+        Vec3d at = type.wingBombs()
+                ? toWorld(type.bay.add(list.isEmpty() ? -1.25 : 1.25, -0.25, 0.0))
+                : toWorld(type.bay.add(type == PlaneType.HEAVY ? (list.size() % 2 == 0 ? 0.18 : -0.18) : 0.0, -0.3, 0.0));
         Vec3d vel = this.getMovement();
         if (vel.lengthSquared() < 1.0e-4) vel = Vec3d.fromPolar(getPitch(), getYaw()).multiply(speed);
         BombEntity bomb = new BombEntity(ModEntities.BOMB, world);
@@ -898,7 +1022,7 @@ public class PlaneEntity extends Entity implements GeoEntity {
         this.removeAllPassengers();
         for (Entity e : crew) e.damage(world, world.getDamageSources().flyIntoWall(), (float) (8.0 + impact * 10.0));
         this.discard();
-        float power = type == PlaneType.HEAVY ? 6.0f : type == PlaneType.MEDIUM ? 5.0f : 4.0f;
+        float power = type == PlaneType.HEAVY ? 6.0f : type == PlaneType.MEDIUM ? 5.0f : type.fighter() ? 3.5f : 4.0f;
         world.createExplosion(null, c.x, c.y, c.z, power, true,
                 ServerConfig.blockDamage() ? World.ExplosionSourceType.BLOCK : World.ExplosionSourceType.NONE);
         if (kg >= 250) {
@@ -921,6 +1045,7 @@ public class PlaneEntity extends Entity implements GeoEntity {
         airborne = view.getInt("Airborne", 0) == 1;
         speed = view.getDouble("Speed", 0.0);
         throttle = view.getFloat("Throttle", 0.0f);
+        this.dataTracker.set(AMMO, view.getInt("Ammo", type.ammo));
         publish();
     }
 
@@ -931,6 +1056,7 @@ public class PlaneEntity extends Entity implements GeoEntity {
         view.putInt("Airborne", airborne ? 1 : 0);
         view.putDouble("Speed", speed);
         view.putFloat("Throttle", throttle);
+        view.putInt("Ammo", ammo());
     }
 
     @Override

@@ -160,5 +160,14 @@
   "subtitles.ballisticops.flak_fire": "Flak gun fires",
   "subtitles.ballisticops.flak_burst": "Flak bursts",
   "subtitles.ballisticops.explosion_distant": "Distant explosion",
-  "key.ballisticops.flight_mode": "Flight mode: free / mouse aim"
+  "key.ballisticops.flight_mode": "Flight mode: free / mouse aim",
+  "item.ballisticops.plane_fighter_light": "Light Fighter",
+  "item.ballisticops.plane_fighter_mid": "Escort Fighter",
+  "item.ballisticops.plane_fighter_heavy": "Fighter-Bomber",
+  "entity.ballisticops.plane_fighter_light": "Light Fighter",
+  "entity.ballisticops.plane_fighter_mid": "Escort Fighter",
+  "entity.ballisticops.plane_fighter_heavy": "Fighter-Bomber",
+  "subtitles.ballisticops.gun_fire": "Machine guns fire",
+  "subtitles.ballisticops.gun_overheat": "Guns overheat",
+  "subtitles.ballisticops.bullet_hit": "Bullet hits"
 }

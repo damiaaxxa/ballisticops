@@ -79,7 +79,8 @@ public abstract class CameraMixin {
             double keep = Math.max(1.5, hit.getPos().distanceTo(center) - 0.4);
             want = center.add(d.multiply(keep / Math.max(len, 1.0E-4)));
         }
-        Quaternionf view = new Quaternionf(q).rotateX(-0.19f);
+        // fighters look along the guns (the gunsight sits near the middle), bombers look down a little more
+        Quaternionf view = new Quaternionf(q).rotateX(plane.type.fighter() ? -0.07f : -0.19f);
         setPos(want);
         rotation.set(view);
         horizontalPlane.set(0.0f, 0.0f, -1.0f).rotate(view);

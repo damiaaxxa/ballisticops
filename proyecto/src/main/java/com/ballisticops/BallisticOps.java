@@ -60,11 +60,13 @@ public class BallisticOps implements ModInitializer {
 
         ServerTickEvents.END_WORLD_TICK.register(ImpactManager::tick);
         ServerTickEvents.END_WORLD_TICK.register(com.ballisticops.missile.MissileKeeper::tick);
+        ServerTickEvents.END_WORLD_TICK.register(com.ballisticops.vehicle.Bullets::tick);
         ServerTickEvents.END_WORLD_TICK.register(com.ballisticops.util.TempLights::tick);
         ServerLifecycleEvents.SERVER_STOPPING.register(com.ballisticops.util.TempLights::clearAll);
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
             ImpactManager.clear();
             com.ballisticops.missile.MissileKeeper.clear();
+            com.ballisticops.vehicle.Bullets.clear();
             com.ballisticops.block.Jamming.clear();
             com.ballisticops.missile.Emp.clear();
         });

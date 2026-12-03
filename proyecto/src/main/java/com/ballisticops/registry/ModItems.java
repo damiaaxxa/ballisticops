@@ -117,6 +117,10 @@ public final class ModItems {
     public static final Item PLANE_DIVE = plane("plane_dive", PlaneType.DIVE, Rarity.RARE);
     public static final Item PLANE_MEDIUM = plane("plane_medium", PlaneType.MEDIUM, Rarity.RARE);
     public static final Item PLANE_HEAVY = plane("plane_heavy", PlaneType.HEAVY, Rarity.EPIC);
+    // 0.6 fighters
+    public static final Item PLANE_FIGHTER_LIGHT = plane("plane_fighter_light", PlaneType.FIGHTER_LIGHT, Rarity.RARE);
+    public static final Item PLANE_FIGHTER_MID = plane("plane_fighter_mid", PlaneType.FIGHTER_MID, Rarity.RARE);
+    public static final Item PLANE_FIGHTER_HEAVY = plane("plane_fighter_heavy", PlaneType.FIGHTER_HEAVY, Rarity.EPIC);
     public static final Item BOMB_250 = bomb("bomb_250", BombType.GP250, Rarity.COMMON, 16);
     public static final Item BOMB_500 = bomb("bomb_500", BombType.GP500, Rarity.UNCOMMON, 16);
     public static final Item BOMB_INCENDIARY = bomb("bomb_incendiary", BombType.INCENDIARY, Rarity.UNCOMMON, 16);
@@ -151,6 +155,9 @@ public final class ModItems {
             case DIVE -> PLANE_DIVE;
             case MEDIUM -> PLANE_MEDIUM;
             case HEAVY -> PLANE_HEAVY;
+            case FIGHTER_LIGHT -> PLANE_FIGHTER_LIGHT;
+            case FIGHTER_MID -> PLANE_FIGHTER_MID;
+            case FIGHTER_HEAVY -> PLANE_FIGHTER_HEAVY;
         };
     }
 
@@ -217,6 +224,9 @@ public final class ModItems {
                     entries.add(PLANE_DIVE);
                     entries.add(PLANE_MEDIUM);
                     entries.add(PLANE_HEAVY);
+                    entries.add(PLANE_FIGHTER_LIGHT);
+                    entries.add(PLANE_FIGHTER_MID);
+                    entries.add(PLANE_FIGHTER_HEAVY);
                     entries.add(BOMB_250);
                     entries.add(BOMB_500);
                     entries.add(BOMB_INCENDIARY);
