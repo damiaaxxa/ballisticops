@@ -81,6 +81,30 @@ public final class ModSounds {
     public static final RegistryEntry.Reference<SoundEvent> GUN_FAR = register("gun_far");
     public static final RegistryEntry.Reference<SoundEvent> GUN_OVERHEAT = register("gun_overheat");
     public static final RegistryEntry.Reference<SoundEvent> BULLET_HIT = register("bullet_hit");
+    // 0.6 radars
+    public static final RegistryEntry.Reference<SoundEvent> SIREN_FAR = register("siren_far");
+    public static final RegistryEntry.Reference<SoundEvent> RADIO_SQUELCH = register("radio_squelch");
+    /** Radar voice lines: [language][voice][line] (language 0 = English, 1 = Spanish; voice male / female / neutral). */
+    public static final String[] RADAR_LANGS = {"en", "es"};
+    public static final String[] RADAR_VOICES = {"male", "female", "neutral"};
+    public static final String[] RADAR_LINES = {"detected", "launch", "impact30", "impact20", "impact10", "n5", "n4", "n3", "n2", "n1",
+            "intercepted", "clear"};
+    @SuppressWarnings("unchecked")
+    private static final RegistryEntry.Reference<SoundEvent>[][][] RADAR = new RegistryEntry.Reference[2][3][RADAR_LINES.length];
+
+    static {
+        for (int l = 0; l < 2; l++) {
+            for (int v = 0; v < 3; v++) {
+                for (int i = 0; i < RADAR_LINES.length; i++) {
+                    RADAR[l][v][i] = register("radar_" + RADAR_LANGS[l] + "_" + RADAR_VOICES[v] + "_" + RADAR_LINES[i]);
+                }
+            }
+        }
+    }
+
+    public static RegistryEntry<SoundEvent> radarLine(int lang, int voice, int line) {
+        return RADAR[Math.floorMod(lang, 2)][Math.floorMod(voice, 3)][Math.floorMod(line, RADAR_LINES.length)];
+    }
 
     private ModSounds() {
     }

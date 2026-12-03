@@ -78,7 +78,25 @@ public final class Tracking {
         }
     }
 
+    /** 0.6: missiles shot down recently (the radars announce it). */
+    private static final Map<RegistryKey<World>, Int2LongOpenHashMap> INTERCEPTED = new HashMap<>();
+
+    public static void markIntercepted(ServerWorld world, int entityId) {
+        INTERCEPTED.computeIfAbsent(world.getRegistryKey(), k -> new Int2LongOpenHashMap()).put(entityId, world.getTime() + 200);
+    }
+
+    public static boolean wasIntercepted(ServerWorld world, int entityId) {
+        Int2LongOpenHashMap map = INTERCEPTED.get(world.getRegistryKey());
+        if (map == null || !map.containsKey(entityId)) return false;
+        if (map.get(entityId) < world.getTime()) {
+            map.remove(entityId);
+            return false;
+        }
+        return true;
+    }
+
     public static void clear() {
         DETECTED.clear();
+        INTERCEPTED.clear();
     }
 }

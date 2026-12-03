@@ -21,11 +21,13 @@ import java.util.UUID;
 
 /**
  * Small, fast surface-to-air missile. Climbs out of the launcher, then flies a lead-pursuit course
- * (aims where the target WILL be) and detonates with a proximity fuse. 85% kill chance per hit.
+ * (aims where the target WILL be) and detonates with a proximity fuse. 0.6: the kill chance comes from the
+ * radar guiding it (55% with a MK I to 92% with a MK V), and it flies far enough for the longer radar ranges.
  */
 public class InterceptorEntity extends Entity implements RenderedProjectile {
-    private static final int MAX_LIFE = 140;
+    private static final int MAX_LIFE = 240;
     private UUID targetId;
+    private float hitChance = 0.85f;
     private int life;
 
     public InterceptorEntity(EntityType<? extends InterceptorEntity> type, World world) {
@@ -34,7 +36,8 @@ public class InterceptorEntity extends Entity implements RenderedProjectile {
         this.setNoGravity(true);
     }
 
-    public void launch(Vec3d pos, UUID target) {
+    public void launch(Vec3d pos, UUID target, float hitChance) {
+        this.hitChance = hitChance;
         this.setPosition(pos.x, pos.y, pos.z);
         this.targetId = target;
         this.setVelocity(new Vec3d(0, 0.6, 0));
@@ -104,12 +107,12 @@ public class InterceptorEntity extends Entity implements RenderedProjectile {
         Vec3d desired = aim.lengthSquared() < 1.0E-6 ? dir : aim.normalize();
         Vec3d newDir = dir.add(desired.subtract(dir).multiply(0.35));
         newDir = newDir.lengthSquared() < 1.0E-6 ? desired : newDir.normalize();
-        double newSpeed = Math.min(4.2, Math.max(0.6, speed) + 0.4);
+        double newSpeed = Math.min(4.8, Math.max(0.6, speed) + 0.4);
         Vec3d next = pos.add(newDir.multiply(newSpeed));
 
         if (dist < 4.0 || segmentDistance(pos, next, tc) < 3.5) {
             ImpactManager.interceptBlast(world, tc);
-            if (world.getRandom().nextFloat() < 0.85f) m.intercept(world);
+            if (world.getRandom().nextFloat() < hitChance) m.intercept(world);
             this.discard();
             return;
         }

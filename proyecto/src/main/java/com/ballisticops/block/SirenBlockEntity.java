@@ -27,13 +27,28 @@ public class SirenBlockEntity extends BlockEntity {
         if (world instanceof ServerWorld sw) be.tick(sw, pos);
     }
 
+    /** 0.6: heard far away, fading slowly with the distance; far off only the deep, muffled wail is left. */
+    public static final double RANGE = 640.0;
+
+    private static void wail(ServerWorld world, Vec3d at) {
+        for (net.minecraft.server.network.ServerPlayerEntity p : world.getPlayers()) {
+            double d = Math.sqrt(p.squaredDistanceTo(at.x, at.y, at.z));
+            if (d > RANGE) continue;
+            float v = (float) Math.pow(1.0 - d / RANGE, 1.6);
+            if (v < 0.02f) continue;
+            float near = (float) net.minecraft.util.math.MathHelper.clamp(1.0 - (d - 60.0) / 140.0, 0.0, 1.0);
+            if (near > 0.02f) Fx.soundFrom(p, ModSounds.SIREN, at, v * near, 1.0f);
+            if (near < 0.98f) Fx.soundFrom(p, ModSounds.SIREN_FAR, at, v * (1.0f - near * 0.7f), 1.0f);
+        }
+    }
+
     private void tick(ServerWorld world, BlockPos pos) {
         BlockState state = world.getBlockState(pos);
         if (!state.contains(SirenBlock.ACTIVE)) return;
         if (com.ballisticops.missile.Emp.disabled(world, pos)) activeTicks = 0;
         if (activeTicks > 0) {
             if (soundTimer <= 0) {
-                Fx.soundAround(world, Vec3d.ofCenter(pos), ModSounds.SIREN, 240, 1.0f, 1.0f);
+                wail(world, Vec3d.ofCenter(pos).add(0.0, 1.0, 0.0));
                 soundTimer = 118;
             }
             soundTimer--;

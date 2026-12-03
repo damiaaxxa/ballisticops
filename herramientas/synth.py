@@ -590,6 +590,45 @@ def guns():
     bullet_hit()
 
 
+# ====================================================================== 0.6: radar sounds
+
+def siren_far():
+    """The air-raid siren a few hundred blocks away: the highs are gone, a soft echo smears it, the wail rolls."""
+    from scipy.io import wavfile
+    src = '/home/claude/work/proyecto/src/main/resources/assets/ballisticops/sounds/siren.ogg'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-ac', '1', '-ar', str(SR), '/tmp/siren_src.wav'], check=True)
+    sr, x = wavfile.read('/tmp/siren_src.wav')
+    x = x.astype(float) / 32768.0
+    n = len(x)
+    y = lp(x, 1400, 4)
+    y = hp(y, 90)
+    # echoes from the land around
+    r = np.random.default_rng(4101)
+    out = y.copy()
+    for k in range(5):
+        d = int(r.uniform(0.18, 0.9) * SR)
+        out[d:] += lp(y[:-d], 900, 2) * r.uniform(0.12, 0.25)
+    # slow swell of the wind
+    out *= 1.0 + 0.15 * lowmod(n, 0.2, 1.0, 1.0, 4102)
+    write('siren_far', softclip(norm(out) * 1.1, 1.0))
+
+
+def radio_squelch():
+    """Field radio: a short burst of static and the click of the squelch opening."""
+    n = int(0.32 * SR)
+    t = np.arange(n) / SR
+    r = np.random.default_rng(4201)
+    static = bp(r.standard_normal(n), 900, 4200) * np.clip(t / 0.01, 0, 1) * np.exp(-np.maximum(t - 0.12, 0) / 0.05) * 0.6
+    click = np.zeros(n)
+    click[int(0.005 * SR):int(0.005 * SR) + 40] = np.hanning(40) * 1.2
+    write('radio_squelch', softclip(static + click, 1.2))
+
+
+def radar_sfx():
+    siren_far()
+    radio_squelch()
+
+
 if __name__ == '__main__':
     which = sys.argv[1:] or ['rocket_loop', 'rocket_far', 'liftoff_roar', 'launch_ignition', 'sonic_boom', 'flyby_whoosh',
                              'relay_sequence', 'hydraulics', 'vapor_vent']

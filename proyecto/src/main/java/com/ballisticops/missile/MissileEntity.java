@@ -157,6 +157,11 @@ public class MissileEntity extends Entity implements RenderedProjectile {
         return this.dataTracker.get(ETA);
     }
 
+    /** The launch pad it left from (null for trucks and unknown). */
+    public BlockPos launchPad() {
+        return padPos;
+    }
+
     public int flags() {
         return this.dataTracker.get(FLAGS);
     }
@@ -1127,6 +1132,7 @@ public class MissileEntity extends Entity implements RenderedProjectile {
             Fx.particles(world, ModParticles.SMOKE_DARK, p.x, p.y, p.z, 6, 0.5, 0.5, 0.5, 0.05, 256, true);
             return false;
         }
+        Tracking.markIntercepted(world, getId());
         ImpactManager.missileDestroyed(world, p, getTier());
         releaseChunks(world);
         this.discard();

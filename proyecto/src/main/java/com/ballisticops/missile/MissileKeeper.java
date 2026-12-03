@@ -40,6 +40,12 @@ public final class MissileKeeper {
         }
     }
 
+    /** Every missile in flight in this world (0.6: the radars scan this list instead of the whole sky). */
+    public static java.util.Collection<MissileEntity> all(ServerWorld world) {
+        Set<MissileEntity> set = ACTIVE.get(world.getRegistryKey());
+        return set == null ? java.util.List.of() : new ArrayList<>(set);
+    }
+
     public static void clear() {
         ACTIVE.clear();
     }

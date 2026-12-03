@@ -34,14 +34,40 @@ public class RadarBlock extends BlockWithEntity {
         this.tier = tier;
     }
 
-    /** Horizontal detection radius in blocks, Mk I to Mk V. */
+    /** Horizontal detection radius in blocks, Mk I to Mk V (0.6: long range, about 20 s of warning or more). */
     public static int rangeFor(int tier) {
         return switch (tier) {
-            case 1 -> 64;
-            case 2 -> 128;
-            case 3 -> 224;
-            case 4 -> 352;
-            default -> 512;
+            case 1 -> 600;
+            case 2 -> 1000;
+            case 3 -> 1500;
+            case 4 -> 2200;
+            default -> 3000;
+        };
+    }
+
+    /** Low flyers (cruise, supersonic) hug the ground: they pop up on the scope only this close. */
+    public static int lowRangeFor(int tier) {
+        return (int) (rangeFor(tier) * 0.18);
+    }
+
+    /** MK IV and MK V early warning: they see the flash of a launch this far away. 0 = no early warning. */
+    public static int launchRangeFor(int tier) {
+        return tier >= 4 ? rangeFor(tier) * 2 : 0;
+    }
+
+    /** Interceptor launchers linked to this radar engage up to a quarter of its range. */
+    public static int interceptRangeFor(int tier) {
+        return rangeFor(tier) / 4;
+    }
+
+    /** A better radar guides the interceptors better. */
+    public static float hitChanceFor(int tier) {
+        return switch (tier) {
+            case 1 -> 0.55f;
+            case 2 -> 0.65f;
+            case 3 -> 0.75f;
+            case 4 -> 0.85f;
+            default -> 0.92f;
         };
     }
 

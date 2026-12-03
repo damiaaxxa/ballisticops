@@ -4,6 +4,9 @@ on:
   push:
     paths:
       - "herramientas/voices_tts.py"
+      - ".github/workflows/voices.yml"
+permissions:
+  contents: write
 jobs:
   voices:
     runs-on: ubuntu-latest
@@ -15,8 +18,12 @@ jobs:
       - name: Install Piper
         run: pip install piper-tts
       - name: Speak the radar lines
-        run: python herramientas/voices_tts.py voices_out
-      - uses: actions/upload-artifact@v4
-        with:
-          name: radar-voices
-          path: voices_out
+        run: python herramientas/voices_tts.py herramientas/voices_raw
+      - name: Commit the raw lines to the branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add herramientas/voices_raw
+          git commit -m "Radar voice lines (raw TTS)" || echo "nothing to commit"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

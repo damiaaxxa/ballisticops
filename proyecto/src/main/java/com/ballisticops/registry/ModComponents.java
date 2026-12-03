@@ -12,6 +12,10 @@ public final class ModComponents {
     public static final ComponentType<BlockPos> LINK_LAPTOP = register("link_laptop");
     /** Device selected with the Signal Linker, waiting for the second click. */
     public static final ComponentType<BlockPos> LINK_SOURCE = register("link_source");
+    /** 0.6: the radar a radio is tuned to. */
+    public static final ComponentType<net.minecraft.util.math.GlobalPos> RADIO_RADAR = Registry.register(Registries.DATA_COMPONENT_TYPE,
+            BallisticOps.id("radio_radar"), ComponentType.<net.minecraft.util.math.GlobalPos>builder()
+                    .codec(net.minecraft.util.math.GlobalPos.CODEC).packetCodec(net.minecraft.util.math.GlobalPos.PACKET_CODEC).build());
 
     private ModComponents() {
     }

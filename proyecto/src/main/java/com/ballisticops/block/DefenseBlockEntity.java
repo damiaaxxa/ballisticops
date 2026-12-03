@@ -29,9 +29,10 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Air defense. Standalone it watches 48 blocks around itself. Linked to radars it engages
- * anything they see (up to 192 blocks away), and goes to STANDBY when all its radars are off,
- * so you can open a safe corridor for your own missiles from the laptop.
+ * Air defense (0.6). It only fires at missiles its linked radars have detected, up to a quarter of the radar's
+ * range (MK I 150 to MK V 750 blocks); a better radar also guides the interceptors better (55% to 92% per hit).
+ * Without a radar it does nothing; with all its radars off it is on STANDBY, so you can open a safe corridor
+ * for your own missiles from the laptop.
  */
 public class DefenseBlockEntity extends BlockEntity {
     public static final int MAX_AMMO = 8;
@@ -43,13 +44,19 @@ public class DefenseBlockEntity extends BlockEntity {
     private final List<BlockPos> radars = new ArrayList<>();
     private final Map<UUID, Long> offered = new HashMap<>();
     private final Map<UUID, Long> engaged = new HashMap<>();
+    /** Best radar (MK) tracking each offered target. */
+    private final Map<UUID, Integer> trackTier = new HashMap<>();
 
     public DefenseBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.DEFENSE, pos, state);
     }
 
-    public void offerTargets(List<UUID> ids, long now) {
-        for (UUID id : ids) offered.put(id, now);
+    public void offerTargets(List<UUID> ids, long now, int radarTier) {
+        for (UUID id : ids) {
+            Long old = offered.put(id, now);
+            Integer t = trackTier.get(id);
+            if (old == null || now - old > 12 || t == null || t < radarTier) trackTier.put(id, radarTier);
+        }
     }
 
     public boolean addRadar(BlockPos p) {
@@ -74,7 +81,7 @@ public class DefenseBlockEntity extends BlockEntity {
     }
 
     private boolean isActive(ServerWorld world) {
-        if (radars.isEmpty()) return true;
+        if (radars.isEmpty()) return false;
         for (BlockPos r : radars) {
             if (world.getBlockEntity(r) instanceof RadarBlockEntity rb && rb.isEnabled()) return true;
         }
@@ -82,9 +89,17 @@ public class DefenseBlockEntity extends BlockEntity {
     }
 
     public Text statusText(ServerWorld world) {
-        String mode = radars.isEmpty() ? "standalone (48 m)" : radars.size() + " radar(s)";
+        if (radars.isEmpty()) {
+            return Text.literal("Interceptors: " + ammo + "/" + MAX_AMMO + " | NO RADAR - link one with the Signal Linker")
+                    .formatted(Formatting.YELLOW);
+        }
+        int best = 0;
+        for (BlockPos r : radars) {
+            if (world.getBlockEntity(r) instanceof RadarBlockEntity rb && rb.isEnabled()) best = Math.max(best, rb.tier());
+        }
         boolean active = isActive(world);
-        return Text.literal("Interceptors: " + ammo + "/" + MAX_AMMO + " | " + mode + " | " + (active ? "ACTIVE" : "STANDBY"))
+        String reach = best > 0 ? " (" + RadarBlock.interceptRangeFor(best) + " m, " + Math.round(RadarBlock.hitChanceFor(best) * 100) + "% hit)" : "";
+        return Text.literal("Interceptors: " + ammo + "/" + MAX_AMMO + " | " + radars.size() + " radar(s) | " + (active ? "ACTIVE" + reach : "STANDBY"))
                 .formatted(active ? Formatting.GREEN : Formatting.GRAY);
     }
 
@@ -112,34 +127,36 @@ public class DefenseBlockEntity extends BlockEntity {
         long now = world.getTime();
         if (now % 4 != 0) return;
         offered.values().removeIf(t -> now - t > 30);
+        trackTier.keySet().removeIf(id -> !offered.containsKey(id));
         engaged.values().removeIf(t -> t < now);
         if (ammo <= 0 || cooldown > 0 || !isActive(world) || com.ballisticops.missile.Emp.disabled(world, getPos())) return;
 
         Vec3d c = Vec3d.ofCenter(getPos()).add(0, 0.9, 0);
         MissileEntity best = null;
         double bestD = Double.MAX_VALUE;
-        List<MissileEntity> candidates = new ArrayList<>(world.getEntitiesByClass(MissileEntity.class,
-                new Box(getPos()).expand(SENSOR_RANGE), Entity::isAlive));
+        // 0.6: only what a radar has detected
+        List<MissileEntity> candidates = new ArrayList<>();
         for (UUID id : offered.keySet()) {
             if (world.getEntity(id) instanceof MissileEntity m && m.isAlive()) candidates.add(m);
         }
         for (MissileEntity m : candidates) {
             if (engaged.containsKey(m.getUuid()) || m.flightTicks() < 6) continue;
             double d = Math.sqrt(m.squaredDistanceTo(c));
-            if (d > ENGAGE_RANGE || d >= bestD) continue;
+            int t = trackTier.getOrDefault(m.getUuid(), 1);
+            if (d > RadarBlock.interceptRangeFor(t) || d >= bestD) continue;
             best = m;
             bestD = d;
         }
         if (best == null) return;
 
         InterceptorEntity interceptor = new InterceptorEntity(ModEntities.INTERCEPTOR, world);
-        interceptor.launch(c, best.getUuid());
+        interceptor.launch(c, best.getUuid(), RadarBlock.hitChanceFor(trackTier.getOrDefault(best.getUuid(), 1)));
         world.spawnEntity(interceptor);
         ammo--;
         cooldown = 30;
         engaged.put(best.getUuid(), now + 50);
         markDirty();
-        Fx.soundAround(world, c, ModSounds.INTERCEPTOR_LAUNCH, 192, 1.0f, 0.95f + world.getRandom().nextFloat() * 0.1f);
+        Fx.soundAround(world, c, ModSounds.INTERCEPTOR_LAUNCH, 320, 1.0f, 0.95f + world.getRandom().nextFloat() * 0.1f);
         Fx.particles(world, ModParticles.FLAME_BIG, c.x, c.y, c.z, 10, 0.4, 0.2, 0.4, 0.05, 192, true);
         Fx.particles(world, ModParticles.SMOKE_LIGHT, c.x, c.y, c.z, 8, 0.8, 0.3, 0.8, 0.05, 192, true);
     }
